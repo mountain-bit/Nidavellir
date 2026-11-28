@@ -5,7 +5,7 @@ import path from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { ProjectManager } from '../../Services/project/ProjectManager'
-import { extractProjectData } from '../../View/mockData.js'
+import { createProjectViewModel } from '../../ViewModel'
 
 const require = createRequire(import.meta.url)
 const ProjectService = require('../../main/services/ProjectService.js')
@@ -194,17 +194,17 @@ describe('ProjectService.saveFullProject Integration Tests', () => {
         )
         expect(projectInstance.getName()).toBe('Zaktualizowana Nazwa')
 
-        const extracted = extractProjectData(projectInstance, openRes.files)
-        expect(extracted.projectParagraphs.length).toBeGreaterThanOrEqual(2)
-        const loadedStart = extracted.projectParagraphs.find(
+        const projectVm = createProjectViewModel(projectInstance)
+        expect(projectVm.paragraphs.value.length).toBeGreaterThanOrEqual(2)
+        const loadedStart = projectVm.paragraphs.value.find(
             (p: { getId?: () => string }) => p.getId && p.getId() === 'p_start'
         )
         expect(loadedStart).toBeDefined()
-        expect(loadedStart.getTitle()).toBe('Węzeł Początkowy')
-        expect(loadedStart.getPosition()).toEqual({ x: 120, y: 240 })
-        expect(loadedStart.getChoices()).toHaveLength(1)
-        expect(loadedStart.getChoices()[0].getName()).toBe('Idź do lasu')
-        expect(loadedStart.getChoices()[0].getTargetId()).toBe('p_forest')
+        expect(loadedStart!.getTitle()).toBe('Węzeł Początkowy')
+        expect(loadedStart!.getPosition()).toEqual({ x: 120, y: 240 })
+        expect(loadedStart!.getChoices()).toHaveLength(1)
+        expect(loadedStart!.getChoices()[0].getName()).toBe('Idź do lasu')
+        expect(loadedStart!.getChoices()[0].getTargetId()).toBe('p_forest')
     })
 
     it('zwraca błąd dla nieistniejącej ścieżki projektu', async () => {
@@ -277,10 +277,10 @@ describe('ProjectService.saveFullProject Integration Tests', () => {
         expect(loadedHero.getDescription().getText()).toBe('Wiedźmin z Cechu Wilka')
 
         // Sprawdzenie extractProjectData
-        const extracted = extractProjectData(projectInstance, openRes.files)
-        expect(extracted.playerCharacter).toBeDefined()
-        expect(extracted.playerCharacter.getName()).toBe('Geralt z Rivii')
-        expect(extracted.playerCharacters).toHaveLength(1)
+        const projectVm = createProjectViewModel(projectInstance)
+        expect(projectVm.playerCharacter.value).toBeDefined()
+        expect(projectVm.playerCharacter.value.getName()).toBe('Geralt z Rivii')
+        expect(projectVm.playerCharacters.value).toHaveLength(1)
     })
 
     it('zapisuje szablony (Templates) w folderze o nazwie ID a nie nazwy i usuwa stary zdublowany katalog po nazwie', async () => {

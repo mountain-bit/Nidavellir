@@ -1,7 +1,8 @@
-import { Description } from './Description'
+import { Description, type IDescriptionJSON } from './Description'
 import { Feature } from './Feature'
 import { Skill } from './Skill'
 import { Stat } from './Stat'
+import type { ICharacterClassJSON, RawJsonRecord } from './types/serialization'
 
 export class CharacterClass {
     private id: string = ''
@@ -140,34 +141,45 @@ export class CharacterClass {
         return this.features.some(p => p.getId() === id)
     }
 
-    public static fromJSON(json: any): CharacterClass {
+    public static fromJSON(
+        json: ICharacterClassJSON | RawJsonRecord | object | null | undefined
+    ): CharacterClass {
         if (!json) return new CharacterClass()
-        const name = json.name ?? ''
-        const level = json.level ?? 1
-        const descData = json.description
-        const statsData = json.stats || json.traits || []
-        const skillsData = json.skills || []
-        const featuresData = json.features || json.qualities || []
+        const raw = json as RawJsonRecord
+        const name = typeof raw.name === 'string' ? raw.name : ''
+        const level = typeof raw.level === 'number' ? raw.level : 1
+        const descData = raw.description as IDescriptionJSON | null | undefined
+        const statsData = Array.isArray(raw.stats)
+            ? raw.stats
+            : Array.isArray(raw.traits)
+              ? raw.traits
+              : []
+        const skillsData = Array.isArray(raw.skills) ? raw.skills : []
+        const featuresData = Array.isArray(raw.features)
+            ? raw.features
+            : Array.isArray(raw.qualities)
+              ? raw.qualities
+              : []
         return new CharacterClass(
-            json.id || '',
+            typeof raw.id === 'string' ? raw.id : '',
             name,
             level,
             Description.fromJSON(descData),
-            statsData.map((c: any) => Stat.fromJSON(c)),
-            skillsData.map((u: any) => Skill.fromJSON(u)),
-            featuresData.map((p: any) => Feature.fromJSON(p))
+            statsData.map(c => Stat.fromJSON(c as RawJsonRecord)),
+            skillsData.map(u => Skill.fromJSON(u as RawJsonRecord)),
+            featuresData.map(p => Feature.fromJSON(p as RawJsonRecord))
         )
     }
 
-    public toJSON(): any {
+    public toJSON(): ICharacterClassJSON {
         return {
             id: this.id,
             name: this.name,
             level: this.level,
-            description: this.description,
-            stats: this.stats,
-            skills: this.skills,
-            features: this.features,
+            description: this.description as unknown as IDescriptionJSON,
+            stats: this.stats as unknown as ICharacterClassJSON['stats'],
+            skills: this.skills as unknown as ICharacterClassJSON['skills'],
+            features: this.features as unknown as ICharacterClassJSON['features'],
         }
     }
 }

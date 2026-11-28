@@ -1,3 +1,4 @@
+// @ts-check
 const { ipcMain } = require('electron')
 const EntityService = require('../services/EntityService')
 

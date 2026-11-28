@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/explicit-function-return-type */
 import { describe, expect, it } from 'vitest'
 
-import { Choice, type ChoiceDiceCheck, type ChoiceModifier } from '../../Model/Choice'
+import { type ChoiceDiceCheck } from '../../Model'
+import { Choice, type ChoiceModifier } from '../../Model/Choice'
 import { ItemCondition, StatCondition } from '../../Model/Condition'
 import { Description } from '../../Model/Description'
 import { Inventory } from '../../Model/Inventory'
@@ -11,7 +12,7 @@ import { NPC } from '../../Model/NPC'
 import { Paragraph } from '../../Model/Paragraph'
 import { PlayerCharacter } from '../../Model/PlayerCharacter'
 import { EntityLinkUpdateService } from '../../Services/markdown/EntityLinkUpdateService'
-import { MainWindowViewModel } from '../../ViewModel/MainWindowViewModel'
+import { MainWindowViewModel } from '../../ViewModel'
 
 describe('EntityLinkUpdateService', () => {
     describe('updateMarkdownLinks', () => {

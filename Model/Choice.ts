@@ -10,10 +10,18 @@ export interface IChoiceModifier {
 }
 export type ChoiceModifier = IChoiceModifier
 
+export type DiceComparisonOperator = '>=' | '<=' | '>' | '<' | '==' | '!='
+export type DiceBranchMode = 'range' | 'comparison'
+export type DiceFormulaMode = 'dice_only' | 'stat_plus_dice' | 'stat_minus_dice' | 'dice_vs_stat'
+
 export interface IDiceBranch {
     id?: string
+    mode?: DiceBranchMode
     min: number
     max: number
+    operator?: DiceComparisonOperator
+    threshold?: number
+    compareToStat?: string
     targetParagraphId: string
     description?: string
 }
@@ -22,6 +30,8 @@ export type DiceBranch = IDiceBranch
 export interface IChoiceDiceCheck {
     dice: string // e.g. '1k6', '2k6', '1k20', '1k100'
     stat?: string // optional stat modifier, e.g. 'Zręczność'
+    formulaMode?: DiceFormulaMode
+    modifier?: number
     description?: string
     branches: IDiceBranch[]
 }
@@ -113,6 +123,10 @@ export class Choice {
 
     public getCondition(): Condition | null {
         return this.condition
+    }
+
+    public hasCondition(): boolean {
+        return this.condition !== null
     }
 
     public setCondition(condition: Condition | null): void {
@@ -257,10 +271,25 @@ export class Choice {
                           string,
                           unknown
                       >
+                      const validModes = ['range', 'comparison']
+                      const mode: DiceBranchMode =
+                          typeof b.mode === 'string' && validModes.includes(b.mode)
+                              ? (b.mode as DiceBranchMode)
+                              : 'range'
+                      const validOps = ['>=', '<=', '>', '<', '==', '!=']
+                      const operator: DiceComparisonOperator | undefined =
+                          typeof b.operator === 'string' && validOps.includes(b.operator)
+                              ? (b.operator as DiceComparisonOperator)
+                              : undefined
                       return {
                           id: typeof b.id === 'string' ? b.id : undefined,
+                          mode,
                           min: typeof b.min === 'number' ? b.min : 1,
                           max: typeof b.max === 'number' ? b.max : 6,
+                          operator,
+                          threshold: typeof b.threshold === 'number' ? b.threshold : undefined,
+                          compareToStat:
+                              typeof b.compareToStat === 'string' ? b.compareToStat : undefined,
                           targetParagraphId:
                               typeof b.targetParagraphId === 'string'
                                   ? b.targetParagraphId
@@ -272,9 +301,22 @@ export class Choice {
                       }
                   })
                 : []
+            const validFormulaModes = [
+                'dice_only',
+                'stat_plus_dice',
+                'stat_minus_dice',
+                'dice_vs_stat',
+            ]
+            const formulaMode: DiceFormulaMode | undefined =
+                typeof rawDc.formulaMode === 'string' &&
+                validFormulaModes.includes(rawDc.formulaMode)
+                    ? (rawDc.formulaMode as DiceFormulaMode)
+                    : undefined
             choice.setDiceCheck({
                 dice: typeof rawDc.dice === 'string' ? rawDc.dice : '1k6',
                 stat: typeof rawDc.stat === 'string' ? rawDc.stat : undefined,
+                formulaMode,
+                modifier: typeof rawDc.modifier === 'number' ? rawDc.modifier : undefined,
                 description: typeof rawDc.description === 'string' ? rawDc.description : undefined,
                 branches,
             })

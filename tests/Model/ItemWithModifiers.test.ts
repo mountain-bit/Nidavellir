@@ -5,7 +5,7 @@ import { Inventory } from '../../Model/Inventory'
 import { type IItemModifier, Item } from '../../Model/Item'
 import { type IParagraphItemAction, Paragraph } from '../../Model/Paragraph'
 import { Tag } from '../../Model/Tag'
-import { MainWindowViewModel } from '../../ViewModel/MainWindowViewModel'
+import { MainWindowViewModel } from '../../ViewModel'
 
 describe('ItemWithModifiers - Domain Models & ViewModel (Stage 1)', () => {
     describe('Item Model', () => {

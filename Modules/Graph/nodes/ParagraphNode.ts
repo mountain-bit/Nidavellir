@@ -1,17 +1,14 @@
 import { Paragraph } from '../../../Model/Paragraph'
-import { Tag } from '../../../Model/Tag'
 import { t } from '../../../Utils/i18n/translate'
 import { getIconSvg } from '../../../Utils/ui/icons'
 import { getContrastTextColor, GRAPH_THEME } from '../styles/StoryGraphStyles'
 import {
-    createCharacterPill,
-    createCombatPill,
-    createLocationPill,
     createNoSummaryPlaceholder,
-    createNoTagsPlaceholder,
-    createTagPill,
+    extractDroppedEntity,
     instantiateParagraphNodeTemplate,
     IParagraphNodeElements,
+    populateParagraphBadges,
+    renderStartNodeDom,
 } from './ParagraphNodeTemplate'
 
 export { getContrastTextColor }
@@ -262,23 +259,8 @@ export class ParagraphNode extends HTMLElement {
             const dt = e.dataTransfer
             if (!dt) return
 
-            let entityType = dt.getData('application/x-entity-type')
-            let entityId = dt.getData('application/x-entity-id')
-
-            if (!entityType) {
-                if (dt.getData('application/x-tag-id')) {
-                    entityType = 'tag'
-                    entityId = dt.getData('application/x-tag-id')
-                } else if (dt.getData('application/x-character-id')) {
-                    entityType = 'character'
-                    entityId = dt.getData('application/x-character-id')
-                } else if (dt.getData('application/x-location-id')) {
-                    entityType = 'location'
-                    entityId = dt.getData('application/x-location-id')
-                }
-            }
-
-            if (entityType && entityId) {
+            const dropped = extractDroppedEntity(dt)
+            if (dropped) {
                 this.dispatchEvent(
                     new CustomEvent('node-item-drop', {
                         bubbles: true,
@@ -286,8 +268,8 @@ export class ParagraphNode extends HTMLElement {
                         detail: {
                             paragraph: this._paragraph,
                             targetParagraph: this._paragraph,
-                            entityType,
-                            entityId,
+                            entityType: dropped.entityType,
+                            entityId: dropped.entityId,
                         },
                     })
                 )
@@ -367,61 +349,15 @@ export class ParagraphNode extends HTMLElement {
         const headerTextColor = getContrastTextColor(themeColor)
         const defaultTitle = t('graph.node.default_title')
         const title = p.getTitle ? p.getTitle() : defaultTitle
-        const tags: Tag[] = p.getTags ? p.getTags() : []
-        const characters = p.getCharacters ? p.getCharacters() : []
-        const locations = p.getLocations
-            ? p.getLocations()
-            : p.getLocation && p.getLocation()
-              ? [p.getLocation()!]
-              : []
         const content = p.getContent ? p.getContent() : null
         const summaryText = content && content.getSummary ? content.getSummary() : ''
         const textFallback = content && content.getText ? content.getText().slice(0, 100) : ''
 
         const isStart = Boolean(p.getIsStart && p.getIsStart())
 
-        // 1. Dynamic CSS variables — no hardcoded inline background/colors
         if (isStart) {
-            this.classList.add('is-start-node')
-            this.classList.remove('is-expanded')
             this._isExpanded = false
-            this.style.setProperty('--node-theme-color', GRAPH_THEME.colors.startNode || '#10b981')
-            this.style.setProperty('--node-header-text-color', '#ffffff')
-
-            this._elements.title.innerHTML = `${getIconSvg('play', 'w-3.5 h-3.5 inline-block shrink-0')}<span>START</span>`
-            this._elements.title.title = `START - ${t('graph.start_node_entry_point') || 'Punkt startowy opowieści'}`
-            this._elements.socketBtn.title =
-                t('graph.start_node_socket_title') ||
-                'Gniazdo początkowe (przeciągnij do pierwszego paragrafu)'
-            this._elements.socketBtn.setAttribute('aria-label', 'START socket')
-
-            // START node has NO tags, NO locations, NO characters, NO summary, NO description
-            this._elements.tagsContainer.replaceChildren()
-            this._elements.tagsContainer.classList.add('hidden')
-            this._elements.separator.classList.add('hidden')
-            this._elements.summaryContainer.replaceChildren()
-            this._elements.summaryContainer.classList.add('hidden')
-
-            // Render technical instruction block in body
-            let instructionEl = this._elements.body.querySelector(
-                '.start-node-instruction'
-            ) as HTMLElement | null
-            if (!instructionEl) {
-                instructionEl = document.createElement('div')
-                instructionEl.className = 'start-node-instruction'
-                this._elements.body.appendChild(instructionEl)
-            }
-            instructionEl.innerHTML = `
-                <div class="start-node-badge">
-                    <span>${t('graph.start_node_entry_point') || 'Punkt startowy'}</span>
-                </div>
-            `
-
-            this._elements.addBtn.title = t('graph.node.add_btn_title')
-            this._elements.addBtn.setAttribute('aria-label', t('graph.node.add_btn_aria_label'))
-            this._elements.addInput.placeholder = t('graph.node.add_input_placeholder')
-            this._elements.addSubmitBtn.title = t('graph.node.add_submit_title')
-
+            renderStartNodeDom(this, this._elements, GRAPH_THEME.colors.startNode || '#10b981')
             if (this._isAddFormOpen) {
                 this._elements.addContainer.classList.add('is-open')
             } else {
@@ -452,58 +388,11 @@ export class ParagraphNode extends HTMLElement {
             this._elements.title.title = displayTitle
         }
 
-        // 3. Socket button i18n
         this._elements.socketBtn.title = t('graph.node.socket_title')
         this._elements.socketBtn.setAttribute('aria-label', t('graph.node.socket_aria_label'))
 
-        // 4. Badges (Combat, Locations, Characters, Tags)
-        this._elements.tagsContainer.replaceChildren()
-        const badgesFragment = document.createDocumentFragment()
+        populateParagraphBadges(this._elements.tagsContainer, p)
 
-        const hasCombat = Boolean(p.getHasCombat && p.getHasCombat())
-        if (hasCombat) {
-            const combat = p.getCombat ? p.getCombat() : null
-            const oppCount =
-                combat && combat.getCombatOpponents ? combat.getCombatOpponents().length : 0
-            badgesFragment.appendChild(createCombatPill(oppCount))
-        }
-
-        if (locations && locations.length > 0) {
-            locations.forEach(loc => {
-                const locName = loc.getName ? loc.getName() : 'Location'
-                badgesFragment.appendChild(
-                    createLocationPill(locName, `${t('location.list')}: ${locName}`)
-                )
-            })
-        }
-
-        if (characters && characters.length > 0) {
-            characters.forEach(c => {
-                const charName = c.getName ? c.getName() : 'Character'
-                badgesFragment.appendChild(
-                    createCharacterPill(charName, `${t('character.npc')}: ${charName}`)
-                )
-            })
-        }
-
-        if (tags.length > 0) {
-            const defaultTagName = t('graph.node.default_tag')
-            tags.forEach(tObj => {
-                const name = tObj.getName ? tObj.getName() : defaultTagName
-                const color = tObj.getColor ? tObj.getColor() : '#3b82f6'
-                badgesFragment.appendChild(createTagPill(name, color))
-            })
-        }
-
-        if (badgesFragment.childNodes.length > 0) {
-            this._elements.tagsContainer.appendChild(badgesFragment)
-        } else {
-            this._elements.tagsContainer.appendChild(
-                createNoTagsPlaceholder(t('graph.node.no_tags'))
-            )
-        }
-
-        // 5. Summary with clean semantic classes
         if (summaryText || textFallback) {
             this._elements.summaryContainer.textContent = summaryText || textFallback
         } else {

@@ -1,5 +1,5 @@
 import { CharacterClass } from './CharacterClass'
-import { Description } from './Description'
+import { Description, type IDescriptionJSON } from './Description'
 import { Feature } from './Feature'
 import { Inventory } from './Inventory'
 import { Item } from './Item'
@@ -7,6 +7,11 @@ import { Parameter } from './Parameter'
 import { Skill } from './Skill'
 import { Stat } from './Stat'
 import { Tag } from './Tag'
+import type {
+    ICustomAttributeJSON,
+    IPlayerCharacterJSON,
+    RawJsonRecord,
+} from './types/serialization'
 
 export class PlayerCharacter {
     private id: string = ''
@@ -315,75 +320,83 @@ export class PlayerCharacter {
         this.characterClass = characterClass
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public static fromJSON(json: any): PlayerCharacter {
+    public static fromJSON(
+        json: IPlayerCharacterJSON | RawJsonRecord | object | null | undefined
+    ): PlayerCharacter {
         if (!json) return new PlayerCharacter()
-        const name = json.name ?? ''
-        const descData = json.description
-        const statsData = json.stats || json.traits || []
-        const skillsData = json.skills || []
-        const featuresData = json.features || json.qualities || []
-        const paramsData = json.parameters || json.vitals || []
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const tagsParsed = (json.tags || []).map((t: any) => Tag.fromJSON(t))
-        const avatar = json.avatar ?? 'warrior'
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const customAttrs = (json.customAttributes || []).map((ca: any) => ({
-            name: ca.name || ca.key || '',
-            value: String(ca.value ?? ''),
-        }))
-        const itemsData = json.items || []
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const parsedItems = itemsData.map((p: any) => Item.fromJSON(p))
+        const raw = json as RawJsonRecord
+        const name = typeof raw.name === 'string' ? raw.name : ''
+        const descData = raw.description as IDescriptionJSON | null | undefined
+        const statsData = Array.isArray(raw.stats)
+            ? raw.stats
+            : Array.isArray(raw.traits)
+              ? raw.traits
+              : []
+        const skillsData = Array.isArray(raw.skills) ? raw.skills : []
+        const featuresData = Array.isArray(raw.features)
+            ? raw.features
+            : Array.isArray(raw.qualities)
+              ? raw.qualities
+              : []
+        const paramsData = Array.isArray(raw.parameters)
+            ? raw.parameters
+            : Array.isArray(raw.vitals)
+              ? raw.vitals
+              : []
+        const rawTags = Array.isArray(raw.tags) ? raw.tags : []
+        const tagsParsed = rawTags.map(t => Tag.fromJSON(t as RawJsonRecord | string))
+        const avatar = typeof raw.avatar === 'string' && raw.avatar ? raw.avatar : 'warrior'
+        const rawCustomAttrs = Array.isArray(raw.customAttributes) ? raw.customAttributes : []
+        const customAttrs = rawCustomAttrs.map(rawCa => {
+            const ca = rawCa as ICustomAttributeJSON
+            return {
+                name: ca.name || ca.key || '',
+                value: String(ca.value ?? ''),
+            }
+        })
+        const itemsData = Array.isArray(raw.items) ? raw.items : []
+        const parsedItems = itemsData.map(p => Item.fromJSON(p as RawJsonRecord))
 
         let inventories: Inventory[] = []
-        if (Array.isArray(json.inventories) && json.inventories.length > 0) {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            inventories = json.inventories.map((inv: any) => Inventory.fromJSON(inv))
+        if (Array.isArray(raw.inventories) && raw.inventories.length > 0) {
+            inventories = raw.inventories.map(inv => Inventory.fromJSON(inv as RawJsonRecord))
         } else if (parsedItems.length > 0) {
             inventories = [new Inventory('inv_default', 'Główny ekwipunek', 0, parsedItems)]
         }
 
-        const classData = json.characterClass
+        const classData = raw.characterClass as RawJsonRecord | null | undefined
         return new PlayerCharacter(
-            json.id || '',
+            typeof raw.id === 'string' ? raw.id : '',
             name,
             Description.fromJSON(descData),
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            statsData.map((c: any) => Stat.fromJSON(c)),
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            skillsData.map((u: any) => Skill.fromJSON(u)),
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            featuresData.map((p: any) => Feature.fromJSON(p)),
+            statsData.map(c => Stat.fromJSON(c as RawJsonRecord)),
+            skillsData.map(u => Skill.fromJSON(u as RawJsonRecord)),
+            featuresData.map(p => Feature.fromJSON(p as RawJsonRecord)),
             parsedItems,
             classData ? CharacterClass.fromJSON(classData) : null,
             avatar,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            paramsData.map((p: any) => Parameter.fromJSON(p)),
+            paramsData.map(p => Parameter.fromJSON(p as RawJsonRecord)),
             tagsParsed,
             customAttrs,
             inventories
         )
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public toJSON(): any {
+    public toJSON(): IPlayerCharacterJSON {
         return {
             id: this.id,
             name: this.name,
             avatar: this.avatar,
-            description: this.description,
-            stats: this.stats,
-            skills: this.skills,
-            parameters: this.parameters,
-            features: this.features,
-            tags: this.tags,
+            description: this.description.toJSON(),
+            stats: this.stats.map(s => s.toJSON()),
+            skills: this.skills.map(s => s.toJSON()),
+            parameters: this.parameters.map(p => p.toJSON()),
+            features: this.features.map(f => f.toJSON()),
+            tags: this.tags.map(t => t.toJSON()),
             customAttributes: this.customAttributes,
-            items: this.getItems(),
-            inventories: this.inventories.map(inv =>
-                typeof inv.toJSON === 'function' ? inv.toJSON() : inv
-            ),
-            characterClass: this.characterClass,
+            items: this.getItems().map(i => i.toJSON()),
+            inventories: this.inventories.map(inv => inv.toJSON()),
+            characterClass: this.characterClass ? this.characterClass.toJSON() : null,
         }
     }
 }

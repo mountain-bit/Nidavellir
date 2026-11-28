@@ -311,9 +311,19 @@ export class EntityLinkUpdateService {
 
             // Dice check
             const diceCheck = choice.getDiceCheck()
-            if (diceCheck && diceCheck.stat === event.oldName) {
-                diceCheck.stat = event.newName
-                choiceChanged = true
+            if (diceCheck) {
+                if (diceCheck.stat === event.oldName) {
+                    diceCheck.stat = event.newName
+                    choiceChanged = true
+                }
+                if (Array.isArray(diceCheck.branches)) {
+                    for (const branch of diceCheck.branches) {
+                        if (branch.compareToStat === event.oldName) {
+                            branch.compareToStat = event.newName
+                            choiceChanged = true
+                        }
+                    }
+                }
             }
 
             // Choice name matching destination paragraph

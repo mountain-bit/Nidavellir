@@ -1,4 +1,5 @@
-import { Description } from './Description'
+import { Description, type IDescriptionJSON } from './Description'
+import type { IFeatureJSON, RawJsonRecord } from './types/serialization'
 
 export type FeatureKind = 'flag' | 'value' | 'list'
 
@@ -107,21 +108,20 @@ export class Feature {
         return { isValid: true }
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public static fromJSON(json: any): Feature {
+    public static fromJSON(json: IFeatureJSON | RawJsonRecord | null | undefined): Feature {
         if (!json) return new Feature('')
-        const name = json.name ?? ''
-        const descData = json.description
+        const name = typeof json.name === 'string' ? json.name : ''
+        const descData = json.description as IDescriptionJSON | null | undefined
         const kind: FeatureKind =
             json.featureKind === 'value' || json.featureKind === 'list'
                 ? json.featureKind
                 : json.kind === 'value' || json.kind === 'list'
                   ? json.kind
                   : 'flag'
-        const value = json.value ?? ''
-        const options = Array.isArray(json.options) ? json.options : []
+        const value = typeof json.value === 'string' ? json.value : String(json.value ?? '')
+        const options = Array.isArray(json.options) ? json.options.map(o => String(o)) : []
         return new Feature(
-            json.id || '',
+            typeof json.id === 'string' ? json.id : '',
             name,
             Description.fromJSON(descData),
             kind,
@@ -130,12 +130,11 @@ export class Feature {
         )
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public toJSON(): any {
+    public toJSON(): IFeatureJSON {
         return {
             id: this.id,
             name: this.name,
-            description: this.description,
+            description: this.description.toJSON(),
             featureKind: this.featureKind,
             value: this.value,
             options: this.options,

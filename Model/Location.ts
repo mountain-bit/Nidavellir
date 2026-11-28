@@ -1,5 +1,6 @@
-import { Description } from './Description'
+import { Description, type IDescriptionJSON } from './Description'
 import { Tag } from './Tag'
+import type { ILocationJSON, RawJsonRecord } from './types/serialization'
 
 export class Location {
     private id: string = ''
@@ -69,20 +70,29 @@ export class Location {
         return this.tags.some(t => t.getId() === tagIdOrName || t.getName() === tagIdOrName)
     }
 
-    public static fromJSON(json: any): Location {
+    public static fromJSON(
+        json: ILocationJSON | RawJsonRecord | object | null | undefined
+    ): Location {
         if (!json) return new Location()
-        const tagsParsed = (json.tags || []).map((t: any) => Tag.fromJSON(t))
-        const name = json.name ?? ''
-        const descData = json.description
-        return new Location(json.id || '', name, Description.fromJSON(descData), tagsParsed)
+        const raw = json as RawJsonRecord
+        const rawTags = Array.isArray(raw.tags) ? raw.tags : []
+        const tagsParsed = rawTags.map(t => Tag.fromJSON(t as RawJsonRecord | string))
+        const name = typeof raw.name === 'string' ? raw.name : ''
+        const descData = raw.description as IDescriptionJSON | null | undefined
+        return new Location(
+            typeof raw.id === 'string' ? raw.id : '',
+            name,
+            Description.fromJSON(descData),
+            tagsParsed
+        )
     }
 
-    public toJSON(): any {
+    public toJSON(): ILocationJSON {
         return {
             id: this.id,
             name: this.name,
-            description: this.description,
-            tags: this.tags,
+            description: this.description.toJSON(),
+            tags: this.tags.map(t => t.toJSON()),
         }
     }
 }

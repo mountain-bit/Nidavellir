@@ -1,5 +1,11 @@
-import { Description } from './Description'
+import { Description, type IDescriptionJSON } from './Description'
 import { NPC } from './NPC'
+import type {
+    ICombatJSON,
+    ICombatOpponentJSON,
+    ICombatOutcomeJSON,
+    RawJsonRecord,
+} from './types/serialization'
 
 export interface ICombatOutcome {
     id: string
@@ -195,69 +201,75 @@ export class Combat {
         }
     }
 
-    public static fromJSON(json: any): Combat {
+    public static fromJSON(json: ICombatJSON | RawJsonRecord | null | undefined): Combat {
         if (!json) return new Combat('', '')
-        const name = json.name ?? ''
-        const w = new Combat(json.id || '', name)
+        const name = typeof json.name === 'string' ? json.name : ''
+        const w = new Combat(typeof json.id === 'string' ? json.id : '', name)
         if (json.victoryDescription) {
-            w.setVictoryDescription(Description.fromJSON(json.victoryDescription))
-        }
-        if (json.defeatDescription) {
-            w.setDefeatDescription(Description.fromJSON(json.defeatDescription))
-        }
-        if (json.drawDescription) {
-            w.setDrawDescription(Description.fromJSON(json.drawDescription))
-        }
-        if (json.opponents && Array.isArray(json.opponents)) {
-            json.opponents.forEach((p: any) => w.addOpponent(NPC.fromJSON(p)))
-        }
-        if (json.combatOpponents && Array.isArray(json.combatOpponents)) {
-            w.setCombatOpponents(
-                json.combatOpponents.map((o: any) => ({
-                    id: String(o.id || ''),
-                    npcId: String(o.npcId || ''),
-                    name: String(o.name || ''),
-                    avatar: String(o.avatar || 'warrior'),
-                    overriddenStats:
-                        typeof o.overriddenStats === 'object' && o.overriddenStats
-                            ? { ...o.overriddenStats }
-                            : {},
-                }))
+            w.setVictoryDescription(
+                Description.fromJSON(json.victoryDescription as IDescriptionJSON)
             )
         }
-        if (json.outcomes && Array.isArray(json.outcomes)) {
+        if (json.defeatDescription) {
+            w.setDefeatDescription(Description.fromJSON(json.defeatDescription as IDescriptionJSON))
+        }
+        if (json.drawDescription) {
+            w.setDrawDescription(Description.fromJSON(json.drawDescription as IDescriptionJSON))
+        }
+        if (Array.isArray(json.opponents)) {
+            json.opponents.forEach(p => w.addOpponent(NPC.fromJSON(p as RawJsonRecord)))
+        }
+        if (Array.isArray(json.combatOpponents)) {
+            w.setCombatOpponents(
+                json.combatOpponents.map(rawOpp => {
+                    const o = rawOpp as ICombatOpponentJSON
+                    return {
+                        id: String(o.id || ''),
+                        npcId: String(o.npcId || ''),
+                        name: String(o.name || ''),
+                        avatar: String(o.avatar || 'warrior'),
+                        overriddenStats:
+                            typeof o.overriddenStats === 'object' && o.overriddenStats
+                                ? { ...(o.overriddenStats as Record<string, string | number>) }
+                                : {},
+                    }
+                })
+            )
+        }
+        if (Array.isArray(json.outcomes)) {
             const seenOutcomeKeys = new Set<string>()
             const parsedOutcomes: CombatOutcome[] = []
-            for (const o of json.outcomes) {
+            for (const rawOutcome of json.outcomes) {
+                const o = rawOutcome as ICombatOutcomeJSON
                 const id = String(o.id || '')
-                const name = String(o.name || '')
+                const outName = String(o.name || '')
                 const targetParagraphId = String(o.targetParagraphId || '')
-                const key = id ? `id:${id}` : `target:${targetParagraphId}:${name}`
+                const key = id ? `id:${id}` : `target:${targetParagraphId}:${outName}`
                 if (seenOutcomeKeys.has(key)) continue
                 seenOutcomeKeys.add(key)
                 parsedOutcomes.push({
                     id,
-                    name,
+                    name: outName,
                     targetParagraphId,
                     description: typeof o.description === 'string' ? o.description : '',
                 })
             }
             w.setOutcomes(parsedOutcomes)
         }
-        if (json.visibleStatIds && Array.isArray(json.visibleStatIds)) {
-            w.setVisibleStatIds(json.visibleStatIds.map((s: any) => String(s)))
+        if (Array.isArray(json.visibleStatIds)) {
+            w.setVisibleStatIds(json.visibleStatIds.map(s => String(s)))
         }
         return w
     }
 
-    public toJSON(): any {
+    public toJSON(): ICombatJSON {
         return {
             id: this.id,
             name: this.name,
-            victoryDescription: this.victoryDescription,
-            defeatDescription: this.defeatDescription,
-            drawDescription: this.drawDescription,
-            opponents: this.opponents,
+            victoryDescription: this.victoryDescription.toJSON(),
+            defeatDescription: this.defeatDescription.toJSON(),
+            drawDescription: this.drawDescription.toJSON(),
+            opponents: this.opponents.map(o => o.toJSON()),
             combatOpponents: this.combatOpponents,
             outcomes: this.outcomes,
             visibleStatIds: this.visibleStatIds,

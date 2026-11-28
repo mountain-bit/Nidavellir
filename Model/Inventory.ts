@@ -1,4 +1,5 @@
 import { Item } from './Item'
+import type { IInventoryJSON, IItemJSON, RawJsonRecord } from './types/serialization'
 
 export class Inventory {
     private id: string = ''
@@ -108,32 +109,41 @@ export class Inventory {
         return this.getUsedSlots() >= this.capacity
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public toJSON(): any {
+    public toJSON(): IInventoryJSON {
         return {
             id: this.id,
             name: this.name,
             capacity: this.capacity,
-            items: this.items.map(it => (typeof it.toJSON === 'function' ? it.toJSON() : it)),
+            items: this.items.map(it =>
+                typeof it.toJSON === 'function' ? it.toJSON() : (it as unknown as IItemJSON)
+            ),
         }
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public static fromJSON(json: any): Inventory {
+    public static fromJSON(
+        json: IInventoryJSON | RawJsonRecord | object | null | undefined
+    ): Inventory {
         if (!json) return new Inventory()
-        const id = json.id || ''
-        const name = json.name || json.nazwa || 'Główny ekwipunek'
+        const raw = json as RawJsonRecord
+        const id = typeof raw.id === 'string' ? raw.id : ''
+        const name =
+            typeof raw.name === 'string'
+                ? raw.name
+                : typeof raw.nazwa === 'string'
+                  ? raw.nazwa
+                  : 'Główny ekwipunek'
         const capacity =
-            typeof json.capacity === 'number'
-                ? json.capacity
-                : typeof json.pojemnosc === 'number'
-                  ? json.pojemnosc
-                  : typeof json.maxSlots === 'number'
-                    ? json.maxSlots
+            typeof raw.capacity === 'number'
+                ? raw.capacity
+                : typeof raw.pojemnosc === 'number'
+                  ? raw.pojemnosc
+                  : typeof raw.maxSlots === 'number'
+                    ? raw.maxSlots
                     : 0
-        const rawItems = json.items || json.przedmioty || []
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const items = Array.isArray(rawItems) ? rawItems.map((it: any) => Item.fromJSON(it)) : []
+        const rawItems = raw.items || raw.przedmioty || []
+        const items = Array.isArray(rawItems)
+            ? rawItems.map(it => Item.fromJSON(it as RawJsonRecord))
+            : []
         return new Inventory(id, name, capacity, items)
     }
 }

@@ -1,3 +1,4 @@
+// @ts-check
 const { ipcMain, BrowserWindow } = require('electron')
 const AssetService = require('../services/AssetService')
 

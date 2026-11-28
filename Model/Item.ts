@@ -1,5 +1,6 @@
-import { Description } from './Description'
+import { Description, type IDescriptionJSON } from './Description'
 import { Tag } from './Tag'
+import type { IItemJSON, IItemModifierJSON, RawJsonRecord } from './types/serialization'
 
 export interface IItemModifier {
     id: string
@@ -202,72 +203,81 @@ export class Item {
     }
 
     // --- SERIALIZATION ---
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public static fromJSON(json: any): Item {
+    public static fromJSON(json: IItemJSON | RawJsonRecord | object | null | undefined): Item {
         if (!json) return new Item('')
-        const id = json.id || ''
-        const name = json.name ?? json.nazwa ?? ''
-        const descData = json.description ?? json.opis
+        const raw = json as RawJsonRecord
+        const id = typeof raw.id === 'string' ? raw.id : ''
+        const name =
+            typeof raw.name === 'string' ? raw.name : typeof raw.nazwa === 'string' ? raw.nazwa : ''
+        const descData = (raw.description ?? raw.opis) as IDescriptionJSON | null | undefined
         const description = Description.fromJSON(descData)
 
-        const rawTags = json.tags ?? json.tagi ?? []
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const tags = Array.isArray(rawTags) ? rawTags.map((t: any) => Tag.fromJSON(t)) : []
-
-        const rawModifiers = json.modifiers ?? json.modyfikatory ?? []
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const modifiers: IItemModifier[] = Array.isArray(rawModifiers)
-            ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              rawModifiers.map((m: any, idx: number) => ({
-                  id: m.id || `mod_${idx}_${Date.now()}`,
-                  targetType: m.targetType || m.type || 'stat',
-                  targetName: m.targetName || m.name || m.stat || '',
-                  value: m.value !== undefined ? m.value : 0,
-                  operator: m.operator || '+',
-                  description: m.description || m.desc || '',
-              }))
+        const rawTags = raw.tags ?? raw.tagi ?? []
+        const tags = Array.isArray(rawTags)
+            ? rawTags.map(t => Tag.fromJSON(t as RawJsonRecord | string))
             : []
 
-        const rawConfig = json.inventoryConfig ?? json.inventory ?? {}
+        const rawModifiers = raw.modifiers ?? raw.modyfikatory ?? []
+        const modifiers: IItemModifier[] = Array.isArray(rawModifiers)
+            ? rawModifiers.map((rawMod, idx: number) => {
+                  const m = rawMod as IItemModifierJSON
+                  return {
+                      id: m.id || `mod_${idx}_${Date.now()}`,
+                      targetType: m.targetType || m.type || 'stat',
+                      targetName: m.targetName || m.name || m.stat || '',
+                      value: m.value !== undefined ? m.value : 0,
+                      operator: m.operator || '+',
+                      description: m.description || m.desc || '',
+                  }
+              })
+            : []
+
+        const rawConfig = ((raw.inventoryConfig ?? raw.inventory) ||
+            {}) as Partial<IItemInventoryConfig>
         const inventoryConfig: Partial<IItemInventoryConfig> = {
-            category: rawConfig.category || json.category || json.kategoria || 'misc',
+            category:
+                rawConfig.category ||
+                (typeof raw.category === 'string' ? raw.category : undefined) ||
+                (typeof raw.kategoria === 'string' ? raw.kategoria : undefined) ||
+                'misc',
             slotSize:
                 typeof rawConfig.slotSize === 'number'
                     ? rawConfig.slotSize
-                    : typeof json.slotSize === 'number'
-                      ? json.slotSize
+                    : typeof raw.slotSize === 'number'
+                      ? raw.slotSize
                       : 1,
             weight:
                 typeof rawConfig.weight === 'number'
                     ? rawConfig.weight
-                    : typeof json.weight === 'number'
-                      ? json.weight
+                    : typeof raw.weight === 'number'
+                      ? raw.weight
                       : 1,
             isConsumable:
                 typeof rawConfig.isConsumable === 'boolean'
                     ? rawConfig.isConsumable
-                    : typeof json.isConsumable === 'boolean'
-                      ? json.isConsumable
+                    : typeof raw.isConsumable === 'boolean'
+                      ? raw.isConsumable
                       : false,
             inStartingInventory:
                 typeof rawConfig.inStartingInventory === 'boolean'
                     ? rawConfig.inStartingInventory
-                    : typeof json.inStartingInventory === 'boolean'
-                      ? json.inStartingInventory
+                    : typeof raw.inStartingInventory === 'boolean'
+                      ? raw.inStartingInventory
                       : false,
-            targetInventoryId: rawConfig.targetInventoryId || json.targetInventoryId || '',
+            targetInventoryId:
+                rawConfig.targetInventoryId ||
+                (typeof raw.targetInventoryId === 'string' ? raw.targetInventoryId : ''),
         }
 
         return new Item(id, name, description, tags, modifiers, inventoryConfig)
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public toJSON(): any {
+    public toJSON(): IItemJSON {
         return {
             id: this.id,
             name: this.name,
             description: this.description ? this.description.toJSON() : null,
-            tags: this.tags.map(t => (typeof t.toJSON === 'function' ? t.toJSON() : t)),
+            tags: this.tags.map(t => t.toJSON()),
             modifiers: this.modifiers,
             inventoryConfig: this.inventoryConfig,
             category: this.inventoryConfig.category,

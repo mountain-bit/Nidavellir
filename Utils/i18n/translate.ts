@@ -3,6 +3,7 @@ import i18next from 'i18next'
 import de from '../../Locales/de/translation.json'
 import en from '../../Locales/en/translation.json'
 import pl from '../../Locales/pl/translation.json'
+import i18nConfig from './i18nConfig.json'
 
 export type Translations = typeof en
 
@@ -14,8 +15,9 @@ type NestedKeyOf<T, Prefix extends string = ''> = {
 
 export type TranslationKey = NestedKeyOf<Translations>
 
-export const availableLanguages = Object.freeze(['en', 'pl', 'de'] as const)
-export type SupportedLanguage = (typeof availableLanguages)[number]
+export type SupportedLanguage = 'en' | 'pl' | 'de'
+export const availableLanguages = Object.freeze(i18nConfig.supportedLocales as SupportedLanguage[])
+export const FALLBACK_LANGUAGE = i18nConfig.fallbackLocale as SupportedLanguage
 
 const resources = {
     en: { translation: en },
@@ -32,6 +34,21 @@ i18next.init({
 })
 
 let initialized = false
+const languageListeners = new Set<(locale: SupportedLanguage) => void>()
+
+function notifyLanguageListeners(): void {
+    const lang = getLanguage()
+    for (const listener of languageListeners) {
+        listener(lang)
+    }
+}
+
+export function onLanguageChanged(listener: (locale: SupportedLanguage) => void): () => void {
+    languageListeners.add(listener)
+    return (): void => {
+        languageListeners.delete(listener)
+    }
+}
 
 /**
  * Invokes i18next.t with a string key and returns a guaranteed string.
@@ -68,11 +85,13 @@ export async function initTranslations(): Promise<void> {
 
     await i18next.changeLanguage(locale)
     initialized = true
+    notifyLanguageListeners()
 }
 
 export async function initTranslationsWithLocale(locale: SupportedLanguage): Promise<void> {
     await i18next.changeLanguage(locale)
     initialized = true
+    notifyLanguageListeners()
 }
 
 export function t(key: TranslationKey, options?: Record<string, unknown>): string {
@@ -94,6 +113,7 @@ export async function setLanguage(locale: SupportedLanguage): Promise<boolean> {
         return false
     }
     await i18next.changeLanguage(locale)
+    notifyLanguageListeners()
     if (typeof window !== 'undefined' && window.electronAPI) {
         window.electronAPI.setLocale(locale).catch(() => {})
     }

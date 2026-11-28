@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pl">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Start - Nidavelir</title>
+        <style>
+            html,
+            body {
+                background: transparent !important;
+                background-color: transparent !important;
+            }
+        </style>
+    </head>
+    <body
+        class="m-0 h-screen w-screen bg-transparent text-[#fafafa] font-sans flex items-center justify-center selection:bg-zinc-800"
+        style="-webkit-app-region: drag"
+    >
+        <div id="app" class="w-full flex items-center justify-center"></div>
+        <div
+            id="toast-container"
+            class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"
+        ></div>
+        <script type="module" src="./entries/startWindow.ts"></script>
+    </body>
+</html>

@@ -28,6 +28,13 @@ export class ProjectManager {
         this.currentProjectPath = projectPath
     }
 
+    public setProject(project: Project | null, projectPath?: string): void {
+        this.currentProject = project
+        if (projectPath !== undefined) {
+            this.currentProjectPath = projectPath
+        }
+    }
+
     public load(
         projectData: ProjectData,
         entities: EntitiesData = {},

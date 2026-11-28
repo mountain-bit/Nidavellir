@@ -1,5 +1,4 @@
-import { ICustomTextStyle, IFontDefinition } from '../Modules/Editor'
-import type { EntitiesData, ProjectData } from '../types/ipc'
+import type { EntitiesData, ISaveFullProjectPayload, ProjectData } from '../types/ipc'
 import { CharacterClass } from './CharacterClass'
 import { Description } from './Description'
 import { Feature } from './Feature'
@@ -10,10 +9,16 @@ import { NPC_Template } from './NPC_Template'
 import { Paragraph } from './Paragraph'
 import { Parameter } from './Parameter'
 import { PlayerCharacter } from './PlayerCharacter'
+import {
+    deserializeProjectFromJSON,
+    serializeProjectToJSON,
+    serializeProjectToSavePayload,
+} from './projectSerializer'
 import { Scene } from './Scene'
 import { Skill } from './Skill'
 import { Stat } from './Stat'
 import { Tag } from './Tag'
+import type { ICustomTextStyle, IFontDefinition } from './types/editorMetadata'
 
 export class Project {
     private id: string = ''
@@ -512,6 +517,18 @@ export class Project {
         }
     }
 
+    public getTagList(): Tag[] {
+        return this.tagList
+    }
+
+    public setTagList(tags: Tag[]): void {
+        this.tagList = Array.isArray(tags) ? tags : []
+    }
+
+    public removeTag(idOrName: string): void {
+        this.tagList = this.tagList.filter(t => t.getId() !== idOrName && t.getName() !== idOrName)
+    }
+
     public getCustomStyles(): ICustomTextStyle[] {
         return this.customStyles
     }
@@ -529,200 +546,14 @@ export class Project {
     }
 
     public static fromJSON(projectData: ProjectData, entities: EntitiesData = {}): Project {
-        const dedupeById = <T extends { getId(): string }>(list: T[]): T[] => {
-            const seen = new Set<string>()
-            return list.filter(item => {
-                const id = typeof item.getId === 'function' ? item.getId() : ''
-                if (!id) return true
-                if (seen.has(id)) return false
-                seen.add(id)
-                return true
-            })
-        }
-
-        const locations = dedupeById(
-            (entities.Locations ?? entities.Lokacje ?? []).map(l => Location.fromJSON(l))
-        )
-        const characters = dedupeById(
-            (entities.NPC ?? entities.Postacie ?? []).map(n => NPC.fromJSON(n))
-        )
-        const templates = dedupeById(
-            (entities.Templates ?? entities.Szablony ?? []).map(t => NPC_Template.fromJSON(t))
-        )
-        const items = dedupeById(
-            (entities.Items ?? entities.Przedmioty ?? []).map(p => Item.fromJSON(p))
-        )
-        const characterClasses = dedupeById(
-            (entities.CharacterClasses ?? entities.KlasyPostaci ?? []).map(k =>
-                CharacterClass.fromJSON(k)
-            )
-        )
-
-        const rawParagraphEntities = entities.Paragraphs ?? entities.Paragrafy ?? []
-        const parsedParagraphs: Paragraph[] = []
-        const parsedScenes: Scene[] = []
-
-        // 1. Check if graph.scenes exists in projectData
-        const graphData = (projectData as { graph?: { scenes?: unknown[] } })?.graph
-        const scenesFromGraph = Array.isArray(graphData?.scenes) ? graphData.scenes : []
-        if (scenesFromGraph.length > 0) {
-            scenesFromGraph.forEach(s => {
-                parsedScenes.push(Scene.fromJSON(s as Record<string, unknown>))
-            })
-        }
-
-        // 2. Parse Paragraphs entity items (detect whether legacy Scene or direct Paragraph)
-        rawParagraphEntities.forEach(item => {
-            const isLegacyScene = Array.isArray((item as { paragraphs?: unknown[] }).paragraphs)
-            if (isLegacyScene) {
-                parsedScenes.push(Scene.fromJSON(item as Record<string, unknown>))
-            } else {
-                parsedParagraphs.push(Paragraph.fromJSON(item as Record<string, unknown>))
-            }
-        })
-
-        // 3. Extract any paragraphs defined inside scenes into parsedParagraphs if missing
-        parsedScenes.forEach(s => {
-            s.getParagraphs().forEach(p => {
-                if (!parsedParagraphs.some(existing => existing.getId() === p.getId())) {
-                    parsedParagraphs.push(p)
-                }
-            })
-        })
-
-        // 4. Assign matching paragraphs to scenes if not already attached
-        parsedScenes.forEach(s => {
-            parsedParagraphs.forEach(p => {
-                if (s.intersectsParagraph(p) && !s.hasParagraph(p.getId())) {
-                    s.addParagraph(p)
-                }
-            })
-        })
-
-        const playerCharacterRawList = entities.PlayerCharacter ?? entities.PostacGracza ?? []
-        const playerCharacters = playerCharacterRawList.map((p: any) => PlayerCharacter.fromJSON(p))
-        const playerCharacter =
-            playerCharacters.length > 0 ? playerCharacters[0] : new PlayerCharacter()
-
-        const rules = entities.Rules ?? entities.Zasady ?? []
-
-        const isStat = (z: any): boolean => {
-            const t = String(z?.type || z?.typ || '').toLowerCase()
-            if (t === 'stat' || t === 'trait' || t === 'cecha') return true
-            if (t) return false
-            // Fallback inference if type is missing:
-            if (
-                z?.formula !== undefined ||
-                z?.calculatedValue !== undefined ||
-                z?.mode === 'formula'
-            ) {
-                return false
-            }
-            if (z?.statName !== undefined || z?.modifier !== undefined || z?.mode === 'stat_mod') {
-                return false
-            }
-            return z?.value !== undefined && z?.value !== null
-        }
-
-        const isSkill = (z: any): boolean => {
-            const t = String(z?.type || z?.typ || '').toLowerCase()
-            if (t === 'skill' || t === 'umiejetnosc') return true
-            if (t) return false
-            return z?.statName !== undefined || z?.modifier !== undefined || z?.mode === 'stat_mod'
-        }
-
-        const isParameter = (z: any): boolean => {
-            const t = String(z?.type || z?.typ || '').toLowerCase()
-            if (t === 'parameter' || t === 'vital' || t === 'parametr') return true
-            if (t) return false
-            return (
-                z?.formula !== undefined ||
-                z?.calculatedValue !== undefined ||
-                z?.mode === 'formula'
-            )
-        }
-
-        const isFeature = (z: any): boolean => {
-            const t = String(z?.type || z?.typ || '').toLowerCase()
-            if (t === 'feature' || t === 'quality' || t === 'przymiot') return true
-            if (t) return false
-            return !isParameter(z) && !isSkill(z) && !isStat(z)
-        }
-
-        const dedupeRules = <T extends { getId(): string; getName(): string }>(items: T[]): T[] => {
-            const seenIds = new Set<string>()
-            const seenNames = new Set<string>()
-            return items.filter(item => {
-                const id = (item.getId() || '').trim()
-                const name = (item.getName() || '').trim().toLowerCase()
-                if (id && seenIds.has(id)) return false
-                if (name && seenNames.has(name)) return false
-                if (id) seenIds.add(id)
-                if (name) seenNames.add(name)
-                return true
-            })
-        }
-
-        const globalStats = dedupeRules(rules.filter(isStat).map(z => Stat.fromJSON(z)))
-        const globalSkills = dedupeRules(rules.filter(isSkill).map(z => Skill.fromJSON(z)))
-        const globalFeatures = dedupeRules(rules.filter(isFeature).map(z => Feature.fromJSON(z)))
-        const globalParameters = dedupeRules(
-            rules.filter(isParameter).map(z => Parameter.fromJSON(z))
-        )
-
-        const name = projectData.name ?? ''
-        const author = projectData.author ?? ''
-        const version = projectData.version ?? '1.0.0'
-
-        const project = new Project(
-            projectData.id ?? '',
-            name,
-            author,
-            version,
-            new Description(),
-            parsedScenes,
-            locations,
-            characters,
-            items,
-            characterClasses,
-            playerCharacter,
-            globalStats,
-            globalSkills,
-            globalFeatures,
-            globalParameters,
-            templates,
-            parsedParagraphs
-        )
-
-        const editorData = projectData.editor || {}
-        const customStyles = (projectData.customStyles ||
-            editorData.customStyles ||
-            []) as ICustomTextStyle[]
-        const customFonts = (projectData.customFonts || editorData.customFonts || []) as Array<
-            string | IFontDefinition
-        >
-
-        project.setCustomStyles(customStyles)
-        project.setCustomFonts(customFonts)
-        project.setPlayerCharacters(playerCharacters)
-
-        return project
+        return deserializeProjectFromJSON(Project, projectData, entities)
     }
 
     public toJSON(): ProjectData {
-        return {
-            id: this.id,
-            name: this.name,
-            author: this.author,
-            version: this.version,
-            descriptionPaths: [],
-            dataPaths: [],
-            editor: {
-                customStyles: this.customStyles,
-                customFonts: this.customFonts,
-            },
-            customStyles: this.customStyles,
-            customFonts: this.customFonts,
-        }
+        return serializeProjectToJSON(this)
+    }
+
+    public toSavePayload(files: Record<string, string> = {}): ISaveFullProjectPayload {
+        return serializeProjectToSavePayload(this, files)
     }
 }

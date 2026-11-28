@@ -162,7 +162,7 @@ export class MainWindowPage {
 
     // Export Modal Locators
     readonly exportModalBtn = (): Locator => this.page.locator('button[data-action="export-game"]')
-    readonly exportModal = (): Locator => this.page.locator('#modal-export-project')
+    readonly exportModal = (): Locator => this.page.locator('#export-modal')
     readonly exportFormatCard = (format: string): Locator =>
         this.page.locator(`.export-format-card[data-format="${format}"]`)
     readonly exportZipSection = (): Locator => this.page.locator('#export-section-zip-options')
@@ -240,7 +240,7 @@ export class MainWindowPage {
      */
     async saveProject(): Promise<void> {
         await this.saveBtn().dispatchEvent('click')
-        await expect(this.dirtyIndicator()).toHaveClass(/text-emerald-400/, {
+        await expect(this.dirtyIndicator()).toBeHidden({
             timeout: 10000,
         })
     }

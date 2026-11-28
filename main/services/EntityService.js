@@ -1,3 +1,4 @@
+// @ts-check
 const fs = require('fs')
 const path = require('path')
 const {
@@ -9,7 +10,7 @@ const {
     slugifyEntityName,
     generateUniqueSlug,
     formatDescriptionFileName,
-} = require('../../Utils/fs/pathSanitizer')
+} = require('../../Utils/fs/pathSanitizerCjs')
 
 class EntityService {
     /**

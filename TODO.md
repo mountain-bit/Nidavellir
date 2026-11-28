@@ -3,6 +3,8 @@
 
 This document serves as a comprehensive registry of implemented features, architectural components, and future development milestones in the **Gamebook Engine** project.
 
+> **Architecture Note:** The UI presentation layer was migrated from legacy `View/ui/` controllers to reactive **Vue 3 SFCs** (`Renderer/components/`), **Vite**, **`vue-tsc`**, reactive **ViewModels** (`ViewModel/`), and decoupled **Services** (`Services/`), with full reactive i18n (`en`, `pl`, `de`) and automated parity checks.
+
 ---
 
 ## Table of Contents

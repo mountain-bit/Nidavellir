@@ -1,4 +1,5 @@
 import { DEFAULT_TAG_COLOR } from './constants'
+import type { ITagJSON, RawJsonRecord } from './types/serialization'
 
 export class Tag {
     private id: string = ''
@@ -39,17 +40,20 @@ export class Tag {
         this.color = color
     }
 
-    public static fromJSON(json: any): Tag {
+    public static fromJSON(
+        json: ITagJSON | RawJsonRecord | object | string | null | undefined
+    ): Tag {
         if (!json) return new Tag()
         if (typeof json === 'string') return new Tag(json, json)
-        return new Tag(
-            json.id || json.name || '',
-            json.name || json.id || '',
-            json.color || DEFAULT_TAG_COLOR
-        )
+        const raw = json as RawJsonRecord
+        const id =
+            typeof raw.id === 'string' ? raw.id : typeof raw.name === 'string' ? raw.name : ''
+        const name = typeof raw.name === 'string' ? raw.name : id
+        const color = typeof raw.color === 'string' && raw.color ? raw.color : DEFAULT_TAG_COLOR
+        return new Tag(id, name, color)
     }
 
-    public toJSON(): any {
+    public toJSON(): ITagJSON {
         return {
             id: this.id,
             name: this.name,

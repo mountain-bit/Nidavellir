@@ -1,4 +1,5 @@
-import { Description } from './Description'
+import { Description, type IDescriptionJSON } from './Description'
+import type { IStatJSON, RawJsonRecord } from './types/serialization'
 
 export type StatKind = 'numeric' | 'list'
 
@@ -152,24 +153,25 @@ export class Stat {
         return { valid: true }
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public static fromJSON(json: any): Stat {
+    public static fromJSON(json: IStatJSON | RawJsonRecord | null | undefined): Stat {
         if (!json) return new Stat('', '', new Description(), '')
-        const name = json.name ?? ''
-        const descData = json.description
-        const val = json.value ?? ''
+        const name = typeof json.name === 'string' ? json.name : ''
+        const descData = json.description as IDescriptionJSON | null | undefined
+        const val =
+            typeof json.value === 'number' || typeof json.value === 'string' ? json.value : ''
 
-        let statKind: StatKind = json.statKind ?? json.kind ?? 'numeric'
+        let statKind: StatKind =
+            (json.statKind as StatKind | undefined) ??
+            (json.kind as StatKind | undefined) ??
+            'numeric'
         const rawMin =
             json.min !== undefined && json.min !== null && json.min !== '' ? Number(json.min) : null
         const min = rawMin !== null && !isNaN(rawMin) ? rawMin : null
         const rawMax =
             json.max !== undefined && json.max !== null && json.max !== '' ? Number(json.max) : null
         const max = rawMax !== null && !isNaN(rawMax) ? rawMax : null
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const options: string[] = Array.isArray(json.options)
-            ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              json.options.map((o: any) => String(o).trim()).filter(Boolean)
+            ? json.options.map(o => String(o).trim()).filter(Boolean)
             : []
 
         if (!json.statKind && options.length > 0) {
@@ -177,7 +179,7 @@ export class Stat {
         }
 
         return new Stat(
-            json.id || '',
+            typeof json.id === 'string' ? json.id : '',
             name,
             Description.fromJSON(descData),
             val,
@@ -188,12 +190,11 @@ export class Stat {
         )
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public toJSON(): any {
+    public toJSON(): IStatJSON {
         return {
             id: this.id,
             name: this.name,
-            description: this.description,
+            description: this.description.toJSON(),
             value: this.value,
             type: 'stat',
             statKind: this.statKind,

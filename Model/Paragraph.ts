@@ -4,6 +4,7 @@ import { Description } from './Description'
 import { Location } from './Location'
 import { NPC } from './NPC'
 import { Tag } from './Tag'
+import type { IParagraphItemActionJSON } from './types/serialization'
 
 export interface IParagraphItemAction {
     id?: string
@@ -436,16 +437,17 @@ export class Paragraph {
 
         const rawItemActions = json.itemActions ?? json.items ?? json.przedmioty ?? []
         const itemActionsParsed: IParagraphItemAction[] = Array.isArray(rawItemActions)
-            ? rawItemActions.map((it: any, idx: number) => {
-                  if (typeof it === 'string') {
+            ? rawItemActions.map((rawIt, idx: number) => {
+                  if (typeof rawIt === 'string') {
                       return {
                           id: `act_${idx}_${Date.now()}`,
-                          itemId: it,
-                          itemName: it,
+                          itemId: rawIt,
+                          itemName: rawIt,
                           action: 'give',
                           quantity: 1,
                       }
                   }
+                  const it = rawIt as IParagraphItemActionJSON
                   return {
                       id: it.id || `act_${idx}_${Date.now()}`,
                       itemId: it.itemId || it.id || '',

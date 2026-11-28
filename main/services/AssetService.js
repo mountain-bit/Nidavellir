@@ -1,8 +1,9 @@
+// @ts-check
 const fs = require('fs')
 const path = require('path')
 const { dialog, shell } = require('electron')
 const { resolveProjectDir, isPathInsideBase } = require('../../Utils/fs/fsSecurity')
-const { slugifyEntityName, generateUniqueSlug } = require('../../Utils/fs/pathSanitizer')
+const { slugifyEntityName, generateUniqueSlug } = require('../../Utils/fs/pathSanitizerCjs')
 const { t } = require('../../Utils/i18n/i18n')
 const {
     ASSETS_IMAGES_DIR,

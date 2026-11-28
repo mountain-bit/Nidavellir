@@ -6,7 +6,7 @@ dist
 coverage
 playwright-report
 test-results
-View/MainWindow.generated.css
+Renderer/styles/main.generated.css
 release-builds
 
 # Environment & Secrets

@@ -1,11 +1,11 @@
 export {
     calculateCurvedEdgeControlPointDistance,
     calculateEdgeSourceOffsets,
-    ConnectionLineStyle,
+    type ConnectionLineStyle,
     getContrastTextColor,
     getStoryGraphStylesheet,
     GRAPH_THEME,
-    ICytoscapeStyleRule,
+    type ICytoscapeStyleRule,
     isParagraphInScene,
     preventChoiceLineCrossings,
     reorderChoicesToPreventCrossings,

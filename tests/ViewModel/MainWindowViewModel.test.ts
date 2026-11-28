@@ -5,7 +5,7 @@ import { Description } from '../../Model/Description'
 import { Paragraph } from '../../Model/Paragraph'
 import { Tag } from '../../Model/Tag'
 import { initTranslationsWithLocale, setLanguage } from '../../Utils/i18n/translate'
-import { MainWindowViewModel } from '../../ViewModel/MainWindowViewModel'
+import { MainWindowViewModel } from '../../ViewModel'
 
 describe('MainWindowViewModel', () => {
     let vm: MainWindowViewModel

@@ -1,6 +1,6 @@
 # View Layer Modularization & Architecture Guide
 
-This document provides a comprehensive technical reference for the architectural refactoring and modularization of the presentation layer (`View/` and `View/ui/`) in the **Gamebook Engine** (_Silnik Gier Paragrafowych_).
+> **Migration Notice (Vue 3 + Vite):** The legacy vanilla JavaScript controller layer in `View/` / `View/ui/` (`MainWindow.js`, `appContext`, `esbuild`) has been completely replaced by the reactive **Vue 3 Single-File Component** architecture under `Renderer/components/`, `Renderer/composables/`, `ViewModel/`, and `Services/`, built with **Vite** and type-checked with **`vue-tsc`**. See [ARCHITECTURE.md](ARCHITECTURE.md) and [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) for the active architecture. This document is preserved as a historical reference of the pre-Vue modularization effort.
 
 ---
 

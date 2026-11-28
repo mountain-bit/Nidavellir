@@ -14,7 +14,7 @@ import { Tag } from '../../Model/Tag'
 import { GraphValidationService } from '../../Services/graph/GraphValidationService'
 import { ParagraphNumberingService } from '../../Services/graph/ParagraphNumberingService'
 import { EntityLinkUpdateService } from '../../Services/markdown/EntityLinkUpdateService'
-import { searchProjectObjects } from '../../View/ui/workspace/quickSearchEngine.js'
+import { searchProjectObjects } from '../../Services/search/QuickSearchService'
 
 /**
  * Generates a realistic, large-scale interactive fiction project.

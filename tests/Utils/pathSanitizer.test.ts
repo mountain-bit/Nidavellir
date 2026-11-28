@@ -12,7 +12,7 @@ import {
 } from '../../Utils/fs/pathSanitizer'
 
 const require = createRequire(import.meta.url)
-const cjsSanitizer = require('../../Utils/fs/pathSanitizer.js')
+const cjsSanitizer = require('../../Utils/fs/pathSanitizerCjs.js')
 
 describe('Path and Name Sanitizer', () => {
     describe('removeDiacritics', () => {

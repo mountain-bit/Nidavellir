@@ -1,100 +1,99 @@
+import { type Ref, ref } from 'vue'
+
 import type { ConnectionLineStyle, LeftTab, MainViewMode, RibbonTab } from './types'
 
 export class WorkspaceLayoutState {
-    private activeRibbonTab: RibbonTab = 'glowna'
-    private activeLeftTab: LeftTab | null = 'paragraphs'
-    private rightSidebarCollapsed = false
-    private activeMainView: MainViewMode = 'graph'
-
-    // Panel Resizing Widths
-    private leftDrawerWidth: number = 260
-    private rightSidebarWidth: number = 280
-
-    // Graph Settings
-    private connectionLineStyle: ConnectionLineStyle = 'curved'
-    private zoomSensitivity: number = 0.2
+    public readonly activeRibbonTabRef: Ref<RibbonTab> = ref<RibbonTab>('glowna')
+    public readonly activeLeftTabRef: Ref<LeftTab | null> = ref<LeftTab | null>('paragraphs')
+    public readonly rightSidebarCollapsedRef: Ref<boolean> = ref<boolean>(false)
+    public readonly activeMainViewRef: Ref<MainViewMode> = ref<MainViewMode>('graph')
+    public readonly leftDrawerWidthRef: Ref<number> = ref<number>(260)
+    public readonly rightSidebarWidthRef: Ref<number> = ref<number>(280)
+    public readonly connectionLineStyleRef: Ref<ConnectionLineStyle> =
+        ref<ConnectionLineStyle>('curved')
+    public readonly zoomSensitivityRef: Ref<number> = ref<number>(0.2)
 
     public getActiveRibbonTab(): RibbonTab {
-        return this.activeRibbonTab
+        return this.activeRibbonTabRef.value
     }
 
     public setActiveRibbonTab(tab: RibbonTab): void {
-        this.activeRibbonTab = tab
+        this.activeRibbonTabRef.value = tab
     }
 
     public getActiveLeftTab(): LeftTab | null {
-        return this.activeLeftTab
+        return this.activeLeftTabRef.value
     }
 
     public isLeftDrawerOpen(): boolean {
-        return this.activeLeftTab !== null
+        return this.activeLeftTabRef.value !== null
     }
 
     public toggleLeftTab(tab: LeftTab): void {
-        if (this.activeLeftTab === tab) {
-            this.activeLeftTab = null
+        if (this.activeLeftTabRef.value === tab) {
+            this.activeLeftTabRef.value = null
         } else {
-            this.activeLeftTab = tab
+            this.activeLeftTabRef.value = tab
         }
     }
 
     public setActiveLeftTab(tab: LeftTab | null): void {
-        this.activeLeftTab = tab
+        this.activeLeftTabRef.value = tab
     }
 
     public closeLeftDrawer(): void {
-        this.activeLeftTab = null
+        this.activeLeftTabRef.value = null
     }
 
     public isRightSidebarCollapsed(): boolean {
-        return this.rightSidebarCollapsed
+        return this.rightSidebarCollapsedRef.value
     }
 
     public toggleRightSidebar(): void {
-        this.rightSidebarCollapsed = !this.rightSidebarCollapsed
+        this.rightSidebarCollapsedRef.value = !this.rightSidebarCollapsedRef.value
     }
 
     public setRightSidebarCollapsed(collapsed: boolean): void {
-        this.rightSidebarCollapsed = collapsed
+        this.rightSidebarCollapsedRef.value = collapsed
     }
 
     public getLeftDrawerWidth(): number {
-        return this.leftDrawerWidth
+        return this.leftDrawerWidthRef.value
     }
 
     public setLeftDrawerWidth(width: number): void {
-        this.leftDrawerWidth = Math.max(180, Math.min(600, width))
+        this.leftDrawerWidthRef.value = Math.max(180, Math.min(600, width))
     }
 
     public getRightSidebarWidth(): number {
-        return this.rightSidebarWidth
+        return this.rightSidebarWidthRef.value
     }
 
     public setRightSidebarWidth(width: number): void {
-        this.rightSidebarWidth = Math.max(220, Math.min(700, width))
+        this.rightSidebarWidthRef.value = Math.max(220, Math.min(700, width))
     }
 
     public getConnectionLineStyle(): ConnectionLineStyle {
-        return this.connectionLineStyle
+        return this.connectionLineStyleRef.value
     }
 
     public setConnectionLineStyle(style: ConnectionLineStyle): void {
-        this.connectionLineStyle = style
+        this.connectionLineStyleRef.value = style
     }
 
     public getZoomSensitivity(): number {
-        return this.zoomSensitivity
+        return this.zoomSensitivityRef.value
     }
 
     public setZoomSensitivity(val: number): void {
-        this.zoomSensitivity = Math.max(0.01, Math.min(1.0, val))
+        this.zoomSensitivityRef.value = Math.max(0.01, Math.min(1.0, val))
     }
 
     public getActiveMainView(): MainViewMode {
-        return this.activeMainView
+        return this.activeMainViewRef.value
     }
 
     public setActiveMainView(view: MainViewMode): void {
-        this.activeMainView = view
+        this.activeMainViewRef.value = view
     }
 }
