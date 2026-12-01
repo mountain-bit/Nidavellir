@@ -351,7 +351,6 @@ export class ParagraphNode extends HTMLElement {
         const title = p.getTitle ? p.getTitle() : defaultTitle
         const content = p.getContent ? p.getContent() : null
         const summaryText = content && content.getSummary ? content.getSummary() : ''
-        const textFallback = content && content.getText ? content.getText().slice(0, 100) : ''
 
         const isStart = Boolean(p.getIsStart && p.getIsStart())
 
@@ -393,8 +392,8 @@ export class ParagraphNode extends HTMLElement {
 
         populateParagraphBadges(this._elements.tagsContainer, p)
 
-        if (summaryText || textFallback) {
-            this._elements.summaryContainer.textContent = summaryText || textFallback
+        if (summaryText) {
+            this._elements.summaryContainer.textContent = summaryText
         } else {
             this._elements.summaryContainer.replaceChildren(
                 createNoSummaryPlaceholder(t('graph.node.no_summary'))

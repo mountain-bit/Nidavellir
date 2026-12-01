@@ -62,7 +62,7 @@ describe('CharacterClass Model', () => {
         expect(cc.getDescription()).toBe(newDesc)
     })
 
-    it('manages stats: add, get, has, remove, set and exception on missing', () => {
+    it('manages stats: add, get, has, remove, set and returns undefined on missing', () => {
         const cc = new CharacterClass()
         const stat1 = new Stat('stat_int', 'Inteligencja', new Description(), 18)
         const stat2 = new Stat('stat_wis', 'Mądrość', new Description(), 14)
@@ -71,7 +71,7 @@ describe('CharacterClass Model', () => {
         expect(cc.hasStat('stat_int')).toBe(true)
         expect(cc.hasStat('stat_wis')).toBe(false)
         expect(cc.getStat('stat_int')).toBe(stat1)
-        expect(() => cc.getStat('non_existent')).toThrowError('Stat not found')
+        expect(cc.getStat('non_existent')).toBeUndefined()
 
         cc.setStats([stat1, stat2])
         expect(cc.getStats()).toHaveLength(2)
@@ -132,11 +132,12 @@ describe('CharacterClass Model', () => {
             id: 'class_rogue',
             name: 'Łotrzyk',
             level: 2,
-            description: desc,
-            stats: [stat],
-            skills: [skill],
-            features: [feature],
+            description: desc.toJSON(),
+            stats: [stat.toJSON()],
+            skills: [skill.toJSON()],
+            features: [feature.toJSON()],
         })
+        expect(structuredClone(json)).toEqual(json)
     })
 
     it('deserializes from JSON correctly via fromJSON', () => {
@@ -153,7 +154,7 @@ describe('CharacterClass Model', () => {
             id: 'class_cleric',
             name: 'Kapłan',
             level: 4,
-            description: { text: 'Sługa światłości', summary: 'Duchowny' },
+            description: { summary: 'Duchowny' },
             stats: [{ id: 'stat_wis', name: 'Mądrość', value: 16 }],
             skills: [{ id: 'sk_heal', name: 'Leczenie ran', type: 'direct', value: '6' }],
             features: [{ id: 'feat_divine', name: 'Boska łaska' }],
@@ -163,7 +164,6 @@ describe('CharacterClass Model', () => {
         expect(cc.getId()).toBe('class_cleric')
         expect(cc.getName()).toBe('Kapłan')
         expect(cc.getLevel()).toBe(4)
-        expect(cc.getDescription().getText()).toBe('Sługa światłości')
         expect(cc.getDescription().getSummary()).toBe('Duchowny')
         expect(cc.getStats()).toHaveLength(1)
         expect(cc.getSkills()).toHaveLength(1)

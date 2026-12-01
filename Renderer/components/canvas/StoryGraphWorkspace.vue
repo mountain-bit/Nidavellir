@@ -128,7 +128,7 @@ function onGridSettingChanged(e: Event): void {
 onMounted(() => {
     if (!canvasRef.value || !nodesLayerRef.value) return
 
-    workspaceVm.coreVm.factory.ensureStartParagraph(projectVm.paragraphs.value)
+    projectVm.ensureStartParagraph()
 
     storyGraph = new StoryGraph({
         canvasContainer: canvasRef.value,
@@ -170,6 +170,17 @@ onMounted(() => {
             const newP = workspaceVm.coreVm.factory.createParagraph(title)
             projectVm.addParagraph(newP)
             return newP
+        },
+        onCreateScene: (name, position, width, height, assignedParagraphs) => {
+            const newScene = workspaceVm.coreVm.factory.createScene(name)
+            newScene.setPosition(position)
+            newScene.setWidth(width)
+            newScene.setHeight(height)
+            if (Array.isArray(assignedParagraphs)) {
+                newScene.setParagraphs(assignedParagraphs)
+            }
+            projectVm.addScene(newScene)
+            return newScene
         },
         onCreateConnection: (src, dst, label) => {
             const created = workspaceVm.coreVm.graph.createChoice(src, dst, label)

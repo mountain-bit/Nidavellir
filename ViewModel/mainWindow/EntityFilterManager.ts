@@ -12,6 +12,7 @@ import type { Scene } from '../../Model/Scene'
 import type { Skill } from '../../Model/Skill'
 import type { Stat } from '../../Model/Stat'
 import type { Tag } from '../../Model/Tag'
+import { lookupFileInCache } from '../../Utils/fs/pathSanitizer'
 
 export class EntityFilterManager {
     public readonly paragraphSearchQueryRef: Ref<string> = ref<string>('')
@@ -179,7 +180,8 @@ export class EntityFilterManager {
     public searchAndFilterParagraphs(
         paragraphs: Paragraph[],
         scenes?: Scene[],
-        characters?: NPC[]
+        characters?: NPC[],
+        filesCache?: Record<string, string>
     ): Paragraph[] {
         let result = [...paragraphs]
 
@@ -222,12 +224,15 @@ export class EntityFilterManager {
 
         result = result.filter(p => {
             const titleMatch = p.getTitle().toLowerCase().includes(query)
-            const contentMatch = p.getContent().getText().toLowerCase().includes(query)
+            const content = p.getContent()
+            const summaryMatch = content.getSummary().toLowerCase().includes(query)
+            const mdText = lookupFileInCache(filesCache, content.getFilePath()) || ''
+            const fileMatch = mdText.toLowerCase().includes(query)
             const dispNum = (
                 typeof p.getDisplayNumber === 'function' ? p.getDisplayNumber() : p.getNumber()
             ).toString()
             const numberMatch = dispNum.includes(query)
-            return titleMatch || contentMatch || numberMatch
+            return titleMatch || summaryMatch || fileMatch || numberMatch
         })
 
         return result.sort((a, b) => {
@@ -285,18 +290,22 @@ export class EntityFilterManager {
         )
     }
 
-    public searchAndFilterItems(items: Item[]): Item[] {
+    public searchAndFilterItems(items: Item[], filesCache?: Record<string, string>): Item[] {
         const query = this.itemSearchQueryRef.value.trim().toLowerCase()
         if (!query) return items
-        return items.filter(
-            it =>
+        return items.filter(it => {
+            const desc = typeof it.getDescription === 'function' ? it.getDescription() : null
+            const summaryMatch = Boolean(desc && desc.getSummary().toLowerCase().includes(query))
+            const mdText = desc ? lookupFileInCache(filesCache, desc.getFilePath()) || '' : ''
+            const fileMatch = mdText.toLowerCase().includes(query)
+            return (
                 it.getName().toLowerCase().includes(query) ||
-                (typeof it.getDescription === 'function' &&
-                    it.getDescription() &&
-                    it.getDescription().getText().toLowerCase().includes(query)) ||
+                summaryMatch ||
+                fileMatch ||
                 (typeof it.getTags === 'function' &&
                     it.getTags().some((t: Tag) => t.getName().toLowerCase().includes(query)))
-        )
+            )
+        })
     }
 
     public searchAndFilterStats(stats: Stat[]): Stat[] {

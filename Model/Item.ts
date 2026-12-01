@@ -279,13 +279,7 @@ export class Item {
             description: this.description ? this.description.toJSON() : null,
             tags: this.tags.map(t => t.toJSON()),
             modifiers: this.modifiers,
-            inventoryConfig: this.inventoryConfig,
-            category: this.inventoryConfig.category,
-            slotSize: this.inventoryConfig.slotSize,
-            weight: this.inventoryConfig.weight,
-            isConsumable: this.inventoryConfig.isConsumable,
-            inStartingInventory: this.inventoryConfig.inStartingInventory,
-            targetInventoryId: this.inventoryConfig.targetInventoryId,
+            inventoryConfig: { ...this.inventoryConfig },
         }
     }
 }

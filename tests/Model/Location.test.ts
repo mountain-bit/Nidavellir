@@ -28,7 +28,7 @@ describe('Location Model', () => {
 
         const newDesc = new Description('Wielki zamek z basztami')
         lok.setDescription(newDesc)
-        expect(lok.getDescription().getText()).toBe('Wielki zamek z basztami')
+        expect(lok.getDescription().getSummary()).toBe('Wielki zamek z basztami')
     })
 
     it('zarządza tagami: dodawanie unikalnych, usuwanie po ID lub nazwie, setTags', () => {

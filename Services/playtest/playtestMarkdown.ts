@@ -12,7 +12,6 @@
 import { escapeHtml } from '../../Utils/ui/htmlTemplates'
 import {
     DescriptionTransclusionService,
-    type ITransclusionEntityLike,
     type ITransclusionProjectData,
 } from '../markdown/DescriptionTransclusionService'
 
@@ -35,60 +34,6 @@ export function stripCombatBlocks(text: string): string {
 }
 
 /**
- * Wraps an entity so DescriptionTransclusionService can read unsaved edits from filesCache
- * without mutating the underlying model instance.
- */
-function wrapEntityWithFilesCache(
-    entity: unknown,
-    filesCache?: Record<string, string>
-): ITransclusionEntityLike {
-    if (!entity || typeof entity !== 'object' || !filesCache) {
-        return entity as ITransclusionEntityLike
-    }
-    const rec = entity as Record<string, unknown>
-    const desc =
-        typeof rec.getDescription === 'function'
-            ? (rec.getDescription as () => unknown)()
-            : rec.description
-    if (!desc || typeof desc !== 'object') {
-        return entity as ITransclusionEntityLike
-    }
-    const descRec = desc as Record<string, unknown>
-    const filePath =
-        typeof descRec.getFilePath === 'function'
-            ? String((descRec.getFilePath as () => unknown)() || '')
-            : typeof descRec.filePath === 'string'
-              ? descRec.filePath
-              : ''
-    if (!filePath || filesCache[filePath] === undefined) {
-        return entity as ITransclusionEntityLike
-    }
-
-    const cachedText = filesCache[filePath]
-    const summaryText =
-        typeof descRec.getSummary === 'function'
-            ? String((descRec.getSummary as () => unknown)() || '')
-            : typeof descRec.summary === 'string'
-              ? descRec.summary
-              : ''
-
-    return {
-        getId: (): string =>
-            typeof rec.getId === 'function'
-                ? String((rec.getId as () => unknown)() || '')
-                : String(rec.id || ''),
-        getName: (): string =>
-            typeof rec.getName === 'function'
-                ? String((rec.getName as () => unknown)() || '')
-                : String(rec.name || ''),
-        getDescription: (): { getText: () => string; getSummary: () => string } => ({
-            getText: (): string => cachedText,
-            getSummary: (): string => summaryText,
-        }),
-    }
-}
-
-/**
  * Resolves DescriptionTransclusionService embeds in playtest narrative text.
  */
 export function resolvePlaytestTransclusions(
@@ -98,23 +43,13 @@ export function resolvePlaytestTransclusions(
     if (!text || !context?.projectData) return text
 
     const { projectData, filesCache } = context
-    const hasCache = Boolean(filesCache && Object.keys(filesCache).length > 0)
-
-    const hydratedData: ITransclusionProjectData = hasCache
+    const hydratedData: ITransclusionProjectData = filesCache
         ? {
               ...projectData,
-              items: Array.isArray(projectData.items)
-                  ? projectData.items.map(item => wrapEntityWithFilesCache(item, filesCache))
-                  : projectData.items,
-              characters: Array.isArray(projectData.characters)
-                  ? projectData.characters.map(c => wrapEntityWithFilesCache(c, filesCache))
-                  : projectData.characters,
-              locations: Array.isArray(projectData.locations)
-                  ? projectData.locations.map(l => wrapEntityWithFilesCache(l, filesCache))
-                  : projectData.locations,
-              playerCharacter: projectData.playerCharacter
-                  ? wrapEntityWithFilesCache(projectData.playerCharacter, filesCache)
-                  : projectData.playerCharacter,
+              files: {
+                  ...((projectData.files as Record<string, string> | undefined) || {}),
+                  ...filesCache,
+              },
           }
         : projectData
 

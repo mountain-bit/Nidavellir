@@ -1,6 +1,30 @@
 export const DEFAULT_TAG_COLOR = '#4a5b6d'
 export const DEFAULT_SCENE_COLOR = '#4a5b6d'
 
+export const DEFAULT_INVENTORY_ID = 'inv_default'
+export const DEFAULT_INVENTORY_NAME = 'Główny ekwipunek'
+
+export const DEFAULT_GRAPH_NODE_WIDTH = 220
+export const DEFAULT_GRAPH_NODE_HEIGHT = 80
+
+export const DEFAULT_CONDITION_SUMMARY_LABELS = {
+    itemFallback: 'Przedmiot',
+    hasItemPrefix: 'Posiada',
+    statFallback: 'Cecha',
+    tagFallback: 'Tag',
+    hasTagPrefix: 'Posiada tag',
+    missingTagPrefix: 'Brak tagu',
+} as const
+
+export type ConditionSummaryLabels = {
+    itemFallback?: string
+    hasItemPrefix?: string
+    statFallback?: string
+    tagFallback?: string
+    hasTagPrefix?: string
+    missingTagPrefix?: string
+}
+
 export const PRESET_ENTITY_COLORS = [
     '#4a5b6d', // Stal grafitowa
     '#3f5263', // Ciemny łupek

@@ -35,7 +35,7 @@ describe('Parameter Model', () => {
 
         const newDesc = new Description('Nowy opis')
         param.setDescription(newDesc)
-        expect(param.getDescription().getText()).toBe('Nowy opis')
+        expect(param.getDescription().getSummary()).toBe('Nowy opis')
 
         param.setMode('formula')
         expect(param.getMode()).toBe('formula')
@@ -123,10 +123,18 @@ describe('Parameter Model', () => {
         expect(param.getMin()).toBe(0)
         expect(param.getMax()).toBe(100)
 
-        expect(param.validateValue(50).isValid).toBe(true)
-        expect(param.validateValue(-5).isValid).toBe(false)
-        expect(param.validateValue(150).isValid).toBe(false)
-        expect(param.validateValue('abc').isValid).toBe(false)
+        expect(param.validateValue(50).valid).toBe(true)
+        expect(param.validateValue('').valid).toBe(true)
+        expect(param.validateValue(-5)).toMatchObject({ valid: false, errorCode: 'BELOW_MIN' })
+        expect(param.validateValue(150)).toMatchObject({ valid: false, errorCode: 'ABOVE_MAX' })
+        expect(param.validateValue('abc')).toMatchObject({
+            valid: false,
+            errorCode: 'NOT_A_NUMBER',
+        })
+        expect(param.validateValue('50xyz')).toMatchObject({
+            valid: false,
+            errorCode: 'NOT_A_NUMBER',
+        })
 
         param.setMin(10)
         param.setMax(90)

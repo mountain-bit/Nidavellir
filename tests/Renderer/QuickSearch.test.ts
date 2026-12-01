@@ -29,11 +29,16 @@ describe('QuickSearch Service & Vue Modal', () => {
     })
 
     describe('getEntityText & highlightMatch', () => {
-        it('extracts text from strings and description objects', () => {
+        it('extracts text from strings, filesCache, and description objects', () => {
             expect(getEntityText('Przykładowy opis')).toBe('Przykładowy opis')
-            expect(getEntityText({ getText: () => 'Tekst z metody' })).toBe('Tekst z metody')
+            expect(
+                getEntityText(
+                    { getFilePath: () => 'Paragraphs/p1/desc.md' },
+                    { 'Paragraphs/p1/desc.md': 'Tekst z pliku' }
+                )
+            ).toBe('Tekst z pliku')
             expect(getEntityText({ getSummary: () => 'Podsumowanie' })).toBe('Podsumowanie')
-            expect(getEntityText({ text: 'Pole tekstowe' })).toBe('Pole tekstowe')
+            expect(getEntityText({ summary: 'Pole streszczenia' })).toBe('Pole streszczenia')
             expect(getEntityText(null)).toBe('')
         })
 

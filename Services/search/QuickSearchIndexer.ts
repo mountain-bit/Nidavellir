@@ -1,4 +1,5 @@
 import type { Project } from '../../Model/Project'
+import { lookupFileInCache } from '../../Utils/fs/pathSanitizer'
 import { t, type TranslationKey } from '../../Utils/i18n/translate'
 import { escapeHtml } from '../../Utils/ui/htmlTemplates'
 
@@ -53,13 +54,15 @@ export interface IQuickSearchSource {
     projectTags?: unknown[]
     playerCharacter?: unknown
     projectData?: Record<string, unknown>
+    files?: Record<string, string>
 }
 
 interface IDescriptionLike {
-    getText?: () => string
     getSummary?: () => string
-    text?: string
+    getFilePath?: () => string
     summary?: string
+    filePath?: string
+    textPath?: string
 }
 
 interface IEntityLike {
@@ -95,19 +98,18 @@ interface IEntityLike {
     }>
 }
 
-export function getEntityText(desc: unknown): string {
+export function getEntityText(desc: unknown, filesCache?: Record<string, string>): string {
     if (!desc) return ''
     if (typeof desc === 'string') return desc
     const d = desc as IDescriptionLike
-    if (typeof d.getText === 'function') {
-        const text = d.getText()
-        if (text) return text
-    }
+    const filePath =
+        typeof d.getFilePath === 'function' ? d.getFilePath() : d.filePath || d.textPath || ''
+    const fileText = lookupFileInCache(filesCache, filePath)
+    if (fileText) return fileText
     if (typeof d.getSummary === 'function') {
         const summary = d.getSummary()
         if (summary) return summary
     }
-    if (typeof d.text === 'string' && d.text) return d.text
     if (typeof d.summary === 'string' && d.summary) return d.summary
     return ''
 }
@@ -168,12 +170,15 @@ function readList(
 }
 
 export function getAllProjectObjects(
-    source: IQuickSearchSource | Project | null | undefined
+    source: IQuickSearchSource | Project | null | undefined,
+    filesCache?: Record<string, string>
 ): IQuickSearchCandidate[] {
     if (!source) return []
 
     const proj = extractProjectInstance(source)
     const ctx = source as IQuickSearchSource
+    const effectiveFiles =
+        filesCache ?? ctx.files ?? (ctx.projectData?.files as Record<string, string> | undefined)
     const items: IQuickSearchCandidate[] = []
 
     const paragraphs = readList(ctx, 'projectParagraphs', () => proj?.getParagraphs() || [])
@@ -184,7 +189,10 @@ export function getAllProjectObjects(
         const title = isStart
             ? 'START'
             : p.getTitle?.() || p.getName?.() || `Paragraf ${p.getNumber?.() || p.getId?.() || ''}`
-        const desc = getEntityText(p.getContent?.() ?? p.getDescription?.() ?? p.content)
+        const desc = getEntityText(
+            p.getContent?.() ?? p.getDescription?.() ?? p.content,
+            effectiveFiles
+        )
         const tags = (p.getTags?.() || [])
             .map(tg => (tg as IEntityLike)?.getName?.() || (tg as IEntityLike)?.name || '')
             .filter(Boolean)
@@ -229,7 +237,7 @@ export function getAllProjectObjects(
         items.push({
             id: s.getId ? s.getId() : String(s.id || ''),
             title: s.getName?.() || s.getTitle?.() || s.name || 'Scena',
-            description: getEntityText(s.getDescription?.() ?? s.description),
+            description: getEntityText(s.getDescription?.() ?? s.description, effectiveFiles),
             category: 'scenes',
             type: 'scene',
             typeLabel: resolveText('left_panel.scenes', 'Scena'),
@@ -246,7 +254,7 @@ export function getAllProjectObjects(
         items.push({
             id: c.getId ? c.getId() : String(c.id || ''),
             title: c.getName?.() || c.name || 'Postać',
-            description: getEntityText(c.getDescription?.() ?? c.description),
+            description: getEntityText(c.getDescription?.() ?? c.description, effectiveFiles),
             category: 'characters',
             type: 'character',
             typeLabel: resolveText('left_panel.characters', 'Postać (NPC)'),
@@ -263,7 +271,7 @@ export function getAllProjectObjects(
         items.push({
             id: tpl.getId ? tpl.getId() : String(tpl.id || ''),
             title: tpl.getName?.() || tpl.name || 'Szablon',
-            description: getEntityText(tpl.getDescription?.() ?? tpl.description),
+            description: getEntityText(tpl.getDescription?.() ?? tpl.description, effectiveFiles),
             category: 'characters',
             type: 'template',
             typeLabel: resolveText('left_panel.templates', 'Szablon NPC'),
@@ -280,7 +288,7 @@ export function getAllProjectObjects(
         items.push({
             id: l.getId ? l.getId() : String(l.id || ''),
             title: l.getName?.() || l.name || 'Lokacja',
-            description: getEntityText(l.getDescription?.() ?? l.description),
+            description: getEntityText(l.getDescription?.() ?? l.description, effectiveFiles),
             category: 'locations',
             type: 'location',
             typeLabel: resolveText('left_panel.locations', 'Lokacja'),
@@ -311,7 +319,7 @@ export function getAllProjectObjects(
         items.push({
             id: it.getId ? it.getId() : String(it.id || ''),
             title: it.getName?.() || it.name || it.id || 'Przedmiot',
-            description: getEntityText(it.getDescription?.() ?? it.description),
+            description: getEntityText(it.getDescription?.() ?? it.description, effectiveFiles),
             category: 'items',
             type: 'item',
             typeLabel: category ? `Przedmiot (${category})` : 'Przedmiot',
@@ -330,7 +338,7 @@ export function getAllProjectObjects(
         items.push({
             id: st.getId ? st.getId() : String(st.id || ''),
             title: st.getName?.() || st.name || 'Cecha',
-            description: getEntityText(st.getDescription?.() ?? st.description),
+            description: getEntityText(st.getDescription?.() ?? st.description, effectiveFiles),
             category: 'rules',
             type: 'stat',
             typeLabel: 'Cecha',
@@ -347,7 +355,7 @@ export function getAllProjectObjects(
         items.push({
             id: sk.getId ? sk.getId() : String(sk.id || ''),
             title: sk.getName?.() || sk.name || 'Umiejętność',
-            description: getEntityText(sk.getDescription?.() ?? sk.description),
+            description: getEntityText(sk.getDescription?.() ?? sk.description, effectiveFiles),
             category: 'rules',
             type: 'skill',
             typeLabel: 'Umiejętność',
@@ -364,7 +372,7 @@ export function getAllProjectObjects(
         items.push({
             id: pm.getId ? pm.getId() : String(pm.id || ''),
             title: pm.getName?.() || pm.name || 'Parametr',
-            description: getEntityText(pm.getDescription?.() ?? pm.description),
+            description: getEntityText(pm.getDescription?.() ?? pm.description, effectiveFiles),
             category: 'rules',
             type: 'parameter',
             typeLabel: 'Parametr',
@@ -381,7 +389,7 @@ export function getAllProjectObjects(
         items.push({
             id: ft.getId ? ft.getId() : String(ft.id || ''),
             title: ft.getName?.() || ft.name || 'Przymiot',
-            description: getEntityText(ft.getDescription?.() ?? ft.description),
+            description: getEntityText(ft.getDescription?.() ?? ft.description, effectiveFiles),
             category: 'rules',
             type: 'feature',
             typeLabel: 'Przymiot',
@@ -416,7 +424,7 @@ export function getAllProjectObjects(
         items.push({
             id: hero.getId ? hero.getId() : 'main_hero',
             title: hero.getName?.() || hero.name || 'Główny Bohater',
-            description: getEntityText(hero.getDescription?.() ?? hero.description),
+            description: getEntityText(hero.getDescription?.() ?? hero.description, effectiveFiles),
             category: 'characters',
             type: 'player_character',
             typeLabel: 'Bohater gracza',

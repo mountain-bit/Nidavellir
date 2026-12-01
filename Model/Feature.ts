@@ -1,5 +1,6 @@
 import { Description, type IDescriptionJSON } from './Description'
 import type { IFeatureJSON, RawJsonRecord } from './types/serialization'
+import { type IRuleValidationResult, validateListRuleValue } from './types/validation'
 
 export type FeatureKind = 'flag' | 'value' | 'list'
 
@@ -93,19 +94,14 @@ export class Feature {
         return this.options.length < initialLength
     }
 
-    public validateValue(val: string): { isValid: boolean; message?: string } {
+    public validateValue(val: string): IRuleValidationResult {
         if (this.featureKind === 'flag') {
-            return { isValid: true }
+            return { valid: true }
         }
-        if (this.featureKind === 'list' && this.options.length > 0) {
-            if (!this.options.includes(val)) {
-                return {
-                    isValid: false,
-                    message: `Wartość "${val}" nie znajduje się na liście dozwolonych opcji (${this.options.join(', ')})`,
-                }
-            }
+        if (this.featureKind === 'list') {
+            return validateListRuleValue(val, this.options)
         }
-        return { isValid: true }
+        return { valid: true }
     }
 
     public static fromJSON(json: IFeatureJSON | RawJsonRecord | null | undefined): Feature {

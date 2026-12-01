@@ -18,6 +18,7 @@ export interface IProjectPersistencePort {
         entities?: EntitiesData,
         projectPath?: string
     ) => void
+    ensureStartParagraph?: () => unknown
 }
 
 export interface IWorkspaceFilesPort {

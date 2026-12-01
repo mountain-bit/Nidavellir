@@ -1,4 +1,6 @@
 import type { Paragraph } from '../Model/Paragraph'
+import { Project } from '../Model/Project'
+import { ProjectManager } from '../Services/project/ProjectManager'
 import { defaultIdGenerator, type IdGenerator } from '../Utils/common/idGenerator'
 import { ChoiceGraphManager } from './mainWindow/ChoiceGraphManager'
 import { EntityFactory } from './mainWindow/EntityFactory'
@@ -24,7 +26,14 @@ export class MainWindowViewModel {
     public readonly factory: EntityFactory
     public readonly graph: ChoiceGraphManager
     public readonly filter: EntityFilterManager
-    public project?: unknown
+
+    public get project(): Project | null {
+        return ProjectManager.getInstance().getProject()
+    }
+
+    public set project(next: Project | null | undefined) {
+        ProjectManager.getInstance().setProject(next ?? null)
+    }
 
     constructor(idGenerator: IdGenerator = defaultIdGenerator) {
         this.layout = new WorkspaceLayoutState()

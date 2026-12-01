@@ -15,9 +15,9 @@ export interface IAssetUsage {
 }
 
 export interface ITextContainer {
-    text?: string
-    getText?: () => string
-    setText?: (v: string) => void
+    summary?: string
+    getSummary?: () => string
+    setSummary?: (v: string) => void
 }
 
 export interface IGenericEntity {
@@ -160,12 +160,12 @@ function extractEntityDescription(entity: IGenericEntity): {
     for (const getter of [entity.getDescription, entity.getContent]) {
         if (typeof getter === 'function') {
             const container = getter.call(entity)
-            if (container && typeof container.getText === 'function') {
+            if (container && typeof container.getSummary === 'function') {
                 return {
-                    text: container.getText() || '',
+                    text: container.getSummary() || '',
                     update: (newText: string): void => {
-                        if (typeof container.setText === 'function') {
-                            container.setText(newText)
+                        if (typeof container.setSummary === 'function') {
+                            container.setSummary(newText)
                         }
                     },
                 }
@@ -173,7 +173,7 @@ function extractEntityDescription(entity: IGenericEntity): {
         }
     }
 
-    // 2. Direct property (`content` or `description`) as string or `{ text: string }`
+    // 2. Direct property (`content` or `description`) as string or `{ summary: string }`
     for (const key of ['content', 'description'] as const) {
         const prop = entity[key]
         if (typeof prop === 'string') {
@@ -184,11 +184,11 @@ function extractEntityDescription(entity: IGenericEntity): {
                 },
             }
         }
-        if (prop && typeof prop === 'object' && typeof prop.text === 'string') {
+        if (prop && typeof prop === 'object' && typeof prop.summary === 'string') {
             return {
-                text: prop.text || '',
+                text: prop.summary || '',
                 update: (newText: string): void => {
-                    prop.text = newText
+                    prop.summary = newText
                 },
             }
         }

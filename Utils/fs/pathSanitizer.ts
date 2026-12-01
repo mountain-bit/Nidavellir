@@ -93,3 +93,40 @@ export function formatDescriptionFileName(category: string, entityName: string):
         .replace(/^_+|_+$/g, '')
     return `Description_${cat}_${cleanName || 'element'}.md`
 }
+
+/**
+ * Normalizes a relative project file path to forward slashes without leading `./`.
+ */
+export function normalizeRelativeFilePath(filePath: string): string {
+    if (!filePath || typeof filePath !== 'string') return ''
+    return filePath.replace(/\\/g, '/').replace(/^\.\//, '').trim()
+}
+
+/**
+ * Looks up a markdown file in a filesCache map using flexible path normalization
+ * (exact key, stripped `./`, `./`-prefixed, or basename fallback).
+ */
+export function lookupFileInCache(
+    filesCache: Record<string, string> | null | undefined,
+    filePath: string | null | undefined
+): string | undefined {
+    if (!filesCache || !filePath) return undefined
+    if (filesCache[filePath] !== undefined) return filesCache[filePath]
+
+    const norm = normalizeRelativeFilePath(filePath)
+    if (!norm) return undefined
+    if (filesCache[norm] !== undefined) return filesCache[norm]
+    if (filesCache[`./${norm}`] !== undefined) return filesCache[`./${norm}`]
+
+    const base = norm.split('/').pop() || ''
+    if (base && filesCache[base] !== undefined) return filesCache[base]
+
+    for (const [k, v] of Object.entries(filesCache)) {
+        const nk = normalizeRelativeFilePath(k)
+        if (nk === norm || (base && nk.endsWith(`/${base}`))) {
+            return v
+        }
+    }
+
+    return undefined
+}

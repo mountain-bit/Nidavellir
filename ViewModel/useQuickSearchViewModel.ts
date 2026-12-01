@@ -40,8 +40,9 @@ export function createQuickSearchViewModel(): IQuickSearchViewModel {
 
     const allItems = computed<IQuickSearchCandidate[]>(() => {
         const projectVm = useProjectViewModel()
+        const workspaceVm = useWorkspaceViewModel()
         void projectVm.revision.value
-        return getAllProjectObjects(projectVm.project.value)
+        return getAllProjectObjects(projectVm.project.value, workspaceVm.filesCache)
     })
 
     const categoryCounts = computed<Record<string, number>>(() => {

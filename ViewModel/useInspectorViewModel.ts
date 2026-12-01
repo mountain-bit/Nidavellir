@@ -57,7 +57,13 @@ export function useInspectorViewModel(): IInspectorViewModel {
                 current?.type || 'paragraph'
             )
         }
-        workspaceVm.coreVm.files.openOrCreateDescriptionFile('text')
+        const opened = workspaceVm.coreVm.files.openOrCreateDescriptionFile(
+            'text',
+            workspaceVm.filesCache
+        )
+        if (opened.fileName && workspaceVm.getFileContent(opened.fileName) === undefined) {
+            workspaceVm.setFileContent(opened.fileName, opened.content)
+        }
         workspaceVm.setMainViewMode('markdown')
     }
 

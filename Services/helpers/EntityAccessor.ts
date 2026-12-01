@@ -1,4 +1,5 @@
 import { Paragraph } from '../../Model/Paragraph'
+import { lookupFileInCache } from '../../Utils/fs/pathSanitizer'
 
 export type DescriptionVariant = 'text' | 'summary'
 
@@ -110,7 +111,8 @@ export class EntityAccessor {
      */
     public static getDescriptionText(
         entity: unknown,
-        variant: DescriptionVariant = 'text'
+        variant: DescriptionVariant = 'text',
+        filesCache?: Record<string, string>
     ): string {
         if (!entity || typeof entity !== 'object') return ''
         const rec = entity as Record<string, unknown>
@@ -127,31 +129,31 @@ export class EntityAccessor {
 
         if (typeof descObj === 'object' && descObj !== null) {
             const anyDesc = descObj as {
-                getText?: () => string
-                text?: string
+                getFilePath?: () => string
+                filePath?: string
+                textPath?: string
                 getSummary?: () => string
                 summary?: string
             }
 
-            if (variant === 'summary') {
-                const summary =
-                    typeof anyDesc.getSummary === 'function'
-                        ? anyDesc.getSummary()
-                        : anyDesc.summary
-                if (summary && typeof summary === 'string') {
-                    return summary
-                }
-            }
-
-            const text = typeof anyDesc.getText === 'function' ? anyDesc.getText() : anyDesc.text
-            if (text && typeof text === 'string') {
-                return text
-            }
-
-            const fallbackSummary =
+            const summary =
                 typeof anyDesc.getSummary === 'function' ? anyDesc.getSummary() : anyDesc.summary
-            if (fallbackSummary && typeof fallbackSummary === 'string') {
-                return fallbackSummary
+
+            if (variant === 'summary' && summary && typeof summary === 'string') {
+                return summary
+            }
+
+            const filePath =
+                typeof anyDesc.getFilePath === 'function'
+                    ? anyDesc.getFilePath()
+                    : anyDesc.filePath || anyDesc.textPath || ''
+            const fileContent = lookupFileInCache(filesCache, filePath)
+            if (fileContent && typeof fileContent === 'string') {
+                return fileContent
+            }
+
+            if (summary && typeof summary === 'string') {
+                return summary
             }
         }
 

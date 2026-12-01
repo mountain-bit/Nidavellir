@@ -156,14 +156,35 @@ async function saveProject(projectPath, projectData, onSetDir = setCurrentProjec
 }
 
 /**
+ * Looks up a markdown string in payload.files using flexible relative path normalization.
+ *
+ * @param {Record<string, string> | undefined} filesMap
+ * @param {...(string | undefined)} candidatePaths
+ * @returns {string | undefined}
+ */
+function lookupPayloadFile(filesMap, ...candidatePaths) {
+    if (!filesMap || typeof filesMap !== 'object') return undefined
+    for (const raw of candidatePaths) {
+        if (!raw || typeof raw !== 'string') continue
+        if (typeof filesMap[raw] === 'string') return filesMap[raw]
+        const norm = raw.replace(/\\/g, '/').replace(/^\.\//, '').trim()
+        if (!norm) continue
+        if (typeof filesMap[norm] === 'string') return filesMap[norm]
+        if (typeof filesMap[`./${norm}`] === 'string') return filesMap[`./${norm}`]
+    }
+    return undefined
+}
+
+/**
  * Persists an array of entities into a category folder, updating meta.json and .md files.
  *
  * @param {string} projectDir
  * @param {string} category
  * @param {Array<Record<string, any>>} items
  * @param {Record<string, any>} updatedProject
+ * @param {Record<string, string>} [filesMap]
  */
-function persistCategoryEntities(projectDir, category, items, updatedProject) {
+function persistCategoryEntities(projectDir, category, items, updatedProject, filesMap) {
     if (!Array.isArray(items)) return
 
     const categoryDir = path.join(projectDir, category)
@@ -251,22 +272,42 @@ function persistCategoryEntities(projectDir, category, items, updatedProject) {
         const descRelPath = `./${category}/${folderSlug}/${descFileName}`
         const descFullPath = path.join(entityDir, descFileName)
 
+        const previousFilePath =
+            (item.description &&
+                typeof item.description === 'object' &&
+                (item.description.filePath || item.description.textPath)) ||
+            (item.content &&
+                typeof item.content === 'object' &&
+                (item.content.filePath || item.content.textPath)) ||
+            ''
+
+        const fromFilesMap = lookupPayloadFile(filesMap, descRelPath, previousFilePath)
+
         let descText = ''
-        if (typeof item.description === 'string') {
+        if (typeof fromFilesMap === 'string') {
+            descText = fromFilesMap
+        } else if (typeof item.description === 'string') {
             descText = item.description
-            item.description = { text: descText }
+            item.description = { summary: '' }
         } else if (item.description && typeof item.description === 'object') {
-            descText = item.description.text || item.description.summary || ''
+            descText = item.description.text || ''
         } else if (item.content && typeof item.content === 'object') {
-            descText = item.content.text || item.content.summary || ''
+            descText = item.content.text || ''
             if (!item.description) item.description = { ...item.content }
         }
 
         if (!item.description || typeof item.description !== 'object') {
             item.description = {}
         }
+        delete item.description.text
         item.description.filePath = descRelPath
         item.description.textPath = descRelPath
+
+        if (item.content && typeof item.content === 'object') {
+            delete item.content.text
+            item.content.filePath = descRelPath
+            item.content.textPath = descRelPath
+        }
 
         if (typeof descText === 'string' && descText.length > 0) {
             atomicWriteStringSync(descFullPath, descText)
@@ -352,13 +393,22 @@ async function saveFullProject(projectPath, payload, onSetDir = setCurrentProjec
             scenes: Array.isArray(incomingScenes) ? incomingScenes : incomingGraph.scenes || [],
         }
 
+        const incomingFiles =
+            payload?.files && typeof payload.files === 'object' ? payload.files : undefined
+
         if (Array.isArray(payload?.paragraphs)) {
-            persistCategoryEntities(projectDir, 'Paragraphs', payload.paragraphs, updatedProject)
+            persistCategoryEntities(
+                projectDir,
+                'Paragraphs',
+                payload.paragraphs,
+                updatedProject,
+                incomingFiles
+            )
         }
 
         if (payload?.entities && typeof payload.entities === 'object') {
             for (const [category, items] of Object.entries(payload.entities)) {
-                persistCategoryEntities(projectDir, category, items, updatedProject)
+                persistCategoryEntities(projectDir, category, items, updatedProject, incomingFiles)
             }
         }
 

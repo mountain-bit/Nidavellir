@@ -153,13 +153,7 @@ export function compileCharacterSheet(hero: unknown): ICompiledCharacterSheet | 
             const fDescRaw = callGetter(f, 'getDescription') ?? f?.description
             const fDescRec = asRecord(fDescRaw)
             const description = fDescRec
-                ? asString(
-                      callGetter(fDescRec, 'getText') ??
-                          callGetter(fDescRec, 'getSummary') ??
-                          fDescRec.text ??
-                          fDescRec.summary ??
-                          ''
-                  )
+                ? asString(callGetter(fDescRec, 'getSummary') ?? fDescRec.summary ?? '')
                 : asString(fDescRaw ?? '')
             return {
                 name: asString(callGetter(f, 'getName') ?? f?.name ?? ''),
@@ -196,9 +190,7 @@ export function compileCharacterSheet(hero: unknown): ICompiledCharacterSheet | 
                         name: asString(callGetter(it, 'getName') ?? it?.name ?? ''),
                         description: itDescRec
                             ? asString(
-                                  callGetter(itDescRec, 'getSummary') ??
-                                      callGetter(itDescRec, 'getText') ??
-                                      ''
+                                  callGetter(itDescRec, 'getSummary') ?? itDescRec.summary ?? ''
                               )
                             : asString(itDesc ?? ''),
                     }

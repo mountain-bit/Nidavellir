@@ -520,10 +520,11 @@ describe('MainWindowViewModel', () => {
             const p = vm.factory.createParagraph('Intro')
             vm.selection.selectElement(p, 'paragraph')
 
+            const expectedRelPath = `Paragraphs/${p.getId()}/Description_Paragraph_Intro.md`
             const descFile = vm.files.openOrCreateDescriptionFile()
-            expect(descFile.fileName).toBe('Description_Paragraph_Intro.md')
+            expect(descFile.fileName).toBe(expectedRelPath)
             expect(descFile.content).toContain('Narrative text')
-            expect(vm.files.getActiveFile()).toBe('Description_Paragraph_Intro.md')
+            expect(vm.files.getActiveFile()).toBe(expectedRelPath)
             expect(vm.files.getFileDisplayName(descFile.fileName)).toBe('Intro')
         })
 

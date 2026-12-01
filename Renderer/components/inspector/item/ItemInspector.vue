@@ -62,7 +62,11 @@ const usages = computed(() => {
 })
 
 function updateName(e: Event): void {
-    entity.value.setName((e.target as HTMLInputElement).value)
+    const nextVal = (e.target as HTMLInputElement).value
+    const id = entity.value.getId()
+    if (!id || !projectVm.renameItem(id, nextVal)) {
+        entity.value.setName(nextVal)
+    }
     inspectorVm.notifyMutated(false)
 }
 

@@ -72,7 +72,8 @@ export class ProjectPersistenceService {
         if (res?.success && res.project) {
             const projectDir = normalizeProjectDir(res.path || explicitPath)
             projectVm.loadFromSerialized(res.project, res.entities || {}, projectDir)
-            workspaceVm.resetSession({})
+            projectVm.ensureStartParagraph?.()
+            workspaceVm.resetSession(res.files || {})
         }
         return res
     }
@@ -88,7 +89,8 @@ export class ProjectPersistenceService {
         if (res?.success && res.project) {
             const projectDir = normalizeProjectDir(res.path)
             projectVm.loadFromSerialized(res.project, res.entities || {}, projectDir)
-            workspaceVm.resetSession({})
+            projectVm.ensureStartParagraph?.()
+            workspaceVm.resetSession(res.files || {})
         }
         return res
     }

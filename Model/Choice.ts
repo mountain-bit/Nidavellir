@@ -1,5 +1,6 @@
 import { Condition } from './Condition'
 import { Description } from './Description'
+import type { IChoiceJSON, RawJsonRecord } from './types/serialization'
 
 export interface IChoiceModifier {
     id?: string
@@ -37,6 +38,19 @@ export interface IChoiceDiceCheck {
 }
 export type ChoiceDiceCheck = IChoiceDiceCheck
 
+export interface IChoiceProps {
+    id?: string
+    name?: string
+    fromParagraphId?: string
+    toParagraphId?: string
+    condition?: Condition | null
+    description?: Description
+    costs?: ChoiceModifier[]
+    rewards?: ChoiceModifier[]
+    diceCheck?: ChoiceDiceCheck | null
+    isCombatOutcome?: boolean
+}
+
 export class Choice {
     private id: string = ''
     private name: string = ''
@@ -64,13 +78,28 @@ export class Choice {
         this.id = id
         this.name = name
         this.fromParagraphId = fromParagraphId
-        this.toParagraphId = toParagraphId || (id && !fromParagraphId ? id : '')
+        this.toParagraphId = toParagraphId
         this.condition = condition
         this.description = description
         this.costs = Array.isArray(costs) ? costs : []
         this.rewards = Array.isArray(rewards) ? rewards : []
         this.diceCheck = diceCheck || null
         this.isCombatOutcome = Boolean(isCombatOutcome)
+    }
+
+    public static create(props: IChoiceProps = {}): Choice {
+        return new Choice(
+            props.id ?? '',
+            props.name ?? '',
+            props.fromParagraphId ?? '',
+            props.toParagraphId ?? '',
+            props.condition ?? null,
+            props.description ?? new Description(),
+            props.costs ?? [],
+            props.rewards ?? [],
+            props.diceCheck ?? null,
+            props.isCombatOutcome ?? false
+        )
     }
 
     public getId(): string {
@@ -203,74 +232,68 @@ export class Choice {
         )
     }
 
-    public static fromJSON(json: Record<string, unknown> | null | undefined): Choice {
+    public static fromJSON(json: IChoiceJSON | RawJsonRecord | null | undefined): Choice {
         if (!json) return new Choice('')
-        const id = typeof json.id === 'string' ? json.id : ''
-        const name = typeof json.name === 'string' ? json.name : ''
+        const raw = json as RawJsonRecord
+        const id = typeof raw.id === 'string' ? raw.id : ''
+        const name = typeof raw.name === 'string' ? raw.name : ''
         const fromParagraphId =
-            typeof json.fromParagraphId === 'string'
-                ? json.fromParagraphId
-                : typeof json.sourceParagraphId === 'string'
-                  ? json.sourceParagraphId
+            typeof raw.fromParagraphId === 'string'
+                ? raw.fromParagraphId
+                : typeof raw.sourceParagraphId === 'string'
+                  ? raw.sourceParagraphId
                   : ''
         const toParagraphId =
-            typeof json.toParagraphId === 'string'
-                ? json.toParagraphId
-                : typeof json.targetParagraphId === 'string'
-                  ? json.targetParagraphId
-                  : typeof json.targetId === 'string'
-                    ? json.targetId
-                    : id
+            typeof raw.toParagraphId === 'string'
+                ? raw.toParagraphId
+                : typeof raw.targetParagraphId === 'string'
+                  ? raw.targetParagraphId
+                  : typeof raw.targetId === 'string'
+                    ? raw.targetId
+                    : !raw.diceCheck
+                      ? id
+                      : ''
 
         const choice = new Choice(id, name, fromParagraphId, toParagraphId)
-        if (json.condition && typeof json.condition === 'object') {
-            choice.setCondition(Condition.fromJSON(json.condition as Record<string, unknown>))
+        if (raw.condition && typeof raw.condition === 'object') {
+            choice.setCondition(Condition.fromJSON(raw.condition as RawJsonRecord))
         }
-        if (json.description && typeof json.description === 'object') {
-            choice.setDescription(Description.fromJSON(json.description as Record<string, unknown>))
+        if (raw.description && typeof raw.description === 'object') {
+            choice.setDescription(Description.fromJSON(raw.description as RawJsonRecord))
         }
-        if (Array.isArray(json.costs)) {
+        if (Array.isArray(raw.costs)) {
             choice.setCosts(
-                json.costs.map((rawC: unknown) => {
-                    const c = (rawC && typeof rawC === 'object' ? rawC : {}) as Record<
-                        string,
-                        unknown
-                    >
+                raw.costs.map((rawC: unknown) => {
+                    const c = (rawC && typeof rawC === 'object' ? rawC : {}) as RawJsonRecord
                     return {
                         id: typeof c.id === 'string' ? c.id : undefined,
                         type: (c.type as 'item' | 'stat' | 'parameter' | 'custom') || 'item',
-                        name: typeof c.name === 'string' ? c.name : 'Koszt',
+                        name: typeof c.name === 'string' ? c.name : '',
                         value: typeof c.value === 'number' ? c.value : 1,
                         description: typeof c.description === 'string' ? c.description : undefined,
                     }
                 })
             )
         }
-        if (Array.isArray(json.rewards)) {
+        if (Array.isArray(raw.rewards)) {
             choice.setRewards(
-                json.rewards.map((rawR: unknown) => {
-                    const r = (rawR && typeof rawR === 'object' ? rawR : {}) as Record<
-                        string,
-                        unknown
-                    >
+                raw.rewards.map((rawR: unknown) => {
+                    const r = (rawR && typeof rawR === 'object' ? rawR : {}) as RawJsonRecord
                     return {
                         id: typeof r.id === 'string' ? r.id : undefined,
                         type: (r.type as 'item' | 'stat' | 'parameter' | 'custom') || 'item',
-                        name: typeof r.name === 'string' ? r.name : 'Nagroda',
+                        name: typeof r.name === 'string' ? r.name : '',
                         value: typeof r.value === 'number' ? r.value : 1,
                         description: typeof r.description === 'string' ? r.description : undefined,
                     }
                 })
             )
         }
-        if (json.diceCheck && typeof json.diceCheck === 'object') {
-            const rawDc = json.diceCheck as Record<string, unknown>
+        if (raw.diceCheck && typeof raw.diceCheck === 'object') {
+            const rawDc = raw.diceCheck as RawJsonRecord
             const branches: DiceBranch[] = Array.isArray(rawDc.branches)
                 ? rawDc.branches.map((rawB: unknown) => {
-                      const b = (rawB && typeof rawB === 'object' ? rawB : {}) as Record<
-                          string,
-                          unknown
-                      >
+                      const b = (rawB && typeof rawB === 'object' ? rawB : {}) as RawJsonRecord
                       const validModes = ['range', 'comparison']
                       const mode: DiceBranchMode =
                           typeof b.mode === 'string' && validModes.includes(b.mode)
@@ -321,13 +344,13 @@ export class Choice {
                 branches,
             })
         }
-        if (typeof json.isCombatOutcome === 'boolean') {
-            choice.setIsCombatOutcome(json.isCombatOutcome)
+        if (typeof raw.isCombatOutcome === 'boolean') {
+            choice.setIsCombatOutcome(raw.isCombatOutcome)
         }
         return choice
     }
 
-    public toJSON(): Record<string, unknown> {
+    public toJSON(): IChoiceJSON {
         return {
             id: this.id,
             name: this.name,

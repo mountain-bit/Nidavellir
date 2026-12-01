@@ -83,8 +83,8 @@ describe('NPC Model Extended', () => {
         expect(emptyNpc.hasId()).toBe(false)
 
         // Description i Summary
-        npc.setDescription(new Description('Opis szczegółowy', 'Krótkie podsumowanie'))
-        expect(npc.getDescription().getText()).toBe('Opis szczegółowy')
+        npc.setDescription(new Description('Krótkie podsumowanie', 'NPC/npc_4/desc.md'))
+        expect(npc.getDescription().getFilePath()).toBe('NPC/npc_4/desc.md')
         expect(npc.getSummary()).toBe('Krótkie podsumowanie')
 
         npc.setSummary('Zaktualizowane podsumowanie')

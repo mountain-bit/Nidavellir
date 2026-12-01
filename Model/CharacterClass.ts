@@ -76,21 +76,21 @@ export class CharacterClass {
     }
 
     public getStat(id: string): Stat | undefined {
-        const stat = this.stats.find(c => c.getId() === id)
-        if (stat === undefined) throw new Error('Stat not found')
-        return stat
+        return this.stats.find(c => c.getId() === id || c.getName() === id)
     }
 
     public addStat(stat: Stat): void {
-        this.stats.push(stat)
+        if (!this.stats.some(c => c.getId() === stat.getId() && stat.getId() !== '')) {
+            this.stats.push(stat)
+        }
     }
 
     public removeStat(id: string): void {
-        this.stats = this.stats.filter(c => c.getId() !== id)
+        this.stats = this.stats.filter(c => c.getId() !== id && c.getName() !== id)
     }
 
     public hasStat(id: string): boolean {
-        return this.stats.some(c => c.getId() === id)
+        return this.stats.some(c => c.getId() === id || c.getName() === id)
     }
 
     public getSkills(): Skill[] {
@@ -102,19 +102,21 @@ export class CharacterClass {
     }
 
     public getSkill(id: string): Skill | undefined {
-        return this.skills.find(u => u.getId() === id)
+        return this.skills.find(u => u.getId() === id || u.getName() === id)
     }
 
     public addSkill(skill: Skill): void {
-        this.skills.push(skill)
+        if (!this.skills.some(u => u.getId() === skill.getId() && skill.getId() !== '')) {
+            this.skills.push(skill)
+        }
     }
 
     public removeSkill(id: string): void {
-        this.skills = this.skills.filter(u => u.getId() !== id)
+        this.skills = this.skills.filter(u => u.getId() !== id && u.getName() !== id)
     }
 
     public hasSkill(id: string): boolean {
-        return this.skills.some(u => u.getId() === id)
+        return this.skills.some(u => u.getId() === id || u.getName() === id)
     }
 
     public getFeatures(): Feature[] {
@@ -126,19 +128,21 @@ export class CharacterClass {
     }
 
     public getFeature(id: string): Feature | undefined {
-        return this.features.find(p => p.getId() === id)
+        return this.features.find(p => p.getId() === id || p.getName() === id)
     }
 
     public addFeature(feature: Feature): void {
-        this.features.push(feature)
+        if (!this.features.some(p => p.getId() === feature.getId() && feature.getId() !== '')) {
+            this.features.push(feature)
+        }
     }
 
     public removeFeature(id: string): void {
-        this.features = this.features.filter(p => p.getId() !== id)
+        this.features = this.features.filter(p => p.getId() !== id && p.getName() !== id)
     }
 
     public hasFeature(id: string): boolean {
-        return this.features.some(p => p.getId() === id)
+        return this.features.some(p => p.getId() === id || p.getName() === id)
     }
 
     public static fromJSON(
@@ -176,10 +180,10 @@ export class CharacterClass {
             id: this.id,
             name: this.name,
             level: this.level,
-            description: this.description as unknown as IDescriptionJSON,
-            stats: this.stats as unknown as ICharacterClassJSON['stats'],
-            skills: this.skills as unknown as ICharacterClassJSON['skills'],
-            features: this.features as unknown as ICharacterClassJSON['features'],
+            description: this.description.toJSON(),
+            stats: this.stats.map(s => s.toJSON()),
+            skills: this.skills.map(s => s.toJSON()),
+            features: this.features.map(f => f.toJSON()),
         }
     }
 }

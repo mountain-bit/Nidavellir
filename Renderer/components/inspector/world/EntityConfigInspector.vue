@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import type { Location } from '../../../../Model/Location'
 import type { Scene } from '../../../../Model/Scene'
 import type { Tag } from '../../../../Model/Tag'
+import { EntityLinkUpdateService } from '../../../../Services/markdown/EntityLinkUpdateService'
 import { useI18nViewModel, useInspectorViewModel, useProjectViewModel } from '../../../../ViewModel'
 import type { IHistoryItem } from '../../../../ViewModel/MainWindowViewModel'
 
@@ -47,7 +48,26 @@ const availableTags = computed<Tag[]>(() => {
 function updateName(e: Event): void {
     const val = (e.target as HTMLInputElement).value
     const ent = props.item.entity as { setName?: (v: string) => void }
-    ent.setName?.(val)
+    const oldName = displayName.value
+    if (isTag.value) {
+        if (!projectVm.renameTag(props.item.id || oldName, val)) {
+            ent.setName?.(val)
+        }
+    } else {
+        ent.setName?.(val)
+        const trimmed = val.trim()
+        if (oldName && trimmed && oldName !== trimmed) {
+            EntityLinkUpdateService.updateEntityReferences(
+                {
+                    id: props.item.id,
+                    oldName,
+                    newName: trimmed,
+                    type: props.item.type,
+                },
+                projectVm.project.value
+            )
+        }
+    }
     inspectorVm.notifyMutated(isScene.value)
 }
 

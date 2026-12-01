@@ -36,14 +36,16 @@ describe('ExportSystem & ExportProjectModal', () => {
         projectVm.setProjectName('Kronika')
         const p1 = new Paragraph('p1', 'Początek')
         p1.setNumber(1)
-        p1.getContent().setText('Witaj w grze.')
+        p1.getContent().setFilePath('Paragraphs/p1/Description_Paragraph_Poczatek.md')
         const p2 = new Paragraph('p2', 'Koniec')
         p2.setNumber(2)
         p1.addChoice(new Choice('c1', 'Idź dalej', p1.getId(), p2.getId()))
         projectVm.addParagraph(p1)
         projectVm.addParagraph(p2)
 
-        const compiled = compileGamebookHtml(projectVm.project.value, {})
+        const compiled = compileGamebookHtml(projectVm.project.value, {
+            'Paragraphs/p1/Description_Paragraph_Poczatek.md': 'Witaj w grze.',
+        })
         expect(compiled.title).toBe('Kronika')
         expect(compiled.paragraphCount).toBe(2)
         expect(compiled.html).toContain('Witaj w grze.')

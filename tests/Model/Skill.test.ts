@@ -35,7 +35,7 @@ describe('Skill Model', () => {
 
         const newDesc = new Description('Nowy opis')
         skill.setDescription(newDesc)
-        expect(skill.getDescription().getText()).toBe('Nowy opis')
+        expect(skill.getDescription().getSummary()).toBe('Nowy opis')
 
         skill.setMode('stat_mod')
         expect(skill.getMode()).toBe('stat_mod')
@@ -122,10 +122,18 @@ describe('Skill Model', () => {
         expect(skill.getMin()).toBe(0)
         expect(skill.getMax()).toBe(20)
 
-        expect(skill.validateValue(10).isValid).toBe(true)
-        expect(skill.validateValue(-2).isValid).toBe(false)
-        expect(skill.validateValue(25).isValid).toBe(false)
-        expect(skill.validateValue('invalid').isValid).toBe(false)
+        expect(skill.validateValue(10).valid).toBe(true)
+        expect(skill.validateValue('').valid).toBe(true)
+        expect(skill.validateValue(-2)).toMatchObject({ valid: false, errorCode: 'BELOW_MIN' })
+        expect(skill.validateValue(25)).toMatchObject({ valid: false, errorCode: 'ABOVE_MAX' })
+        expect(skill.validateValue('invalid')).toMatchObject({
+            valid: false,
+            errorCode: 'NOT_A_NUMBER',
+        })
+        expect(skill.validateValue('12abc')).toMatchObject({
+            valid: false,
+            errorCode: 'NOT_A_NUMBER',
+        })
 
         skill.setMin(1)
         skill.setMax(10)

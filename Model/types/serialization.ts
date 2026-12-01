@@ -1,9 +1,13 @@
+import type { IChoiceDiceCheck, IChoiceModifier } from '../Choice'
+import type { StatComparisonOperator, StatConditionKind, TextConditionKind } from '../Condition'
 import type { IDescriptionJSON } from '../Description'
 import type { FeatureKind } from '../Feature'
 import type { IItemInventoryConfig, IItemModifier } from '../Item'
+import type { IParagraphItemAction } from '../Paragraph'
 import type { ParameterMode } from '../Parameter'
 import type { SkillMode } from '../Skill'
 import type { StatKind } from '../Stat'
+import type { ICustomTextStyle, IFontDefinition } from './editorMetadata'
 
 export type RawJsonRecord = Record<string, unknown>
 
@@ -69,6 +73,8 @@ export type IParameterJSON = {
     max: number | null
     type?: 'parameter'
 }
+
+export type IRuleJSON = IStatJSON | ISkillJSON | IParameterJSON | IFeatureJSON
 
 export type IItemModifierJSON = {
     id?: string
@@ -163,13 +169,13 @@ export type ICombatJSON = {
     victoryDescription: IDescriptionJSON
     defeatDescription: IDescriptionJSON
     drawDescription: IDescriptionJSON
-    opponents: INpcJSON[]
+    opponents?: INpcJSON[]
     combatOpponents: Array<{
         id: string
         npcId: string
         name: string
         avatar: string
-        overriddenStats: Record<string, unknown>
+        overriddenStats: Record<string, string | number>
     }>
     outcomes: Array<{
         id: string
@@ -189,4 +195,152 @@ export type IParagraphItemActionJSON = {
     quantity?: number
     targetInventoryId?: string
     description?: string
+}
+
+export type ITextConditionJSON = {
+    id: string
+    name: string
+    type: TextConditionKind
+    text: string
+}
+
+export type IItemConditionJSON = {
+    id: string
+    name: string
+    type: 'item'
+    itemName: string
+    quantity: number
+}
+
+export type IStatConditionJSON = {
+    id: string
+    name: string
+    type: StatConditionKind
+    statName: string
+    operator: StatComparisonOperator
+    value: number | string
+}
+
+export type ITagConditionJSON = {
+    id: string
+    name: string
+    type: 'tag'
+    tagName: string
+    negated: boolean
+}
+
+export type IConditionJSON =
+    ITextConditionJSON | IItemConditionJSON | IStatConditionJSON | ITagConditionJSON
+
+export type IChoiceJSON = {
+    id: string
+    name: string
+    fromParagraphId: string
+    toParagraphId: string
+    condition: IConditionJSON | null
+    description: IDescriptionJSON | null
+    costs: IChoiceModifier[]
+    rewards: IChoiceModifier[]
+    diceCheck: IChoiceDiceCheck | null
+    isCombatOutcome: boolean
+}
+
+export type IParagraphJSON = {
+    id: string
+    title: string
+    content: IDescriptionJSON | null
+    choices: IChoiceJSON[]
+    hasCombat: boolean
+    combat: ICombatJSON | null
+    tags: ITagJSON[]
+    characters: INpcJSON[]
+    locations: ILocationJSON[]
+    location?: ILocationJSON | null
+    itemActions: IParagraphItemAction[]
+    items?: IParagraphItemAction[]
+    number: number
+    randomizedNumber: number
+    isNumberLocked: boolean
+    position: { x: number; y: number } | null
+    isStart: boolean
+    isEnd: boolean
+}
+
+export type ISceneManifestJSON = {
+    id: string
+    name: string
+    description: IDescriptionJSON | null
+    paragraphIds: string[]
+    characterIds: string[]
+    locationIds: string[]
+    characters: INpcJSON[]
+    locations: ILocationJSON[]
+    tags: ITagJSON[]
+    initialParagraphId: string
+    position: { x: number; y: number } | null
+    width: number
+    height: number
+    color: string
+    isMovementLocked: boolean
+}
+
+export type ISceneJSON = {
+    id: string
+    name: string
+    description: IDescriptionJSON | null
+    paragraphs: IParagraphJSON[]
+    paragraphIds?: string[]
+    characters: INpcJSON[]
+    locations: ILocationJSON[]
+    location?: ILocationJSON | null
+    tags: ITagJSON[]
+    initialParagraphId: string
+    position: { x: number; y: number } | null
+    width: number
+    height: number
+    color: string
+    isMovementLocked: boolean
+}
+
+export interface IProjectEditorMetadataJSON {
+    customStyles?: ICustomTextStyle[] | unknown[]
+    customFonts?: Array<string | IFontDefinition> | unknown[]
+}
+
+export interface IProjectManifestJSON {
+    id: string
+    name?: string
+    author?: string
+    version?: string
+    description?: IDescriptionJSON
+    tags?: ITagJSON[]
+    descriptionPaths?: string[]
+    dataPaths?: string[]
+    editor?: IProjectEditorMetadataJSON
+    customStyles?: ICustomTextStyle[] | unknown[]
+    customFonts?: Array<string | IFontDefinition> | unknown[]
+    graph?: {
+        scenes?: Array<ISceneManifestJSON | ISceneJSON | RawJsonRecord>
+    }
+}
+
+export interface IProjectEntitiesJSON {
+    Locations?: RawJsonRecord[]
+    NPC?: RawJsonRecord[]
+    Items?: RawJsonRecord[]
+    Paragraphs?: RawJsonRecord[]
+    Templates?: RawJsonRecord[]
+    CharacterClasses?: RawJsonRecord[]
+    Rules?: RawJsonRecord[]
+    PlayerCharacter?: RawJsonRecord[]
+    [folder: string]: RawJsonRecord[] | undefined
+}
+
+export interface IProjectSavePayloadJSON {
+    project?: Record<string, unknown>
+    paragraphs?: IParagraphJSON[] | unknown[]
+    scenes?: Array<ISceneManifestJSON | ISceneJSON> | unknown[]
+    entities?: Record<string, unknown[]>
+    files?: Record<string, string>
+    graph?: Record<string, unknown>
 }

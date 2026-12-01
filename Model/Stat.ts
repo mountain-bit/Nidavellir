@@ -1,13 +1,15 @@
 import { Description, type IDescriptionJSON } from './Description'
 import type { IStatJSON, RawJsonRecord } from './types/serialization'
+import {
+    type IRuleValidationResult,
+    validateListRuleValue,
+    validateNumericRuleValue,
+} from './types/validation'
 
 export type StatKind = 'numeric' | 'list'
 
-export interface IStatValidationResult {
-    valid: boolean
-    error?: string
-}
-export type StatValidationResult = IStatValidationResult
+export type IStatValidationResult = IRuleValidationResult
+export type StatValidationResult = IRuleValidationResult
 
 export class Stat {
     private id: string = ''
@@ -121,35 +123,13 @@ export class Stat {
         this.options = this.options.filter(o => o !== trimmed)
     }
 
-    public validateValue(val: string | number): IStatValidationResult {
+    public validateValue(val: string | number): IRuleValidationResult {
         if (this.statKind === 'numeric') {
-            if (val === '' || val === null || val === undefined) {
-                return { valid: true }
-            }
-            const num = Number(val)
-            if (isNaN(num)) {
-                return { valid: false, error: 'Wartość musi być liczbą.' }
-            }
-            if (this.min !== null && num < this.min) {
-                return { valid: false, error: `Wartość nie może być mniejsza niż ${this.min}.` }
-            }
-            if (this.max !== null && num > this.max) {
-                return { valid: false, error: `Wartość nie może być większa niż ${this.max}.` }
-            }
-            return { valid: true }
+            return validateNumericRuleValue(val, this.min, this.max)
         }
-
         if (this.statKind === 'list') {
-            const strVal = String(val ?? '').trim()
-            if (!strVal) {
-                return { valid: true }
-            }
-            if (this.options.length > 0 && !this.options.includes(strVal)) {
-                return { valid: false, error: 'Wartość musi być jedną z dozwolonych opcji.' }
-            }
-            return { valid: true }
+            return validateListRuleValue(val, this.options)
         }
-
         return { valid: true }
     }
 

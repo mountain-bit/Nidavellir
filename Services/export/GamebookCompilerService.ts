@@ -741,10 +741,16 @@ export function compileGamebook(
             type: 'items',
             items: rawItems.map(rawIt => {
                 const i = asRecord(rawIt)
-                const category = asString(callGetter(i, 'getCategory') ?? i?.category) || 'misc'
-                const slotSizeVal = callGetter(i, 'getSlotSize') ?? i?.slotSize ?? 1
-                const weightVal = callGetter(i, 'getWeight') ?? i?.weight ?? 1
-                const isConsumable = Boolean(callGetter(i, 'isConsumable') ?? i?.isConsumable)
+                const invCfg = asRecord(i?.inventoryConfig)
+                const category =
+                    asString(callGetter(i, 'getCategory') ?? invCfg?.category ?? i?.category) ||
+                    'misc'
+                const slotSizeVal =
+                    callGetter(i, 'getSlotSize') ?? invCfg?.slotSize ?? i?.slotSize ?? 1
+                const weightVal = callGetter(i, 'getWeight') ?? invCfg?.weight ?? i?.weight ?? 1
+                const isConsumable = Boolean(
+                    callGetter(i, 'isConsumable') ?? invCfg?.isConsumable ?? i?.isConsumable
+                )
                 const rawTags = callGetter(i, 'getTags') ?? i?.tags
                 const tags = (Array.isArray(rawTags) ? rawTags : [])
                     .map(rawT => {

@@ -132,7 +132,7 @@ describe('EntityLinkUpdateService', () => {
             expect(itemCond.getName()).toBe('Złoty Klucz')
             expect(choice.getCosts()[0].name).toBe('Złoty Klucz')
             expect(choice.getRewards()[0].name).toBe('Złoty Klucz')
-            expect(choice.getDescription().getText()).toContain(
+            expect(choice.getDescription().getSummary()).toContain(
                 '[Złoty Klucz](entity://item/it_key)'
             )
         })
@@ -232,7 +232,7 @@ describe('EntityLinkUpdateService', () => {
             )
 
             expect(locRes.updatedMarkdownCount).toBeGreaterThanOrEqual(2)
-            expect(p1.getContent().getText()).toContain(
+            expect(p1.getContent().getSummary()).toContain(
                 '[Karczma Pod Smokiem](entity://location/loc_tavern)'
             )
             expect(files['narrative.md']).toContain(
@@ -250,7 +250,7 @@ describe('EntityLinkUpdateService', () => {
                 projectScope
             )
 
-            expect(p2.getContent().getText()).toContain('[Ostrze Świtu](entity://item/it_sword)')
+            expect(p2.getContent().getSummary()).toContain('[Ostrze Świtu](entity://item/it_sword)')
             expect(inv.getItems()[0].getName()).toBe('Ostrze Świtu')
         })
 
@@ -359,7 +359,7 @@ describe('EntityLinkUpdateService', () => {
                 },
                 scope
             )
-            expect(loc.getDescription().getText()).toContain(
+            expect(loc.getDescription().getSummary()).toContain(
                 '[Rynek Rybny](entity://location/loc_market)'
             )
 
@@ -460,7 +460,7 @@ describe('EntityLinkUpdateService', () => {
             const p1 = vm.factory.createParagraph('Stary Rozdział')
             p1.setId('p_chap1')
             const p2 = vm.factory.createParagraph('Kolejny Krok')
-            p2.getContent().setText('Wróć do [§ 1 Stary Rozdział](entity://paragraph/p_chap1).')
+            p2.getContent().setSummary('Wróć do [§ 1 Stary Rozdział](entity://paragraph/p_chap1).')
 
             vm.files.setFileDisplayName('paragraph_p_chap1.md', 'Stary Rozdział')
             vm.selection.selectElement(p1, 'paragraph')
@@ -475,7 +475,7 @@ describe('EntityLinkUpdateService', () => {
 
             expect(success).toBe(true)
             expect(p1.getTitle()).toBe('Nowy Rozdział')
-            expect(p2.getContent().getText()).toContain(
+            expect(p2.getContent().getSummary()).toContain(
                 '[§ 1 Nowy Rozdział](entity://paragraph/p_chap1)'
             )
             expect(vm.files.getFileDisplayName('paragraph_p_chap1.md')).toBe('Nowy Rozdział')

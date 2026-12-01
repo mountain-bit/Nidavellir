@@ -1,5 +1,6 @@
 import { Description, type IDescriptionJSON } from './Description'
 import type { ISkillJSON, RawJsonRecord } from './types/serialization'
+import { type IRuleValidationResult, validateNumericRuleValue } from './types/validation'
 
 export type SkillMode = 'direct' | 'stat_mod'
 
@@ -112,18 +113,8 @@ export class Skill {
         this.max = typeof max === 'number' && !Number.isNaN(max) ? max : null
     }
 
-    public validateValue(val: string | number): { isValid: boolean; message?: string } {
-        const num = typeof val === 'number' ? val : parseFloat(String(val))
-        if (isNaN(num)) {
-            return { isValid: false, message: 'Wartość musi być liczbą' }
-        }
-        if (this.min !== null && num < this.min) {
-            return { isValid: false, message: `Wartość nie może być mniejsza niż ${this.min}` }
-        }
-        if (this.max !== null && num > this.max) {
-            return { isValid: false, message: `Wartość nie może być większa niż ${this.max}` }
-        }
-        return { isValid: true }
+    public validateValue(val: string | number): IRuleValidationResult {
+        return validateNumericRuleValue(val, this.min, this.max)
     }
 
     public static fromJSON(json: ISkillJSON | RawJsonRecord | null | undefined): Skill {

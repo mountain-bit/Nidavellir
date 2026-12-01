@@ -1,3 +1,4 @@
+import { DEFAULT_INVENTORY_NAME } from './constants'
 import { Item } from './Item'
 import type { IInventoryJSON, IItemJSON, RawJsonRecord } from './types/serialization'
 
@@ -9,12 +10,12 @@ export class Inventory {
 
     constructor(
         id: string = '',
-        name: string = 'Główny ekwipunek',
+        name: string = DEFAULT_INVENTORY_NAME,
         capacity: number = 0,
         items: Item[] = []
     ) {
         this.id = id || `inv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
-        this.name = name || 'Główny ekwipunek'
+        this.name = name || DEFAULT_INVENTORY_NAME
         this.capacity = typeof capacity === 'number' && capacity >= 0 ? capacity : 0
         this.items = Array.isArray(items) ? items : []
     }
@@ -131,7 +132,7 @@ export class Inventory {
                 ? raw.name
                 : typeof raw.nazwa === 'string'
                   ? raw.nazwa
-                  : 'Główny ekwipunek'
+                  : DEFAULT_INVENTORY_NAME
         const capacity =
             typeof raw.capacity === 'number'
                 ? raw.capacity

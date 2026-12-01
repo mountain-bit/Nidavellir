@@ -154,8 +154,7 @@ const renderedHtml = computed<string>(() => {
     const desc = p.getContent()
     const filePath = desc.getFilePath()
     const rawMd =
-        (filePath && workspaceVm.filesCache[filePath]) ||
-        desc.getText() ||
+        (filePath && workspaceVm.getFileContent(filePath)) ||
         desc.getSummary() ||
         ''
 

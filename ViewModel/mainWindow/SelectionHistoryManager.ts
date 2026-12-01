@@ -201,7 +201,6 @@ export class SelectionHistoryManager {
                   : null
         if (desc) {
             if (typeof desc.setSummary === 'function') desc.setSummary(summary)
-            if (typeof desc.setText === 'function') desc.setText(summary)
         }
     }
 

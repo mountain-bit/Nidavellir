@@ -154,8 +154,12 @@ const featureOptions = computed<string[]>(() => {
 })
 
 function updateName(e: Event): void {
-    const ent = props.item.entity as { setName?: (v: string) => void }
-    ent.setName?.((e.target as HTMLInputElement).value)
+    const nextVal = (e.target as HTMLInputElement).value
+    const ent = props.item.entity as { getId?: () => string; setName?: (v: string) => void }
+    const id = ent.getId?.() || props.item.id
+    if (!id || !projectVm.renameGlobalRule(id, nextVal)) {
+        ent.setName?.(nextVal)
+    }
     inspectorVm.notifyMutated(false)
 }
 
@@ -184,16 +188,19 @@ function parseNullableNumber(raw: string): number | null {
 // Stat actions
 function setStatKind(kind: StatKind): void {
     statEntity.value.setStatKind(kind)
+    projectVm.syncGlobalRuleSchema(statEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
 function updateStatMin(e: Event): void {
     statEntity.value.setMin(parseNullableNumber((e.target as HTMLInputElement).value))
+    projectVm.syncGlobalRuleSchema(statEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
 function updateStatMax(e: Event): void {
     statEntity.value.setMax(parseNullableNumber((e.target as HTMLInputElement).value))
+    projectVm.syncGlobalRuleSchema(statEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
@@ -202,22 +209,26 @@ function addStatOption(): void {
     if (!val) return
     statEntity.value.addOption(val)
     newStatOption.value = ''
+    projectVm.syncGlobalRuleSchema(statEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
 function removeStatOption(opt: string): void {
     statEntity.value.removeOption(opt)
+    projectVm.syncGlobalRuleSchema(statEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
 // Parameter actions
 function setParamMode(mode: ParameterMode): void {
     paramEntity.value.setMode(mode)
+    projectVm.syncGlobalRuleSchema(paramEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
 function updateParamFormula(e: Event): void {
     paramEntity.value.setFormula((e.target as HTMLInputElement).value)
+    projectVm.syncGlobalRuleSchema(paramEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
@@ -227,43 +238,51 @@ function insertStatIntoFormula(statName: string): void {
     const needsSpace = trimmedEnd.length > 0 && !trimmedEnd.endsWith('(')
     const next = needsSpace ? `${trimmedEnd} ${statName}` : `${trimmedEnd}${statName}`
     paramEntity.value.setFormula(next)
+    projectVm.syncGlobalRuleSchema(paramEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
 function updateParamMin(e: Event): void {
     paramEntity.value.setMin(parseNullableNumber((e.target as HTMLInputElement).value))
+    projectVm.syncGlobalRuleSchema(paramEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
 function updateParamMax(e: Event): void {
     paramEntity.value.setMax(parseNullableNumber((e.target as HTMLInputElement).value))
+    projectVm.syncGlobalRuleSchema(paramEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
 // Skill actions
 function setSkillMode(mode: SkillMode): void {
     skillEntity.value.setMode(mode)
+    projectVm.syncGlobalRuleSchema(skillEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
 function updateSkillStat(e: Event): void {
     skillEntity.value.setStatName((e.target as HTMLSelectElement).value)
+    projectVm.syncGlobalRuleSchema(skillEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
 function updateSkillMin(e: Event): void {
     skillEntity.value.setMin(parseNullableNumber((e.target as HTMLInputElement).value))
+    projectVm.syncGlobalRuleSchema(skillEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
 function updateSkillMax(e: Event): void {
     skillEntity.value.setMax(parseNullableNumber((e.target as HTMLInputElement).value))
+    projectVm.syncGlobalRuleSchema(skillEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
 // Feature actions
 function setFeatureKind(kind: FeatureKind): void {
     featureEntity.value.setFeatureKind(kind)
+    projectVm.syncGlobalRuleSchema(featureEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
@@ -272,11 +291,13 @@ function addFeatureOption(): void {
     if (!val) return
     featureEntity.value.addOption(val)
     newFeatureOption.value = ''
+    projectVm.syncGlobalRuleSchema(featureEntity.value)
     inspectorVm.notifyMutated(false)
 }
 
 function removeFeatureOption(opt: string): void {
     featureEntity.value.removeOption(opt)
+    projectVm.syncGlobalRuleSchema(featureEntity.value)
     inspectorVm.notifyMutated(false)
 }
 </script>

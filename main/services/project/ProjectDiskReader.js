@@ -19,7 +19,7 @@ const {
  *
  * @param {string} targetPath
  * @param {(dir: string | null) => void} [onSetDir=setCurrentProjectDir]
- * @returns {Promise<{ success: boolean, path?: string, project?: Record<string, any>, entities?: Record<string, Array<Record<string, any>>>, error?: string }>}
+ * @returns {Promise<{ success: boolean, path?: string, project?: Record<string, any>, entities?: Record<string, Array<Record<string, any>>>, files?: Record<string, string>, error?: string }>}
  */
 async function openProject(targetPath, onSetDir = setCurrentProjectDir) {
     const defaultNotFoundError = 'Project not found.'
@@ -69,6 +69,8 @@ async function openProject(targetPath, onSetDir = setCurrentProjectDir) {
 
         /** @type {Record<string, Array<Record<string, any>>>} */
         const entities = {}
+        /** @type {Record<string, string>} */
+        const files = {}
         const dataPaths = [...(projectData.dataPaths || projectData.sciezkiDanych || [])]
 
         for (const folder of DEFAULT_PROJECT_FOLDERS) {
@@ -160,6 +162,53 @@ async function openProject(targetPath, onSetDir = setCurrentProjectDir) {
                     seenElementIds.add(elementData.id)
                 }
 
+                // Load companion Markdown files from disk into the returned files map
+                // (disk .md is authoritative; legacy inline block.text is migrated if .md is absent)
+                const elementDir = path.dirname(elementPath)
+                const descBlocks = [elementData.description, elementData.content].filter(
+                    b => b && typeof b === 'object'
+                )
+                for (const block of descBlocks) {
+                    const relMd =
+                        typeof block.filePath === 'string' && block.filePath
+                            ? block.filePath
+                            : typeof block.textPath === 'string' && block.textPath
+                              ? block.textPath
+                              : ''
+                    const legacyInlineText = typeof block.text === 'string' ? block.text : ''
+                    delete block.text
+
+                    if (!relMd) continue
+
+                    const normalizedKey = relMd.replace(/\\/g, '/').replace(/^\.\//, '').trim()
+                    const candidates = [
+                        path.resolve(projectDir, relMd),
+                        path.resolve(elementDir, path.basename(relMd)),
+                    ]
+                    let loadedFromDisk = false
+                    for (const mdFullPath of candidates) {
+                        if (isPathInsideBase(projectDir, mdFullPath) && fs.existsSync(mdFullPath)) {
+                            try {
+                                const diskKey = path
+                                    .relative(projectDir, mdFullPath)
+                                    .replace(/\\/g, '/')
+                                files[diskKey || normalizedKey] = fs.readFileSync(
+                                    mdFullPath,
+                                    'utf8'
+                                )
+                                loadedFromDisk = true
+                            } catch {
+                                // ignore unreadable markdown
+                            }
+                            break
+                        }
+                    }
+
+                    if (!loadedFromDisk && legacyInlineText && normalizedKey) {
+                        files[normalizedKey] = legacyInlineText
+                    }
+                }
+
                 entities[folderName].push(elementData)
             }
         }
@@ -184,6 +233,7 @@ async function openProject(targetPath, onSetDir = setCurrentProjectDir) {
             path: resolvedProjectFile,
             project: projectData,
             entities,
+            files,
         }
     } catch (err) {
         console.error('Unexpected error while opening project:', err)

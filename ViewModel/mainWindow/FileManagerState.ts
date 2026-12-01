@@ -2,9 +2,26 @@ import { type Ref, ref } from 'vue'
 
 import { Description } from '../../Model/Description'
 import { ProjectManager } from '../../Services/project/ProjectManager'
-import { formatDescriptionFileName } from '../../Utils/fs/pathSanitizer'
+import { formatDescriptionFileName, slugifyEntityName } from '../../Utils/fs/pathSanitizer'
 import type { IHistoryItem } from './types'
 import type { WorkspaceLayoutState } from './WorkspaceLayoutState'
+
+const ENTITY_TYPE_TO_FOLDER: Record<string, string> = {
+    paragraph: 'Paragraphs',
+    character: 'NPC',
+    npc: 'NPC',
+    template: 'Templates',
+    location: 'Locations',
+    item: 'Items',
+    characterClass: 'CharacterClasses',
+    player_character: 'PlayerCharacter',
+    playerCharacter: 'PlayerCharacter',
+    hero: 'PlayerCharacter',
+    stat: 'Rules',
+    skill: 'Rules',
+    parameter: 'Rules',
+    feature: 'Rules',
+}
 
 export class FileManagerState {
     public readonly activeFileRef: Ref<string | null> = ref<string | null>(null)
@@ -19,7 +36,10 @@ export class FileManagerState {
         this.getSelectedItem = getSelectedItem
     }
 
-    public openOrCreateDescriptionFile(_fileType?: 'text' | string): {
+    public openOrCreateDescriptionFile(
+        _fileType?: 'text' | string,
+        filesCache?: Record<string, string>
+    ): {
         fileName: string
         content: string
     } {
@@ -38,19 +58,30 @@ export class FileManagerState {
         let fileName = ''
         const existingPath = desc.getFilePath()
         if (existingPath) {
-            const parts = existingPath.replace(/\\/g, '/').split('/')
-            fileName = parts[parts.length - 1]
+            fileName = existingPath.replace(/\\/g, '/').replace(/^\.\//, '').trim()
         }
         if (!fileName) {
             const type = selectedItem.type || 'element'
-            fileName = formatDescriptionFileName(type, selectedItem.name)
+            const baseFileName = formatDescriptionFileName(type, selectedItem.name)
+            const folder = ENTITY_TYPE_TO_FOLDER[type]
+            const entityId =
+                selectedItem.id || (typeof entity.getId === 'function' ? entity.getId() : '') || ''
+            if (folder && entityId) {
+                fileName = `${folder}/${slugifyEntityName(entityId)}/${baseFileName}`
+            } else {
+                fileName = baseFileName
+            }
             desc.setFilePath(fileName)
         }
 
-        if (!desc.getText()) {
-            desc.setText(`# ${selectedItem.name}\n\nNarrative text for players.`)
-        }
-        const content = desc.getText()
+        const cachedContent =
+            filesCache && fileName
+                ? (filesCache[fileName] ?? filesCache[`./${fileName}`])
+                : undefined
+        const content =
+            typeof cachedContent === 'string' && cachedContent.length > 0
+                ? cachedContent
+                : `# ${selectedItem.name}\n\nNarrative text for players.`
 
         if (selectedItem?.name) {
             this.fileDisplayNames.set(fileName, selectedItem.name)
@@ -126,49 +157,10 @@ export class FileManagerState {
 
         const project = ProjectManager.getInstance().getProject()
         if (project) {
-            const allEntities: {
-                getName?: () => string
-                getTitle?: () => string
-                getContent?: () => Description
-                getDescription?: () => Description
-            }[] = [
-                ...project.getScenes().flatMap(s => s.getParagraphs()),
-                ...project.getCharacters(),
-                ...project.getLocations(),
-                ...project.getItems(),
-                ...project.getScenes(),
-                ...project.getTemplates(),
-                ...(project.getPlayerCharacter ? [project.getPlayerCharacter()] : []),
-            ]
-
-            for (const ent of allEntities) {
-                const desc = ent.getContent
-                    ? ent.getContent()
-                    : ent.getDescription
-                      ? ent.getDescription()
-                      : null
-                const filePath = desc?.getFilePath()
-                if (filePath) {
-                    const norm = filePath.replace(/\\/g, '/')
-                    const normBase = norm.split('/').pop() || norm
-                    const normBaseNoExt = normBase.replace(/\.md$/i, '')
-                    if (
-                        norm === file ||
-                        norm.endsWith('/' + file) ||
-                        normBase === base ||
-                        normBaseNoExt === baseWithoutExt
-                    ) {
-                        const name = ent.getName
-                            ? ent.getName()
-                            : ent.getTitle
-                              ? ent.getTitle()
-                              : ''
-                        if (name) {
-                            this.fileDisplayNames.set(file, name)
-                            return name
-                        }
-                    }
-                }
+            const matchEntity = project.findEntityByFilePath(file)
+            if (matchEntity && matchEntity.name) {
+                this.fileDisplayNames.set(file, matchEntity.name)
+                return matchEntity.name
             }
         }
 

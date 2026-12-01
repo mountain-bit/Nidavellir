@@ -239,7 +239,7 @@ describe('Scene Model', () => {
         const scene = Scene.fromJSON(englishJson)
         expect(scene.getId()).toBe('scene_1')
         expect(scene.getName()).toBe('Crypt of Shadows')
-        expect(scene.getDescription().getText()).toBe('Dark catacombs')
+        expect(scene.getDescription().getSummary()).toBe('Catacombs')
         expect(scene.getParagraphs()).toHaveLength(1)
         expect(scene.getParagraphs()[0].getId()).toBe('p_100')
         expect(scene.getCharacters()).toHaveLength(1)
@@ -318,7 +318,7 @@ describe('Scene Model', () => {
 
         const desc = new Description('Opis sceny')
         scene.setDescription(desc)
-        expect(scene.getDescription().getText()).toBe('Opis sceny')
+        expect(scene.getDescription().getSummary()).toBe('Opis sceny')
 
         // Paragraphs
         const p1 = new Paragraph('p_sub1', 'Podparagraf 1')

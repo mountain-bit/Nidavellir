@@ -101,20 +101,38 @@ export class Combat {
         this.drawDescription = description
     }
 
+    /** @deprecated Prefer getCombatOpponents() with npcId + overriddenStats. */
     public getOpponents(): NPC[] {
         return this.opponents
     }
 
+    /** @deprecated Prefer setCombatOpponents() with npcId + overriddenStats. */
     public setOpponents(opponents: NPC[]): void {
         this.opponents = opponents
     }
 
+    /** @deprecated Prefer addCombatOpponent() with npcId + overriddenStats. */
     public addOpponent(opponent: NPC): void {
         this.opponents.push(opponent)
     }
 
-    public removeOpponent(opponent: NPC): void {
-        this.opponents = this.opponents.filter(p => p !== opponent)
+    /** @deprecated Prefer removeCombatOpponent(id). */
+    public removeOpponent(opponent: NPC | string): void {
+        const targetId =
+            typeof opponent === 'string'
+                ? opponent
+                : typeof opponent?.getId === 'function'
+                  ? opponent.getId()
+                  : ((opponent as unknown as { id?: string })?.id ?? '')
+        this.opponents = this.opponents.filter(p => {
+            if (p === opponent) return false
+            if (!targetId) return true
+            const pId =
+                typeof p?.getId === 'function'
+                    ? p.getId()
+                    : ((p as unknown as { id?: string })?.id ?? '')
+            return pId !== targetId
+        })
     }
 
     public getCombatOpponents(): CombatOpponent[] {

@@ -278,14 +278,13 @@ export function applyLoadedProjectToViewModels(
     projectVm: IProjectReactiveViewModel = useProjectViewModel(),
     workspaceVm: IWorkspaceReactiveViewModel = useWorkspaceViewModel()
 ): void {
-    workspaceVm.coreVm.factory.ensureStartParagraph(projectInstance.getParagraphs())
+    projectInstance.ensureStartParagraph()
     const normalizedPath = projectPath.endsWith('project.json')
         ? projectPath.replace(/[\\/]project\.json$/i, '')
         : projectPath
 
     projectVm.setLoadedProject(projectInstance, normalizedPath)
     workspaceVm.resetSession({})
-    workspaceVm.coreVm.project = projectInstance
 
     markProjectClean(projectVm)
     const projName =

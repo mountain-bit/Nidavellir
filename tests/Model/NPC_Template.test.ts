@@ -11,7 +11,7 @@ import { Tag } from '../../Model/Tag'
 
 describe('NPC_Template Model', () => {
     it('tworzy szablon z pełnymi danymi (avatar, stats, skills, parameters, features, customAttributes, tags)', () => {
-        const desc = new Description('Długi opis szablonu z kroniki', 'Szablon szeregowego bandyty')
+        const desc = new Description('Szablon szeregowego bandyty', 'Templates/tpl-1/desc.md')
         const template = new NPC_Template(
             'tpl-1',
             'Bandyta Szablon',
@@ -41,7 +41,7 @@ describe('NPC_Template Model', () => {
             { name: 'frakcja', value: 'Bandyci' },
         ])
         expect(template.getTags()).toHaveLength(1)
-        expect(template.getDescription().getText()).toBe('Długi opis szablonu z kroniki')
+        expect(template.getDescription().getFilePath()).toBe('Templates/tpl-1/desc.md')
     })
 
     it('obsługuje mutatory i metody pomocnicze parametrów, awatara, podsumowania i tagów', () => {
@@ -76,7 +76,7 @@ describe('NPC_Template Model', () => {
     })
 
     it('poprawnie serializuje do JSON i deserializuje z fromJSON z zachowaniem pełnej zgodności z NPC', () => {
-        const desc = new Description('Strażnik w pełnym rynsztunku', 'Strażnik pilnujący wejścia')
+        const desc = new Description('Strażnik pilnujący wejścia', 'Templates/tpl-3/desc.md')
         const original = new NPC_Template(
             'tpl-3',
             'Strażnik Bramy',
@@ -113,14 +113,14 @@ describe('NPC_Template Model', () => {
         expect(restored.getParameters()[0].getName()).toBe('Kondycja')
         expect(restored.getFeatures()[0].getName()).toBe('Uzbrojenie')
         expect(restored.getTags()[0].getName()).toBe('Miasto')
-        expect(restored.getDescription().getText()).toBe('Strażnik w pełnym rynsztunku')
+        expect(restored.getDescription().getFilePath()).toBe('Templates/tpl-3/desc.md')
     })
 
     it('integruje się z modelem Project: addTemplate, getTemplates, removeTemplate, toJSON i fromJSON', () => {
         const project = new Project('proj-test', 'Projekt z Szablonami')
         expect(project.getTemplates()).toEqual([])
 
-        const desc = new Description('', 'Kupiec wędrowny')
+        const desc = new Description('Kupiec wędrowny')
         const tpl = new NPC_Template('tpl-p1', 'Kupiec', desc)
         project.addTemplate(tpl)
         expect(project.getTemplates()).toHaveLength(1)

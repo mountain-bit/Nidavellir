@@ -182,39 +182,8 @@ export function extractEntityMarkdown(
         }
     }
 
-    // 4. Look for narrative text on desc.getText() / entity.text
+    // Narrative markdown is resolved exclusively from the files map (Steps 1-3 above).
     // Explicitly avoid returning summary/streszczenie as narrative markdown when narrative text is absent.
-    const summaryStr = (
-        callStringGetter(desc, 'getSummary') ||
-        (desc && typeof desc.summary === 'string' ? desc.summary : '') ||
-        callStringGetter(entRec, 'getSummary') ||
-        (typeof entRec.summary === 'string' ? entRec.summary : '') ||
-        ''
-    ).trim()
-
-    let narrativeText = ''
-    const descTextGetter = callStringGetter(desc, 'getText')
-    if (descTextGetter.trim()) {
-        narrativeText = descTextGetter.trim()
-    } else if (desc && typeof desc.text === 'string' && desc.text.trim()) {
-        narrativeText = desc.text.trim()
-    } else {
-        const entTextGetter = callStringGetter(entRec, 'getText')
-        if (entTextGetter.trim()) {
-            narrativeText = entTextGetter.trim()
-        } else if (typeof entRec.text === 'string' && entRec.text.trim()) {
-            narrativeText = entRec.text.trim()
-        }
-    }
-
-    if (narrativeText && narrativeText !== summaryStr) {
-        return narrativeText
-    }
-
-    if (narrativeText) {
-        return narrativeText
-    }
-
     return ''
 }
 

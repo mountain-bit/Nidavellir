@@ -65,7 +65,7 @@ function closeTab(fileName: string): void {
 
 function syncEditorContentFromActiveFile(): void {
     const file = activeFile.value
-    const content = file ? workspaceVm.filesCache[file] ?? '' : ''
+    const content = file ? (workspaceVm.getFileContent(file) ?? '') : ''
     currentMarkdown.value = content
     if (editorInstance.value) {
         editorInstance.value.setMarkdown(content)
@@ -80,7 +80,7 @@ onMounted(() => {
     if (!editorMountRef.value) return
     const instance = new MarkdownEditor({
         element: editorMountRef.value,
-        initialContent: activeFile.value ? workspaceVm.filesCache[activeFile.value] ?? '' : '',
+        initialContent: activeFile.value ? (workspaceVm.getFileContent(activeFile.value) ?? '') : '',
         getProjectEntities: getProjectMentionEntities,
         onUpdate: markdown => {
             currentMarkdown.value = markdown
@@ -94,7 +94,9 @@ onMounted(() => {
         },
     })
     editorInstance.value = instance
-    currentMarkdown.value = activeFile.value ? workspaceVm.filesCache[activeFile.value] ?? '' : ''
+    currentMarkdown.value = activeFile.value
+        ? (workspaceVm.getFileContent(activeFile.value) ?? '')
+        : ''
 })
 
 onBeforeUnmount(() => {

@@ -1,34 +1,19 @@
-export interface IProjectEditorData {
-    customStyles?: unknown[]
-    customFonts?: unknown[]
-}
+import type {
+    IProjectEditorMetadataJSON,
+    IProjectEntitiesJSON,
+    IProjectManifestJSON,
+    IProjectSavePayloadJSON,
+    RawJsonRecord,
+} from '../Model/types/serialization'
 
-export interface IProjectData {
-    id: string
-    name?: string
-    author?: string
-    version?: string
-    descriptionPaths?: string[]
-    dataPaths?: string[]
-    editor?: IProjectEditorData
-    customStyles?: unknown[]
-    customFonts?: unknown[]
-}
+export type IProjectEditorData = IProjectEditorMetadataJSON
+
+export type IProjectData = IProjectManifestJSON
 export type ProjectData = IProjectData
 
-export type EntityData = Record<string, unknown>
+export type EntityData = RawJsonRecord
 
-export interface IEntitiesData {
-    Locations?: EntityData[]
-    NPC?: EntityData[]
-    Items?: EntityData[]
-    Paragraphs?: EntityData[]
-    Templates?: EntityData[]
-    CharacterClasses?: EntityData[]
-    Rules?: EntityData[]
-    PlayerCharacter?: EntityData[]
-    [folder: string]: EntityData[] | undefined
-}
+export type IEntitiesData = IProjectEntitiesJSON
 export type EntitiesData = IEntitiesData
 
 export interface ISerializedProject {
@@ -43,6 +28,7 @@ export interface IOpenProjectResult {
     path?: string
     project?: IProjectData
     entities?: IEntitiesData
+    files?: Record<string, string>
     error?: string
 }
 export type OpenProjectResult = IOpenProjectResult
@@ -87,14 +73,7 @@ export interface ISaveEntityResult {
 }
 export type SaveEntityResult = ISaveEntityResult
 
-export interface ISaveFullProjectPayload {
-    project?: Record<string, unknown>
-    paragraphs?: unknown[]
-    scenes?: unknown[]
-    entities?: Record<string, unknown[]>
-    files?: Record<string, string>
-    graph?: Record<string, unknown>
-}
+export type ISaveFullProjectPayload = IProjectSavePayloadJSON
 export type SaveFullProjectPayload = ISaveFullProjectPayload
 
 export interface ISaveFullProjectResult {

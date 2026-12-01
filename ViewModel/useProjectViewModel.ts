@@ -1,4 +1,4 @@
-import { computed, type ComputedRef, type Ref, ref, toRaw } from 'vue'
+import { computed, type ComputedRef, type Ref, ref, shallowRef, toRaw } from 'vue'
 
 import type { Feature } from '../Model/Feature'
 import type { Item } from '../Model/Item'
@@ -13,6 +13,7 @@ import type { Scene } from '../Model/Scene'
 import type { Skill } from '../Model/Skill'
 import type { Stat } from '../Model/Stat'
 import type { Tag } from '../Model/Tag'
+import { EntityLinkUpdateService } from '../Services/markdown/EntityLinkUpdateService'
 import { ProjectManager } from '../Services/project/ProjectManager'
 import type { EntitiesData, ISaveFullProjectPayload, ProjectData } from '../types/ipc'
 
@@ -46,7 +47,8 @@ export interface IProjectReactiveViewModel {
     setProjectPath: (path: string) => void
     setParagraphs: (list: Paragraph[]) => void
     addParagraph: (paragraph: Paragraph) => void
-    removeParagraph: (id: string) => void
+    removeParagraph: (id: string) => boolean
+    ensureStartParagraph: (defaultPosition?: { x: number; y: number }) => Paragraph
     setScenes: (list: Scene[]) => void
     addScene: (scene: Scene) => void
     removeScene: (id: string) => void
@@ -68,6 +70,10 @@ export interface IProjectReactiveViewModel {
     setFeatures: (list: Feature[]) => void
     setTags: (list: Tag[]) => void
     addTag: (tag: Tag) => void
+    renameTag: (idOrOldName: string, newName: string) => boolean
+    renameItem: (id: string, newName: string) => boolean
+    renameGlobalRule: (id: string, newName: string) => boolean
+    syncGlobalRuleSchema: (rule: Stat | Skill | Parameter | Feature) => void
     markDirty: () => void
     markClean: () => void
     setSaving: (saving: boolean) => void
@@ -77,13 +83,36 @@ export interface IProjectReactiveViewModel {
 
 export function createProjectViewModel(initialProject?: Project): IProjectReactiveViewModel {
     const manager = ProjectManager.getInstance()
-    const startingProject = initialProject ?? manager.getProject() ?? new Project()
+    const startingProject = initialProject
+        ? toRaw(initialProject)
+        : (manager.getProject() ?? new Project())
+    if (initialProject) {
+        manager.setProject(startingProject)
+    } else if (!manager.getProject()) {
+        manager.setProject(startingProject)
+    }
 
-    const project = ref<Project>(startingProject) as Ref<Project>
+    const project = shallowRef<Project>(startingProject) as Ref<Project>
     const projectPath = ref<string>(manager.getProjectPath() || '')
     const isDirty = ref<boolean>(false)
     const isSaving = ref<boolean>(false)
     const revision = ref<number>(0)
+
+    const unsubscribeManager = manager.subscribe((nextProj, nextPath) => {
+        let changed = false
+        if (nextProj && nextProj !== project.value) {
+            project.value = toRaw(nextProj)
+            isDirty.value = false
+            changed = true
+        }
+        if (nextPath !== projectPath.value) {
+            projectPath.value = nextPath
+            changed = true
+        }
+        if (changed) {
+            revision.value += 1
+        }
+    })
 
     function touch(dirty: boolean = true): void {
         revision.value += 1
@@ -204,9 +233,24 @@ export function createProjectViewModel(initialProject?: Project): IProjectReacti
         touch(true)
     }
 
-    function removeParagraph(id: string): void {
-        project.value.removeParagraph(id)
-        touch(true)
+    function removeParagraph(id: string): boolean {
+        const removed = project.value.removeParagraph(id)
+        if (removed) {
+            if (project.value.getParagraphs().length > 0 || project.value.getScenes().length > 0) {
+                project.value.ensureStartParagraph()
+            }
+            touch(true)
+        }
+        return removed
+    }
+
+    function ensureStartParagraph(defaultPosition?: { x: number; y: number }): Paragraph {
+        const before = project.value.getStartParagraph()
+        const start = project.value.ensureStartParagraph(defaultPosition)
+        if (!before) {
+            revision.value += 1
+        }
+        return start
     }
 
     function setScenes(list: Scene[]): void {
@@ -314,6 +358,72 @@ export function createProjectViewModel(initialProject?: Project): IProjectReacti
         touch(true)
     }
 
+    function renameTag(idOrOldName: string, newName: string): boolean {
+        const trimmed = newName.trim()
+        if (!trimmed) return false
+        const existing = project.value
+            .getAllTags()
+            .find(t => t.getId() === idOrOldName || t.getName() === idOrOldName)
+        const oldName = existing?.getName() || idOrOldName
+        const id = existing?.getId() || idOrOldName
+        const ok = project.value.renameTag(idOrOldName, trimmed)
+        if (ok) {
+            if (oldName && oldName !== trimmed) {
+                EntityLinkUpdateService.updateEntityReferences(
+                    { id, oldName, newName: trimmed, type: 'tag' },
+                    project.value
+                )
+            }
+            touch(true)
+        }
+        return ok
+    }
+
+    function renameItem(id: string, newName: string): boolean {
+        const trimmed = newName.trim()
+        if (!trimmed) return false
+        const existing = project.value.getItem(id)
+        const oldName = existing?.getName() || ''
+        const ok = project.value.renameItem(id, trimmed)
+        if (ok) {
+            if (oldName && oldName !== trimmed) {
+                EntityLinkUpdateService.updateEntityReferences(
+                    { id, oldName, newName: trimmed, type: 'item' },
+                    project.value
+                )
+            }
+            touch(true)
+        }
+        return ok
+    }
+
+    function renameGlobalRule(id: string, newName: string): boolean {
+        const trimmed = newName.trim()
+        if (!trimmed) return false
+        const existing =
+            project.value.getGlobalStats().find(r => r.getId() === id) ??
+            project.value.getGlobalSkills().find(r => r.getId() === id) ??
+            project.value.getGlobalParameters().find(r => r.getId() === id) ??
+            project.value.getGlobalFeatures().find(r => r.getId() === id)
+        const oldName = existing?.getName() || ''
+        const ok = project.value.renameGlobalRule(id, trimmed)
+        if (ok) {
+            if (oldName && oldName !== trimmed) {
+                EntityLinkUpdateService.updateEntityReferences(
+                    { id, oldName, newName: trimmed, type: 'trait' },
+                    project.value
+                )
+            }
+            touch(true)
+        }
+        return ok
+    }
+
+    function syncGlobalRuleSchema(rule: Stat | Skill | Parameter | Feature): void {
+        project.value.syncGlobalRuleSchema(rule)
+        touch(true)
+    }
+
     function markDirty(): void {
         isDirty.value = true
     }
@@ -363,6 +473,7 @@ export function createProjectViewModel(initialProject?: Project): IProjectReacti
         setParagraphs,
         addParagraph,
         removeParagraph,
+        ensureStartParagraph,
         setScenes,
         addScene,
         removeScene,
@@ -384,15 +495,20 @@ export function createProjectViewModel(initialProject?: Project): IProjectReacti
         setFeatures,
         setTags,
         addTag,
+        renameTag,
+        renameItem,
+        renameGlobalRule,
+        syncGlobalRuleSchema,
         markDirty,
         markClean,
         setSaving,
         notifyMutated,
         buildSavePayload,
-    }
+        _dispose: unsubscribeManager,
+    } as IProjectReactiveViewModel & { _dispose?: () => void }
 }
 
-let sharedProjectVm: IProjectReactiveViewModel | null = null
+let sharedProjectVm: (IProjectReactiveViewModel & { _dispose?: () => void }) | null = null
 
 export function useProjectViewModel(): IProjectReactiveViewModel {
     if (!sharedProjectVm) {
@@ -402,5 +518,7 @@ export function useProjectViewModel(): IProjectReactiveViewModel {
 }
 
 export function resetProjectViewModel(): void {
+    sharedProjectVm?._dispose?.()
     sharedProjectVm = null
+    ProjectManager.getInstance().clear()
 }

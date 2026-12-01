@@ -34,7 +34,13 @@ export function syncParagraphSceneAssignments(
     const activeScenes = scenes.filter(s => s.getPosition() !== null)
 
     paragraphs.forEach(p => {
-        const matchingScenes = activeScenes.filter(s => s.intersectsParagraph(p))
+        const matchingScenes = activeScenes.filter(s =>
+            s.intersectsParagraph(
+                p,
+                GRAPH_THEME.dimensions.nodeWidth,
+                GRAPH_THEME.dimensions.nodeHeight
+            )
+        )
 
         scenes.forEach(s => {
             const shouldHave = matchingScenes.some(m => m.getId() === s.getId())

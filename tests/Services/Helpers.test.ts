@@ -43,20 +43,34 @@ describe('Services Shared Helpers (Step 1)', () => {
             expect(EntityAccessor.getTitleOrName({}, 'Domyślny')).toBe('Domyślny')
         })
 
-        it('extracts description text and summary across Model and plain representations', () => {
+        it('extracts description text (via filesCache) and summary across Model and plain representations', () => {
             const item = new Item(
                 'it_1',
                 'Miecz',
-                new Description('Pełny opis miecza', 'Krótki opis')
+                new Description('Krótki opis', 'Items/it_1/desc.md')
             )
+            const filesCache = {
+                'Items/it_1/desc.md': 'Pełny opis miecza',
+                'plain/desc.md': 'Długi tekst',
+            }
             const plainStringDesc = { description: 'Tylko tekst' }
-            const plainObjDesc = { description: { summary: 'Streszczenie', text: 'Długi tekst' } }
+            const plainObjDesc = {
+                description: { summary: 'Streszczenie', filePath: 'plain/desc.md' },
+            }
 
-            expect(EntityAccessor.getDescriptionText(item, 'text')).toBe('Pełny opis miecza')
-            expect(EntityAccessor.getDescriptionText(item, 'summary')).toBe('Krótki opis')
+            expect(EntityAccessor.getDescriptionText(item, 'text', filesCache)).toBe(
+                'Pełny opis miecza'
+            )
+            expect(EntityAccessor.getDescriptionText(item, 'summary', filesCache)).toBe(
+                'Krótki opis'
+            )
             expect(EntityAccessor.getDescriptionText(plainStringDesc, 'text')).toBe('Tylko tekst')
-            expect(EntityAccessor.getDescriptionText(plainObjDesc, 'summary')).toBe('Streszczenie')
-            expect(EntityAccessor.getDescriptionText(plainObjDesc, 'text')).toBe('Długi tekst')
+            expect(EntityAccessor.getDescriptionText(plainObjDesc, 'summary', filesCache)).toBe(
+                'Streszczenie'
+            )
+            expect(EntityAccessor.getDescriptionText(plainObjDesc, 'text', filesCache)).toBe(
+                'Długi tekst'
+            )
         })
 
         it('normalizes diverse project scopes (AppContext, ProjectData, arrays)', () => {

@@ -16,12 +16,10 @@ export async function bootstrapMainWorkspace(
     projectVm: IProjectReactiveViewModel = useProjectViewModel(),
     workspaceVm: IWorkspaceReactiveViewModel = useWorkspaceViewModel()
 ): Promise<void> {
-    const vm = workspaceVm.coreVm
     const graphBridge = useGraphBridgeViewModel()
     const modalCoordinator = useModalCoordinator()
 
-    vm.factory.ensureStartParagraph(projectVm.paragraphs.value)
-    vm.project = projectVm.project.value
+    projectVm.ensureStartParagraph()
 
     if (window.electronAPI?.onAppCloseRequested) {
         window.electronAPI.onAppCloseRequested(async () => {

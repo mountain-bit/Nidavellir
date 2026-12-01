@@ -1,4 +1,3 @@
-import type { EntitiesData, ISaveFullProjectPayload, ProjectData } from '../types/ipc'
 import { CharacterClass } from './CharacterClass'
 import { Description } from './Description'
 import { Feature } from './Feature'
@@ -9,12 +8,63 @@ import { NPC_Template } from './NPC_Template'
 import { Paragraph } from './Paragraph'
 import { Parameter } from './Parameter'
 import { PlayerCharacter } from './PlayerCharacter'
-import type { Project } from './Project'
 import { Scene } from './Scene'
 import { Skill } from './Skill'
 import { Stat } from './Stat'
+import { Tag } from './Tag'
 import type { ICustomTextStyle, IFontDefinition } from './types/editorMetadata'
-import type { RawJsonRecord } from './types/serialization'
+import type {
+    IProjectEntitiesJSON,
+    IProjectManifestJSON,
+    IProjectSavePayloadJSON,
+    RawJsonRecord,
+} from './types/serialization'
+
+export interface ISerializableProject {
+    getId(): string
+    getName(): string
+    getAuthor(): string
+    getVersion(): string
+    getDescription(): Description
+    getScenes(): Scene[]
+    getParagraphs(): Paragraph[]
+    getLocations(): Location[]
+    getCharacters(): NPC[]
+    getTemplates(): NPC_Template[]
+    getItems(): Item[]
+    getCharacterClasses(): CharacterClass[]
+    getPlayerCharacters(): PlayerCharacter[]
+    getGlobalStats(): Stat[]
+    getGlobalSkills(): Skill[]
+    getGlobalFeatures(): Feature[]
+    getGlobalParameters(): Parameter[]
+    getTagList(): Tag[]
+    getCustomStyles(): ICustomTextStyle[]
+    getCustomFonts(): Array<string | IFontDefinition>
+}
+
+export interface IParsedProjectSnapshot {
+    id: string
+    name: string
+    author: string
+    version: string
+    description: Description
+    scenes: Scene[]
+    paragraphs: Paragraph[]
+    locations: Location[]
+    characters: NPC[]
+    templates: NPC_Template[]
+    items: Item[]
+    characterClasses: CharacterClass[]
+    playerCharacters: PlayerCharacter[]
+    tagList: Tag[]
+    globalStats: Stat[]
+    globalSkills: Skill[]
+    globalFeatures: Feature[]
+    globalParameters: Parameter[]
+    customStyles: ICustomTextStyle[]
+    customFonts: Array<string | IFontDefinition>
+}
 
 function dedupeById<T extends { getId(): string }>(list: T[]): T[] {
     const seen = new Set<string>()
@@ -75,11 +125,10 @@ function isFeatureRecord(z: RawJsonRecord): boolean {
     return !isParameterRecord(z) && !isSkillRecord(z) && !isStatRecord(z)
 }
 
-export function deserializeProjectFromJSON(
-    ProjectCtor: typeof Project,
-    projectData: ProjectData,
-    entities: EntitiesData = {}
-): Project {
+export function parseProjectSnapshot(
+    projectData: IProjectManifestJSON,
+    entities: IProjectEntitiesJSON = {}
+): IParsedProjectSnapshot {
     const locations = dedupeById(
         (entities.Locations ?? entities.Lokacje ?? []).map(l => Location.fromJSON(l))
     )
@@ -98,11 +147,48 @@ export function deserializeProjectFromJSON(
         )
     )
 
+    const rawProjectRecord = projectData as unknown as RawJsonRecord
+    const projectDescription = Description.fromJSON(
+        rawProjectRecord.description as Record<string, unknown> | undefined
+    )
+    const rawProjectTags = Array.isArray(rawProjectRecord.tags) ? rawProjectRecord.tags : []
+    const parsedTagList = dedupeById(
+        rawProjectTags.map(t => Tag.fromJSON(t as RawJsonRecord | string))
+    )
+
+    // Build canonical entity lookup maps by ID so nested references share a single instance
+    const locationById = new Map<string, Location>()
+    locations.forEach(l => {
+        if (l.hasId()) locationById.set(l.getId(), l)
+    })
+
+    const characterById = new Map<string, NPC>()
+    characters.forEach(c => {
+        if (c.hasId()) characterById.set(c.getId(), c)
+    })
+
+    const tagById = new Map<string, Tag>()
+    const registerCanonicalTags = (tags: Tag[]): Tag[] =>
+        tags.map(t => {
+            const key = t.getId() || t.getName()
+            if (!key) return t
+            const existing = tagById.get(key)
+            if (existing) return existing
+            tagById.set(key, t)
+            return t
+        })
+
+    registerCanonicalTags(parsedTagList)
+    locations.forEach(l => l.setTags(registerCanonicalTags(l.getTags())))
+    characters.forEach(c => c.setTags(registerCanonicalTags(c.getTags())))
+    templates.forEach(t => t.setTags(registerCanonicalTags(t.getTags())))
+    items.forEach(i => i.setTags(registerCanonicalTags(i.getTags())))
+
     const rawParagraphEntities = entities.Paragraphs ?? entities.Paragrafy ?? []
     const parsedParagraphs: Paragraph[] = []
     const parsedScenes: Scene[] = []
 
-    const graphData = (projectData as { graph?: { scenes?: unknown[] } })?.graph
+    const graphData = projectData?.graph
     const scenesFromGraph = Array.isArray(graphData?.scenes) ? graphData.scenes : []
     if (scenesFromGraph.length > 0) {
         scenesFromGraph.forEach(s => {
@@ -119,15 +205,59 @@ export function deserializeProjectFromJSON(
         }
     })
 
+    const paragraphById = new Map<string, Paragraph>()
+    parsedParagraphs.forEach(p => {
+        if (p.hasId() && !paragraphById.has(p.getId())) {
+            paragraphById.set(p.getId(), p)
+        }
+    })
+
+    // Include any legacy paragraphs embedded inside scenes that were missing from Paragraphs/
     parsedScenes.forEach(s => {
         s.getParagraphs().forEach(p => {
-            if (!parsedParagraphs.some(existing => existing.getId() === p.getId())) {
+            const pId = p.getId()
+            if (pId && !paragraphById.has(pId)) {
+                parsedParagraphs.push(p)
+                paragraphById.set(pId, p)
+            } else if (!pId) {
                 parsedParagraphs.push(p)
             }
         })
     })
 
+    // Hydrate canonical NPC, Location, and Tag references inside every Paragraph
+    parsedParagraphs.forEach(p => {
+        if (p.getIsStart()) return
+        p.setCharacters(p.getCharacters().map(c => characterById.get(c.getId()) ?? c))
+        p.setLocations(p.getLocations().map(l => locationById.get(l.getId()) ?? l))
+        p.setTags(registerCanonicalTags(p.getTags()))
+    })
+
+    // Hydrate canonical Paragraph, NPC, Location, and Tag references inside every Scene
     parsedScenes.forEach(s => {
+        const resolvedSceneParagraphs: Paragraph[] = []
+        const seenScenePIds = new Set<string>()
+
+        const addCanonicalParagraph = (p: Paragraph | undefined): void => {
+            if (!p) return
+            const id = p.getId()
+            if (id) {
+                if (seenScenePIds.has(id)) return
+                seenScenePIds.add(id)
+                resolvedSceneParagraphs.push(paragraphById.get(id) ?? p)
+            } else {
+                resolvedSceneParagraphs.push(p)
+            }
+        }
+
+        s.getParagraphIdsFromManifest().forEach(id => addCanonicalParagraph(paragraphById.get(id)))
+        s.getParagraphs().forEach(p => addCanonicalParagraph(p))
+
+        s.setParagraphs(resolvedSceneParagraphs)
+        s.setCharacters(s.getCharacters().map(c => characterById.get(c.getId()) ?? c))
+        s.setLocations(s.getLocations().map(l => locationById.get(l.getId()) ?? l))
+        s.setTags(registerCanonicalTags(s.getTags()))
+
         parsedParagraphs.forEach(p => {
             if (s.intersectsParagraph(p) && !s.hasParagraph(p.getId())) {
                 s.addParagraph(p)
@@ -135,12 +265,37 @@ export function deserializeProjectFromJSON(
         })
     })
 
+    const itemById = new Map<string, Item>()
+    items.forEach(it => {
+        if (it.hasId()) itemById.set(it.getId(), it)
+    })
+
+    const characterClassById = new Map<string, CharacterClass>()
+    characterClasses.forEach(cc => {
+        if (cc.hasId()) characterClassById.set(cc.getId(), cc)
+    })
+
     const playerCharacterRawList = (entities.PlayerCharacter ??
         entities.PostacGracza ??
         []) as RawJsonRecord[]
-    const playerCharacters = playerCharacterRawList.map(p => PlayerCharacter.fromJSON(p))
-    const playerCharacter =
-        playerCharacters.length > 0 ? playerCharacters[0] : new PlayerCharacter()
+    const playerCharacters = playerCharacterRawList.map(p => {
+        const pc = PlayerCharacter.fromJSON(p)
+        pc.setTags(registerCanonicalTags(pc.getTags()))
+
+        const assignedClass = pc.getCharacterClass()
+        if (assignedClass && assignedClass.hasId()) {
+            const canonicalClass = characterClassById.get(assignedClass.getId())
+            if (canonicalClass) {
+                pc.setCharacterClass(canonicalClass)
+            }
+        }
+
+        pc.getInventories().forEach(inv => {
+            inv.setItems(inv.getItems().map(it => itemById.get(it.getId()) ?? it))
+        })
+
+        return pc
+    })
 
     const rules = (entities.Rules ?? entities.Zasady ?? []) as RawJsonRecord[]
 
@@ -151,30 +306,6 @@ export function deserializeProjectFromJSON(
         rules.filter(isParameterRecord).map(z => Parameter.fromJSON(z))
     )
 
-    const name = projectData.name ?? ''
-    const author = projectData.author ?? ''
-    const version = projectData.version ?? '1.0.0'
-
-    const project = new ProjectCtor(
-        projectData.id ?? '',
-        name,
-        author,
-        version,
-        new Description(),
-        parsedScenes,
-        locations,
-        characters,
-        items,
-        characterClasses,
-        playerCharacter,
-        globalStats,
-        globalSkills,
-        globalFeatures,
-        globalParameters,
-        templates,
-        parsedParagraphs
-    )
-
     const editorData = projectData.editor || {}
     const customStyles = (projectData.customStyles ||
         editorData.customStyles ||
@@ -183,19 +314,38 @@ export function deserializeProjectFromJSON(
         string | IFontDefinition
     >
 
-    project.setCustomStyles(customStyles)
-    project.setCustomFonts(customFonts)
-    project.setPlayerCharacters(playerCharacters)
-
-    return project
+    return {
+        id: projectData.id ?? '',
+        name: projectData.name ?? '',
+        author: projectData.author ?? '',
+        version: projectData.version ?? '1.0.0',
+        description: projectDescription,
+        scenes: parsedScenes,
+        paragraphs: parsedParagraphs,
+        locations,
+        characters,
+        templates,
+        items,
+        characterClasses,
+        playerCharacters,
+        tagList: parsedTagList,
+        globalStats,
+        globalSkills,
+        globalFeatures,
+        globalParameters,
+        customStyles,
+        customFonts,
+    }
 }
 
-export function serializeProjectToJSON(project: Project): ProjectData {
+export function serializeProjectToJSON(project: ISerializableProject): IProjectManifestJSON {
     return {
         id: project.getId(),
         name: project.getName(),
         author: project.getAuthor(),
         version: project.getVersion(),
+        description: project.getDescription().toJSON(),
+        tags: project.getTagList().map(t => t.toJSON()),
         descriptionPaths: [],
         dataPaths: [],
         editor: {
@@ -208,22 +358,24 @@ export function serializeProjectToJSON(project: Project): ProjectData {
 }
 
 export function serializeProjectToSavePayload(
-    project: Project,
+    project: ISerializableProject,
     files: Record<string, string> = {}
-): ISaveFullProjectPayload {
-    const serializedScenes = project.getScenes().map(s => s.toJSON())
+): IProjectSavePayloadJSON {
+    const serializedScenes = project.getScenes().map(s => s.toManifestJSON())
     const serializedParagraphs = project.getParagraphs().map(p => p.toJSON())
     const serializedCharacters = project.getCharacters().map(c => c.toJSON())
     const serializedTemplates = project.getTemplates().map(t => t.toJSON())
     const serializedLocations = project.getLocations().map(l => l.toJSON())
     const serializedItems = project.getItems().map(i => i.toJSON())
+    const serializedCharacterClasses = project.getCharacterClasses().map(cc => cc.toJSON())
     const serializedPlayerCharacters = project.getPlayerCharacters().map(pc => pc.toJSON())
+    const serializedTags = project.getTagList().map(t => t.toJSON())
 
     const allRules = [
-        ...project.getGlobalStats().map(r => ({ ...r.toJSON(), type: 'stat' })),
-        ...project.getGlobalSkills().map(r => ({ ...r.toJSON(), type: 'skill' })),
-        ...project.getGlobalParameters().map(r => ({ ...r.toJSON(), type: 'parameter' })),
-        ...project.getGlobalFeatures().map(r => ({ ...r.toJSON(), type: 'feature' })),
+        ...project.getGlobalStats().map(r => ({ ...r.toJSON(), type: 'stat' as const })),
+        ...project.getGlobalSkills().map(r => ({ ...r.toJSON(), type: 'skill' as const })),
+        ...project.getGlobalParameters().map(r => ({ ...r.toJSON(), type: 'parameter' as const })),
+        ...project.getGlobalFeatures().map(r => ({ ...r.toJSON(), type: 'feature' as const })),
     ]
 
     return {
@@ -232,6 +384,8 @@ export function serializeProjectToSavePayload(
             name: project.getName() || 'Projekt',
             author: project.getAuthor() || '',
             version: project.getVersion() || '1.0.0',
+            description: project.getDescription().toJSON(),
+            tags: serializedTags,
             editor: {
                 customStyles: project.getCustomStyles(),
                 customFonts: project.getCustomFonts(),
@@ -247,6 +401,7 @@ export function serializeProjectToSavePayload(
             Templates: serializedTemplates,
             Locations: serializedLocations,
             Items: serializedItems,
+            CharacterClasses: serializedCharacterClasses,
             Rules: allRules,
             PlayerCharacter: serializedPlayerCharacters,
         },

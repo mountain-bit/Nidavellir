@@ -48,13 +48,7 @@ export default defineConfig({
                 'Utils/**/*.ts',
                 'Modules/**/*.ts',
             ],
-            exclude: [
-                'node_modules/',
-                'dist/',
-                '**/index.ts',
-                'Model/TextCondition.ts',
-                '**/types.ts',
-            ],
+            exclude: ['node_modules/', 'dist/', '**/index.ts', '**/types.ts'],
         },
     },
 })

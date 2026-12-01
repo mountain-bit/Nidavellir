@@ -8,6 +8,7 @@ import type { Paragraph } from '../Model/Paragraph'
 import type { Scene } from '../Model/Scene'
 import { Stat } from '../Model/Stat'
 import type { Tag } from '../Model/Tag'
+import { EntityLinkUpdateService } from '../Services/markdown/EntityLinkUpdateService'
 import { t } from '../Utils/i18n/translate'
 import { toast } from '../Utils/ui/toast'
 import { useGraphBridgeViewModel } from './useGraphBridgeViewModel'
@@ -236,11 +237,42 @@ export function createContextMenuViewModel(): IContextMenuViewModel {
         const currentName =
             (typeof entity.getTitle === 'function' ? entity.getTitle() : entity.getName?.()) || ''
         const nextName = window.prompt(t('context_menu.edit_title'), currentName)
-        if (nextName && nextName.trim() && nextName.trim() !== currentName) {
-            if (typeof entity.setTitle === 'function') {
-                entity.setTitle(nextName.trim())
-            } else if (typeof entity.setName === 'function') {
-                entity.setName(nextName.trim())
+        const trimmed = nextName?.trim() || ''
+        if (trimmed && trimmed !== currentName) {
+            const projectVm = useProjectViewModel()
+            const id = (entity as { getId?: () => string }).getId?.() || ''
+            const type = menuType.value
+            let renamedViaAggregate = false
+            if (type === 'tag') {
+                renamedViaAggregate = projectVm.renameTag(id || currentName, trimmed)
+            } else if (type === 'item') {
+                renamedViaAggregate = projectVm.renameItem(id, trimmed)
+            } else if (
+                type === 'stat' ||
+                type === 'skill' ||
+                type === 'parameter' ||
+                type === 'feature'
+            ) {
+                renamedViaAggregate = projectVm.renameGlobalRule(id, trimmed)
+            }
+
+            if (!renamedViaAggregate) {
+                if (typeof entity.setTitle === 'function') {
+                    entity.setTitle(trimmed)
+                } else if (typeof entity.setName === 'function') {
+                    entity.setName(trimmed)
+                }
+                if (currentName) {
+                    EntityLinkUpdateService.updateEntityReferences(
+                        {
+                            id,
+                            oldName: currentName,
+                            newName: trimmed,
+                            type,
+                        },
+                        projectVm.project.value
+                    )
+                }
             }
             useInspectorViewModel().notifyMutated(true)
         }
@@ -282,12 +314,7 @@ export function createContextMenuViewModel(): IContextMenuViewModel {
         const id = entity.getId?.() || ''
 
         if (type === 'paragraph') {
-            workspaceVm.coreVm.graph.deleteParagraph(
-                id,
-                projectVm.paragraphs.value,
-                projectVm.scenes.value
-            )
-            projectVm.notifyMutated()
+            projectVm.removeParagraph(id)
         } else if (type === 'scene') {
             projectVm.removeScene(id)
         } else if (type === 'character') {

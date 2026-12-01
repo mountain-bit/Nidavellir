@@ -336,12 +336,12 @@ export class EntityLinkUpdateService {
                 choiceChanged = true
             }
 
-            // Choice description markdown
+            // Choice description summary
             const desc = choice.getDescription()
-            if (desc && typeof desc.getText === 'function') {
-                const res = this.updateMarkdownLinks(desc.getText(), event)
+            if (desc && typeof desc.getSummary === 'function') {
+                const res = this.updateMarkdownLinks(desc.getSummary(), event)
                 if (res.updated) {
-                    desc.setText(res.text)
+                    desc.setSummary(res.text)
                     choiceChanged = true
                 }
             }
@@ -436,8 +436,8 @@ export class EntityLinkUpdateService {
 
         const e = entity as {
             getDescription?: () => {
-                getText?: () => string
-                setText?: (t: string) => void
+                getSummary?: () => string
+                setSummary?: (t: string) => void
             }
             getInventories?: () => unknown[]
             getStats?: () => unknown[]
@@ -446,13 +446,17 @@ export class EntityLinkUpdateService {
             getFeatures?: () => unknown[]
         }
 
-        // 1. Description markdown
+        // 1. Description summary
         if (typeof e.getDescription === 'function') {
             const desc = e.getDescription()
-            if (desc && typeof desc.getText === 'function' && typeof desc.setText === 'function') {
-                const res = this.updateMarkdownLinks(desc.getText(), event)
+            if (
+                desc &&
+                typeof desc.getSummary === 'function' &&
+                typeof desc.setSummary === 'function'
+            ) {
+                const res = this.updateMarkdownLinks(desc.getSummary(), event)
                 if (res.updated) {
-                    desc.setText(res.text)
+                    desc.setSummary(res.text)
                     entUpdated = true
                     result.updatedMarkdownCount++
                 }
@@ -573,10 +577,10 @@ export class EntityLinkUpdateService {
             let entityUpdated = false
 
             const content = p.getContent ? p.getContent() : null
-            if (content && typeof content.getText === 'function') {
-                const res = this.updateMarkdownLinks(content.getText(), event)
+            if (content && typeof content.getSummary === 'function') {
+                const res = this.updateMarkdownLinks(content.getSummary(), event)
                 if (res.updated) {
-                    content.setText(res.text)
+                    content.setSummary(res.text)
                     entityUpdated = true
                     result.updatedMarkdownCount++
                 }

@@ -274,7 +274,13 @@ describe('ProjectService.saveFullProject Integration Tests', () => {
         expect(loadedHero).toBeDefined()
         expect(loadedHero.getName()).toBe('Geralt z Rivii')
         expect(loadedHero.getAvatar()).toBe('avatar_wolf')
-        expect(loadedHero.getDescription().getText()).toBe('Wiedźmin z Cechu Wilka')
+        expect(
+            openRes.files?.[
+                'PlayerCharacter/hero_geralt/Description_PlayerCharacter_Geralt_z_Rivii.md'
+            ]
+        ).toBe('Wiedźmin z Cechu Wilka')
+        // element.json must not duplicate text alongside the .md file
+        expect(heroJson.description?.text).toBeUndefined()
 
         // Sprawdzenie extractProjectData
         const projectVm = createProjectViewModel(projectInstance)
@@ -356,5 +362,19 @@ describe('ProjectService.saveFullProject Integration Tests', () => {
         const openRes = await ProjectService.openProject(tempDir)
         expect(openRes.entities.Templates).toHaveLength(1)
         expect(openRes.entities.Templates[0].id).toBe('template_bandit_1')
+
+        // Sprawdzenie: zewnętrzna edycja pliku .md na dysku jest wczytywana przez openProject
+        const mdFiles = fs.readdirSync(idFolder).filter(f => f.endsWith('.md'))
+        expect(mdFiles).toHaveLength(1)
+        fs.writeFileSync(
+            path.join(idFolder, mdFiles[0]),
+            '# Zewnętrzna edycja z Git\n\nNowa treść pliku Markdown.',
+            'utf8'
+        )
+        const reopenedAfterExternalEdit = await ProjectService.openProject(tempDir)
+        expect(reopenedAfterExternalEdit.files?.[`Templates/template_bandit_1/${mdFiles[0]}`]).toBe(
+            '# Zewnętrzna edycja z Git\n\nNowa treść pliku Markdown.'
+        )
+        expect(reopenedAfterExternalEdit.entities.Templates[0].description?.text).toBeUndefined()
     })
 })

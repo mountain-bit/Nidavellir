@@ -4,7 +4,9 @@ import { CharacterClass } from '../../Model/CharacterClass'
 import { Item } from '../../Model/Item'
 import { Location } from '../../Model/Location'
 import { NPC } from '../../Model/NPC'
+import { Paragraph } from '../../Model/Paragraph'
 import { Project } from '../../Model/Project'
+import { Scene } from '../../Model/Scene'
 import type { EntitiesData, ProjectData } from '../../types/ipc'
 
 const minimalProjectDataEN: ProjectData = {
@@ -41,7 +43,7 @@ describe('Project.fromJSON()', () => {
                 {
                     id: 'forest',
                     name: 'Forest',
-                    description: { text: 'Deep forest', summary: '' },
+                    description: { summary: 'Deep forest', filePath: 'Locations/forest/desc.md' },
                     tags: ['outside'],
                 },
             ],
@@ -52,7 +54,7 @@ describe('Project.fromJSON()', () => {
         locations.forEach(l => expect(l).toBeInstanceOf(Location))
         expect(locations[0].getId()).toBe('forest')
         expect(locations[0].getName()).toBe('Forest')
-        expect(locations[0].getDescription().getText()).toBe('Deep forest')
+        expect(locations[0].getDescription().getSummary()).toBe('Deep forest')
         expect(locations[0].getTags().map(t => t.getId())).toEqual(['outside'])
     })
 
@@ -153,8 +155,8 @@ describe('Project.fromJSON()', () => {
                     id: 'crypt',
                     name: 'Crypt',
                     description: {
-                        text: 'Cold crypt',
                         summary: 'Location',
+                        filePath: 'Locations/crypt/desc.md',
                     },
                     tags: ['underground', 'dark'],
                 },
@@ -163,7 +165,7 @@ describe('Project.fromJSON()', () => {
         const project = Project.fromJSON(minimalProjectDataEN, entities)
         const location = project.getLocation('crypt')
         expect(location).toBeInstanceOf(Location)
-        expect(location?.getDescription().getText()).toBe('Cold crypt')
+        expect(location?.getDescription().getFilePath()).toBe('Locations/crypt/desc.md')
         expect(location?.getDescription().getSummary()).toBe('Location')
         expect(location?.getTags().map(t => t.getId())).toEqual(['underground', 'dark'])
     })
@@ -222,5 +224,67 @@ describe('Project.fromJSON()', () => {
         expect(project.getGlobalParameters().map(p => p.getName())).toContain('Kondycja')
         expect(project.getGlobalSkills().map(sk => sk.getName())).toContain('Łucznictwo')
         expect(project.getGlobalFeatures().map(f => f.getName())).toContain('Szczęście')
+    })
+
+    it('zachowuje pełny round-trip dla CharacterClasses, description, tagList oraz znormalizowanych scen (paragraphIds) z hydracją referencji', () => {
+        const project = Project.create({
+            id: 'proj_roundtrip',
+            name: 'Nidavellir Test',
+            author: 'Autor',
+            version: '1.5.0',
+        })
+        project.getDescription().setFilePath('Description_Project.md')
+        project.getDescription().setSummary('Streszczenie kampanii')
+
+        const sharedLocation = new Location('loc_inn', 'Karczma Pod Smokiem')
+        const sharedNpc = NPC.create({ id: 'npc_innkeeper', name: 'Karczmarz' })
+        project.addLocation(sharedLocation)
+        project.addCharacter(sharedNpc)
+        project.addCharacterClass(new CharacterClass('cc_paladin', 'Paladyn', 2))
+
+        const p1 = Paragraph.create({
+            id: 'p_inn_1',
+            title: 'Wejście do karczmy',
+            locations: [sharedLocation],
+            characters: [sharedNpc],
+        })
+        project.addParagraph(p1)
+
+        const scene = Scene.create({
+            id: 'sc_act_1',
+            name: 'Akt I',
+            paragraphs: [p1],
+            locations: [sharedLocation],
+            characters: [sharedNpc],
+        })
+        project.addScene(scene)
+
+        const payload = project.toSavePayload()
+        expect(payload.entities?.CharacterClasses).toHaveLength(1)
+        const manifestScene = (payload.scenes as Array<Record<string, unknown>>)[0]
+        expect(manifestScene.paragraphIds).toEqual(['p_inn_1'])
+        expect(manifestScene.paragraphs).toBeUndefined()
+
+        const restored = Project.fromJSON(payload.project as unknown as ProjectData, {
+            ...(payload.entities as EntitiesData),
+            Paragraphs: payload.paragraphs as EntitiesData['Paragraphs'],
+        })
+
+        expect(restored.getDescription().getSummary()).toBe('Streszczenie kampanii')
+        expect(restored.getDescription().getFilePath()).toBe('Description_Project.md')
+        expect(restored.getCharacterClasses()).toHaveLength(1)
+        expect(restored.getCharacterClasses()[0].getName()).toBe('Paladyn')
+        expect(restored.getScenes()).toHaveLength(1)
+        expect(restored.getScenes()[0].getParagraphs()).toHaveLength(1)
+
+        // Kanoniczna referencja w pamięci (ten sam obiekt Paragraph, NPC i Location)
+        const canonicalParagraph = restored.getParagraphs()[0]
+        const canonicalNpc = restored.getCharacters()[0]
+        const canonicalLocation = restored.getLocations()[0]
+        expect(restored.getScenes()[0].getParagraphs()[0]).toBe(canonicalParagraph)
+        expect(canonicalParagraph.getCharacters()[0]).toBe(canonicalNpc)
+        expect(canonicalParagraph.getLocations()[0]).toBe(canonicalLocation)
+        expect(restored.getScenes()[0].getCharacters()[0]).toBe(canonicalNpc)
+        expect(restored.getScenes()[0].getLocations()[0]).toBe(canonicalLocation)
     })
 })

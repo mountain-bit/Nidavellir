@@ -1,6 +1,7 @@
 import { reactive, type Ref, type ShallowRef } from 'vue'
 
 import { defaultIdGenerator, type IdGenerator } from '../Utils/common/idGenerator'
+import { lookupFileInCache, normalizeRelativeFilePath } from '../Utils/fs/pathSanitizer'
 import type { IHistoryItem, LeftTab, MainViewMode } from './mainWindow/types'
 import { MainWindowViewModel } from './MainWindowViewModel'
 
@@ -54,11 +55,12 @@ export function createWorkspaceViewModel(
     }
 
     function setFileContent(filePath: string, content: string): void {
-        filesCache[filePath] = content
+        const key = normalizeRelativeFilePath(filePath) || filePath
+        filesCache[key] = content
     }
 
     function getFileContent(filePath: string): string | undefined {
-        return filesCache[filePath]
+        return lookupFileInCache(filesCache, filePath)
     }
 
     function replaceFilesCache(nextFiles: Record<string, string>): void {
@@ -66,7 +68,8 @@ export function createWorkspaceViewModel(
             delete filesCache[existingKey]
         }
         for (const [k, v] of Object.entries(nextFiles || {})) {
-            filesCache[k] = v
+            const key = normalizeRelativeFilePath(k) || k
+            filesCache[key] = v
         }
     }
 
