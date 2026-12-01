@@ -19,7 +19,6 @@ declare global {
 
     // eslint-disable-next-line @typescript-eslint/naming-convention
     interface Window {
-        currentProjectPath?: string
         electronAPI: {
             closeApp: () => void
             forceCloseApp?: () => Promise<void>
@@ -160,6 +159,29 @@ declare global {
                 zipPath?: string
                 targetDir?: string
             }) => Promise<OpenProjectResult>
+            exportProjectPdf?: (payload: {
+                defaultName?: string
+                htmlContent: string
+                styleConfig?: Record<string, unknown>
+            }) => Promise<{
+                success: boolean
+                canceled?: boolean
+                filePath?: string
+                bytes?: number
+                error?: string
+            }>
+            exportProjectDocx?: (payload: {
+                defaultName?: string
+                bookData: Record<string, unknown>
+                styleConfig?: Record<string, unknown>
+                projectPath?: string
+            }) => Promise<{
+                success: boolean
+                canceled?: boolean
+                filePath?: string
+                bytes?: number
+                error?: string
+            }>
         }
     }
 }

@@ -6,13 +6,23 @@ import path from 'path'
 export interface ITestAppInstance {
     app: ElectronApplication
     firstWindow: Page
+    userDataDir: string
 }
 
+const appUserDataMap = new WeakMap<ElectronApplication, string>()
+
 /**
- * Uruchamia aplikację Electron w środowisku testowym Playwright.
+ * Uruchamia aplikację Electron w środowisku testowym Playwright
+ * z izolowanym katalogiem userData i deterministyczną lokalizacją (pl).
  */
 export async function launchTestApp(): Promise<ITestAppInstance> {
     const mainPath = path.resolve(__dirname, '../../../main.js')
+    const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nidavelir-userdata-'))
+    fs.writeFileSync(
+        path.join(userDataDir, 'settings.json'),
+        JSON.stringify({ locale: 'pl' }, null, 2),
+        'utf-8'
+    )
 
     const cleanEnv: { [key: string]: string } = {}
     for (const [key, value] of Object.entries(process.env)) {
@@ -23,14 +33,22 @@ export async function launchTestApp(): Promise<ITestAppInstance> {
     cleanEnv.NODE_ENV = 'test'
 
     const app = await electron.launch({
-        args: [mainPath, '--no-sandbox', '--disable-gpu', '--window-size=1600,1000'],
+        args: [
+            mainPath,
+            `--user-data-dir=${userDataDir}`,
+            '--no-sandbox',
+            '--disable-gpu',
+            '--window-size=1600,1000',
+        ],
         env: cleanEnv,
     })
+
+    appUserDataMap.set(app, userDataDir)
 
     const firstWindow = await app.firstWindow()
     await firstWindow.waitForLoadState('domcontentloaded')
 
-    return { app, firstWindow }
+    return { app, firstWindow, userDataDir }
 }
 
 /**
@@ -45,7 +63,7 @@ export function createTempProjectDir(prefix = 'nidavelir-e2e-'): string {
  */
 export function removeTempDir(dirPath: string): void {
     try {
-        if (fs.existsSync(dirPath)) {
+        if (dirPath && fs.existsSync(dirPath)) {
             fs.rmSync(dirPath, { recursive: true, force: true })
         }
     } catch {
@@ -58,6 +76,7 @@ export function removeTempDir(dirPath: string): void {
  */
 export async function closeTestApp(app?: ElectronApplication): Promise<void> {
     if (!app) return
+    const userDataDir = appUserDataMap.get(app)
     try {
         await app
             .evaluate(({ BrowserWindow, app: electronApp }) => {
@@ -75,6 +94,11 @@ export async function closeTestApp(app?: ElectronApplication): Promise<void> {
         await app.close().catch(() => {})
     } catch {
         // Ignorujemy błędy zamykania
+    } finally {
+        if (userDataDir) {
+            removeTempDir(userDataDir)
+            appUserDataMap.delete(app)
+        }
     }
 }
 

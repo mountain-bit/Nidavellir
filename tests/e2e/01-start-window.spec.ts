@@ -1,6 +1,6 @@
 import { ElectronApplication, expect, test } from '@playwright/test'
 
-import { launchTestApp } from './helpers/electronApp'
+import { closeTestApp, launchTestApp } from './helpers/electronApp'
 import { StartWindowPage } from './page-objects'
 
 test.describe('E2E: Ekran startowy (StartWindow)', () => {
@@ -14,9 +14,7 @@ test.describe('E2E: Ekran startowy (StartWindow)', () => {
     })
 
     test.afterEach(async () => {
-        if (app) {
-            await app.close()
-        }
+        await closeTestApp(app)
     })
 
     test('uruchamia aplikację i wyświetla główne przyciski startowe', async () => {

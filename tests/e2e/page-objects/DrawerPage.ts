@@ -60,13 +60,13 @@ export class DrawerPage {
     readonly npcSaveBtn = (): Locator => this.page.locator('#btn-save-npc-modal')
     readonly charactersListContainer = (): Locator =>
         this.page.locator('#characters-list-container')
-    readonly addNpcStatBtn = (): Locator => this.page.locator('#btn-add-npc-stat')
+    readonly npcNewStatNameInput = (): Locator => this.page.locator('#npc-new-stat-name')
+    readonly npcNewStatValueInput = (): Locator => this.page.locator('#npc-new-stat-value')
     readonly npcStatNameInput = (): Locator =>
         this.page.locator('input[data-stat-field="name"]').last()
     readonly npcStatValueInput = (): Locator =>
         this.page.locator('input[data-stat-field="value"]').last()
-    readonly confirmNpcStatBtn = (): Locator =>
-        this.page.locator('button[data-action="confirm-stat"]').last()
+    readonly confirmNpcStatBtn = (): Locator => this.page.locator('#btn-confirm-npc-stat')
     readonly addNpcAttributeBtn = (): Locator => this.page.locator('#btn-npc-add-custom-attribute')
     readonly npcAttributeRows = (): Locator => this.page.locator('.npc-attribute-row')
     readonly npcAttributeNameInputs = (): Locator =>
@@ -76,10 +76,8 @@ export class DrawerPage {
     readonly npcAttributeValueSelects = (): Locator =>
         this.page.locator('.npc-attribute-row select[data-attr-field="value"]')
     readonly npcPresetChips = (): Locator => this.page.locator('.npc-preset-chip')
-    readonly templateDropdownBtn = (): Locator => this.page.locator('#btn-template-dropdown')
-    readonly templateDropdownMenu = (): Locator => this.page.locator('#npc-template-dropdown-menu')
-    readonly templateDropdownItems = (): Locator =>
-        this.page.locator('#npc-template-dropdown-items .template-dropdown-item')
+    readonly templateSelect = (): Locator => this.page.locator('#npc-template-select')
+    readonly applyTemplateBtn = (): Locator => this.page.locator('#btn-apply-npc-template')
     readonly appliedTemplatesList = (): Locator => this.page.locator('#npc-applied-templates-list')
     readonly appliedTemplateChips = (): Locator => this.page.locator('.npc-applied-template-chip')
 
@@ -169,9 +167,8 @@ export class DrawerPage {
         await this.npcNameInput().fill(name)
 
         if (stat) {
-            await this.addNpcStatBtn().click({ force: true })
-            await this.npcStatNameInput().fill(stat.name)
-            await this.npcStatValueInput().fill(stat.value)
+            await this.npcNewStatNameInput().fill(stat.name)
+            await this.npcNewStatValueInput().fill(stat.value)
             await this.confirmNpcStatBtn().click({ force: true })
         }
 
@@ -183,11 +180,9 @@ export class DrawerPage {
      * Stosuje szablon do aktualnie otwartego formularza NPC.
      */
     async applyTemplateToNpc(templateName: string): Promise<void> {
-        await this.templateDropdownBtn().click()
-        await expect(this.templateDropdownMenu()).toBeVisible()
-        const targetTpl = this.templateDropdownItems().filter({ hasText: templateName }).first()
-        await expect(targetTpl).toBeVisible()
-        await targetTpl.click()
+        await expect(this.templateSelect()).toBeVisible()
+        await this.templateSelect().selectOption({ label: templateName })
+        await this.applyTemplateBtn().click()
         await expect(this.appliedTemplateChips().filter({ hasText: templateName })).toBeVisible()
     }
 
@@ -205,7 +200,7 @@ export class DrawerPage {
     async createTrait(
         type: 'stat' | 'parameter' | 'skill' | 'feature',
         name: string,
-        value?: string
+        _value?: string
     ): Promise<void> {
         await this.openTraitsTab()
         await this.addTraitBtn().click({ force: true })
@@ -213,10 +208,6 @@ export class DrawerPage {
 
         await this.traitCreateTypeSelect().selectOption(type)
         await this.traitCreateNameInput().fill(name)
-
-        if (value !== undefined) {
-            await this.traitCreateValueInput().fill(value)
-        }
 
         await this.traitCreateSubmitBtn().click({ force: true })
         await expect(this.traitCreateForm()).toBeHidden()
@@ -231,35 +222,5 @@ export class DrawerPage {
         const item = this.traitDrawerItems().filter({ hasText: name }).first()
         await expect(item).toBeVisible()
         await item.click({ force: true })
-        await item.dblclick({ force: true }).catch(() => {})
-        await item
-            .evaluate((el: HTMLElement) => {
-                const id = el.dataset.itemId
-                const type = el.dataset.itemType
-                const win = window as unknown as {
-                    appContext?: {
-                        selectEntity?: (item: unknown, type: string) => void
-                        projectStats?: Array<{ getId?: () => string; id?: string }>
-                        projectParameters?: Array<{ getId?: () => string; id?: string }>
-                        projectSkills?: Array<{ getId?: () => string; id?: string }>
-                        projectFeatures?: Array<{ getId?: () => string; id?: string }>
-                    }
-                }
-                const ctx = win.appContext
-                if (ctx && id && type && typeof ctx.selectEntity === 'function') {
-                    let targetArray: Array<{ getId?: () => string; id?: string }> = []
-                    if (type === 'stat') targetArray = ctx.projectStats || []
-                    else if (type === 'parameter') targetArray = ctx.projectParameters || []
-                    else if (type === 'skill') targetArray = ctx.projectSkills || []
-                    else if (type === 'feature') targetArray = ctx.projectFeatures || []
-                    const found = targetArray.find(
-                        x => (typeof x.getId === 'function' ? x.getId() : x.id) === id
-                    )
-                    if (found) {
-                        ctx.selectEntity(found, type)
-                    }
-                }
-            })
-            .catch(() => {})
     }
 }

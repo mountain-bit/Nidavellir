@@ -97,22 +97,20 @@ describe('FileManagerState', () => {
             }
 
             const res = fileManagerState.openOrCreateDescriptionFile()
-            expect(res.fileName).toBe('Description_NPC_Karczmarz_Jan.md')
+            expect(res.fileName).toBe('NPC/npc_1/Description_NPC_Karczmarz_Jan.md')
             expect(res.content).toContain('# Karczmarz Jan')
             expect(res.content).toContain('Narrative text for players.')
-            expect(desc.getFilePath()).toBe('Description_NPC_Karczmarz_Jan.md')
-            expect(fileManagerState.getActiveFile()).toBe('Description_NPC_Karczmarz_Jan.md')
-            expect(fileManagerState.getFileDisplayName('Description_NPC_Karczmarz_Jan.md')).toBe(
-                'Karczmarz Jan'
+            expect(desc.getFilePath()).toBe('NPC/npc_1/Description_NPC_Karczmarz_Jan.md')
+            expect(fileManagerState.getActiveFile()).toBe(
+                'NPC/npc_1/Description_NPC_Karczmarz_Jan.md'
             )
+            expect(
+                fileManagerState.getFileDisplayName('NPC/npc_1/Description_NPC_Karczmarz_Jan.md')
+            ).toBe('Karczmarz Jan')
         })
 
-        it('uses existing description file path and preserves existing content', () => {
-            const desc = new Description(
-                'Istniejący opis lokacji.',
-                '',
-                'custom/dir\\Stara_Wiezowka.md'
-            )
+        it('uses existing description file path and preserves existing content from filesCache', () => {
+            const desc = new Description('', 'custom/dir\\Stara_Wiezowka.md')
             const loc = new Location('loc_1', 'Wieża', desc)
 
             selectedItem = {
@@ -122,10 +120,12 @@ describe('FileManagerState', () => {
                 entity: loc,
             }
 
-            const res = fileManagerState.openOrCreateDescriptionFile()
-            expect(res.fileName).toBe('Stara_Wiezowka.md')
+            const res = fileManagerState.openOrCreateDescriptionFile('text', {
+                'custom/dir/Stara_Wiezowka.md': 'Istniejący opis lokacji.',
+            })
+            expect(res.fileName).toBe('custom/dir/Stara_Wiezowka.md')
             expect(res.content).toBe('Istniejący opis lokacji.')
-            expect(fileManagerState.getActiveFile()).toBe('Stara_Wiezowka.md')
+            expect(fileManagerState.getActiveFile()).toBe('custom/dir/Stara_Wiezowka.md')
         })
 
         it('handles entities that use getDescription and entities without description getters', () => {
@@ -153,7 +153,7 @@ describe('FileManagerState', () => {
                 entity: bareEntity as any,
             }
             const res2 = fileManagerState.openOrCreateDescriptionFile()
-            expect(res2.fileName).toBe('Description_Item_Kamien.md')
+            expect(res2.fileName).toBe('Items/bare_1/Description_Item_Kamien.md')
         })
     })
 
@@ -194,28 +194,28 @@ describe('FileManagerState', () => {
             const project = new Project('proj_1', 'Test Project')
 
             // Paragraph in scene
-            const pDesc = new Description('Opis', '', 'Descriptions/p_start.md')
+            const pDesc = new Description('Opis', 'Descriptions/p_start.md')
             const p1 = new Paragraph('p_1', 'Prolog', pDesc)
             const scene = new Scene('sc_1', 'Akt 1', new Description(), [p1])
             project.setScenes([scene])
 
             // Character
-            const npcDesc = new Description('Opis', '', 'npc_smok.md')
+            const npcDesc = new Description('Opis', 'npc_smok.md')
             const npc = new NPC('npc_smok', 'Czerwony Smok', npcDesc)
             project.setCharacters([npc])
 
             // Location
-            const locDesc = new Description('Opis', '', 'loc_zamek.md')
+            const locDesc = new Description('Opis', 'loc_zamek.md')
             const loc = new Location('loc_1', 'Zamek Królewski', locDesc)
             project.setLocations([loc])
 
             // Item
-            const itemDesc = new Description('Opis', '', 'item_miecz.md')
+            const itemDesc = new Description('Opis', 'item_miecz.md')
             const item = new Item('item_1', 'Miecz Światła', itemDesc)
             project.setItems([item])
 
             // PlayerCharacter
-            const heroDesc = new Description('Opis', '', 'hero_artur.md')
+            const heroDesc = new Description('Opis', 'hero_artur.md')
             const hero = new PlayerCharacter('hero_1', 'Król Artur', heroDesc)
             project.setPlayerCharacter(hero)
 
@@ -233,7 +233,7 @@ describe('FileManagerState', () => {
             const titleScene = new Scene(
                 'sc_title',
                 'Tytułowa Scena',
-                new Description('', '', 'scene_title_desc.md')
+                new Description('', 'scene_title_desc.md')
             )
             const projWithTitle = new Project('proj_title', 'Titled')
             projWithTitle.setScenes([titleScene])

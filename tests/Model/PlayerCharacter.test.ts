@@ -15,7 +15,7 @@ import { Tag } from '../../Model/Tag'
 describe('PlayerCharacter Model', () => {
     it('creates default instance with proper defaults', () => {
         const pc = new PlayerCharacter()
-        expect(pc.getId()).toBeUndefined()
+        expect(pc.getId()).toBe('')
         expect(pc.hasId()).toBe(false)
         expect(pc.getName()).toBe('')
         expect(pc.getAvatar()).toBe('warrior')
@@ -133,7 +133,7 @@ describe('PlayerCharacter Model', () => {
         const param = new Parameter('pm_1', 'Zdrowie', new Description(), 'direct', 30)
         const tag = new Tag('tg_1', 'Główny', '#10b981')
         const charClass = new CharacterClass('cl_1', 'Rycerz')
-        const desc = new Description('Tekst opisu bohatera', 'Krótkie streszczenie')
+        const desc = new Description('Krótkie streszczenie', 'PlayerCharacter/player_main/desc.md')
 
         const invMain = new Inventory('inv_1', 'Główny plecak', 10, [
             new Item('it_1', 'Miecz stalowy'),
@@ -189,11 +189,13 @@ describe('PlayerCharacter Model', () => {
     it('obsługuje różne formaty opisu w konstruktorze oraz get/setSummary', () => {
         // Opis jako string
         const pcStr = new PlayerCharacter('p_str', 'Bohater', 'Prosty tekst opisu' as any)
-        expect(pcStr.getDescription().getText()).toBe('Prosty tekst opisu')
+        expect(pcStr.getDescription().getSummary()).toBe('Prosty tekst opisu')
 
         // Opis jako obiekt JSON
-        const pcObj = new PlayerCharacter('p_obj', 'Bohater', { text: 'Tekst z obiektu' } as any)
-        expect(pcObj.getDescription().getText()).toBe('Tekst z obiektu')
+        const pcObj = new PlayerCharacter('p_obj', 'Bohater', {
+            summary: 'Streszczenie z obiektu',
+        } as any)
+        expect(pcObj.getDescription().getSummary()).toBe('Streszczenie z obiektu')
 
         // Opis jako null/undefined
         const pcEmpty = new PlayerCharacter('p_none', 'Bohater', null as any)

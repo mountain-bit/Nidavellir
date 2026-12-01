@@ -185,7 +185,8 @@ export class DescriptionTransclusionService {
             }
 
             const entityName = EntityAccessor.getName(entity, id)
-            const rawDescription = EntityAccessor.getDescriptionText(entity, variant)
+            const filesMap = projectData.files as Record<string, string> | undefined
+            const rawDescription = EntityAccessor.getDescriptionText(entity, variant, filesMap)
 
             const newVisited = new Set(visited)
             newVisited.add(key)

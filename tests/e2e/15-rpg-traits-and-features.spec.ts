@@ -131,10 +131,10 @@ test.describe('E2E: Konfiguracja cech RPG, min/max, przymioty (flaga/wartość/l
         await expect(mainPage.featureOptionsList()).toContainText('Elf')
         await expect(mainPage.featureOptionsList()).toContainText('Krasnolud')
 
-        // 2.7 Konfiguracja przymiotu 3: Wartość tekstowa
+        // 2.7 Konfiguracja przymiotu 3: Wartość tekstowa (wartość przypisywana per postać/NPC)
         await drawerPage.selectTraitItem(featureValueName)
         await mainPage.featureKindValueBtn().click()
-        await mainPage.featureValueInput().fill('Szybki')
+        await expect(rawWindow.locator('#feature-value-block')).toBeVisible()
 
         // =========================================================================
         // 3. Dodawanie przymiotów w oknie tworzenia postaci NPC
@@ -162,7 +162,7 @@ test.describe('E2E: Konfiguracja cech RPG, min/max, przymioty (flaga/wartość/l
             await expect(flagRow).toBeVisible()
             // Pole tekstowe wartości NIE powinno istnieć dla flagi!
             await expect(flagRow.locator('input[data-attr-field="value"]')).toBeHidden()
-            await expect(flagRow.locator('[data-i18n="details.feature_type_flag"]')).toBeVisible()
+            await expect(flagRow.locator('[data-feature-kind="flag"]')).toBeVisible()
             await expect(flagRow).toContainText(/flag/i)
         }
 

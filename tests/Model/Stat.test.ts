@@ -30,7 +30,7 @@ describe('Stat Model', () => {
 
         const newDesc = new Description('Nowy opis cechy')
         stat.setDescription(newDesc)
-        expect(stat.getDescription().getText()).toBe('Nowy opis cechy')
+        expect(stat.getDescription().getSummary()).toBe('Nowy opis cechy')
     })
 
     it('obsługuje granice min i max dla cech numerycznych', () => {
@@ -84,15 +84,21 @@ describe('Stat Model', () => {
 
         const belowMin = stat.validateValue(0)
         expect(belowMin.valid).toBe(false)
-        expect(belowMin.error).toContain('mniejsza niż 1')
+        expect(belowMin.errorCode).toBe('BELOW_MIN')
+        expect(belowMin.min).toBe(1)
 
         const aboveMax = stat.validateValue(25)
         expect(aboveMax.valid).toBe(false)
-        expect(aboveMax.error).toContain('większa niż 20')
+        expect(aboveMax.errorCode).toBe('ABOVE_MAX')
+        expect(aboveMax.max).toBe(20)
 
         const notNumber = stat.validateValue('abc')
         expect(notNumber.valid).toBe(false)
-        expect(notNumber.error).toContain('liczbą')
+        expect(notNumber.errorCode).toBe('NOT_A_NUMBER')
+
+        const trailingGarbage = stat.validateValue('12abc')
+        expect(trailingGarbage.valid).toBe(false)
+        expect(trailingGarbage.errorCode).toBe('NOT_A_NUMBER')
     })
 
     it('waliduje poprawność wartości dla cech typu list', () => {
@@ -108,7 +114,7 @@ describe('Stat Model', () => {
 
         const invalid = stat.validateValue('Ork')
         expect(invalid.valid).toBe(false)
-        expect(invalid.error).toBeDefined()
+        expect(invalid.errorCode).toBe('INVALID_OPTION')
     })
 
     it('serializuje i deserializuje do/z JSON z nowymi polami', () => {

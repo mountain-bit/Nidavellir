@@ -1,5 +1,6 @@
 import { type IItemModifier, Item } from '../../Model/Item'
 import { Paragraph } from '../../Model/Paragraph'
+import { lookupFileInCache } from '../../Utils/fs/pathSanitizer'
 import { EntityAccessor } from '../helpers/EntityAccessor'
 import { copyTextToClipboard, downloadTextFile, escapeCsvCell } from '../helpers/ExportUtils'
 
@@ -33,6 +34,7 @@ export interface IItemExportOptions {
     includeParagraphUsages?: boolean
     paragraphs?: Paragraph[]
     projectTitle?: string
+    filesCache?: Record<string, string>
 }
 
 /**
@@ -105,7 +107,9 @@ export class ItemExportService {
         const desc = typeof it.getDescription === 'function' ? it.getDescription() : null
         const summary =
             (desc && typeof desc.getSummary === 'function' ? desc.getSummary() : '') || ''
-        const text = (desc && typeof desc.getText === 'function' ? desc.getText() : '') || ''
+        const filePath =
+            (desc && typeof desc.getFilePath === 'function' ? desc.getFilePath() : '') || ''
+        const text = lookupFileInCache(options.filesCache, filePath) || ''
 
         const dto: IItemExportJSON = {
             id,

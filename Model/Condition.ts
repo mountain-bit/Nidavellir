@@ -1,4 +1,18 @@
-export type ConditionType = 'text' | 'item' | 'stat' | 'skill' | 'variable' | 'tag' | 'custom'
+import { type ConditionSummaryLabels, DEFAULT_CONDITION_SUMMARY_LABELS } from './constants'
+import type {
+    IConditionJSON,
+    IItemConditionJSON,
+    IStatConditionJSON,
+    ITagConditionJSON,
+    ITextConditionJSON,
+    RawJsonRecord,
+} from './types/serialization'
+
+export type ConditionType =
+    'text' | 'item' | 'stat' | 'skill' | 'parameter' | 'variable' | 'tag' | 'custom'
+
+export type TextConditionKind = 'text' | 'variable' | 'custom'
+export type StatConditionKind = 'stat' | 'skill' | 'parameter'
 
 export abstract class Condition {
     protected id: string = ''
@@ -35,42 +49,49 @@ export abstract class Condition {
         return this.type
     }
 
+    /** @deprecated Prefer constructing the appropriate Condition subclass directly. */
     public setType(type: ConditionType): void {
         this.type = type
     }
 
-    public abstract getSummary(): string
+    public abstract getSummary(labels?: ConditionSummaryLabels): string
 
-    public abstract toJSON(): Record<string, unknown>
+    public abstract toJSON(): IConditionJSON
 
-    public static fromJSON(json: Record<string, unknown> | null | undefined): Condition {
+    public static fromJSON(json: IConditionJSON | RawJsonRecord | null | undefined): Condition {
         if (!json) {
             return new TextCondition('', '', '')
         }
+        const raw = json as RawJsonRecord
         const type =
-            typeof json.type === 'string'
-                ? json.type
-                : typeof json.text === 'string'
+            typeof raw.type === 'string'
+                ? raw.type
+                : typeof raw.text === 'string'
                   ? 'text'
                   : 'custom'
         if (type === 'item') {
-            return ItemCondition.fromJSON(json)
+            return ItemCondition.fromJSON(raw)
         }
         if (type === 'stat' || type === 'skill' || type === 'parameter') {
-            return StatCondition.fromJSON(json)
+            return StatCondition.fromJSON(raw)
         }
         if (type === 'tag') {
-            return TagCondition.fromJSON(json)
+            return TagCondition.fromJSON(raw)
         }
-        return TextCondition.fromJSON(json)
+        return TextCondition.fromJSON(raw)
     }
 }
 
 export class TextCondition extends Condition {
     private text: string = ''
 
-    constructor(id: string = '', name: string = '', text: string = '') {
-        super(id, name, 'text')
+    constructor(
+        id: string = '',
+        name: string = '',
+        text: string = '',
+        conditionType: TextConditionKind = 'text'
+    ) {
+        super(id, name, conditionType)
         this.text = text
     }
 
@@ -82,32 +103,34 @@ export class TextCondition extends Condition {
         this.text = text
     }
 
-    public override getSummary(): string {
+    public override getSummary(_labels?: ConditionSummaryLabels): string {
         return this.text || this.name || ''
     }
 
-    public override toJSON(): Record<string, unknown> {
+    public override toJSON(): ITextConditionJSON {
+        const condType: TextConditionKind =
+            this.type === 'custom' || this.type === 'variable' ? this.type : 'text'
         return {
             id: this.id,
             name: this.name,
-            type: this.type,
+            type: condType,
             text: this.text,
         }
     }
 
     public static override fromJSON(
-        json: Record<string, unknown> | null | undefined
+        json: ITextConditionJSON | RawJsonRecord | null | undefined
     ): TextCondition {
         if (!json) return new TextCondition('', '', '')
-        const id = typeof json.id === 'string' ? json.id : ''
-        const name = typeof json.name === 'string' ? json.name : ''
+        const raw = json as RawJsonRecord
+        const id = typeof raw.id === 'string' ? raw.id : ''
+        const name = typeof raw.name === 'string' ? raw.name : ''
         const text =
-            typeof json.text === 'string'
-                ? json.text
-                : typeof json.name === 'string'
-                  ? json.name
-                  : ''
-        return new TextCondition(id, name, text)
+            typeof raw.text === 'string' ? raw.text : typeof raw.name === 'string' ? raw.name : ''
+        const rawType = typeof raw.type === 'string' ? raw.type : 'text'
+        const condType: TextConditionKind =
+            rawType === 'custom' || rawType === 'variable' ? rawType : 'text'
+        return new TextCondition(id, name, text, condType)
     }
 }
 
@@ -137,34 +160,38 @@ export class ItemCondition extends Condition {
         this.quantity = typeof quantity === 'number' && quantity > 0 ? quantity : 1
     }
 
-    public override getSummary(): string {
-        const itemStr = this.itemName || this.name || 'Przedmiot'
-        return this.quantity > 1 ? `Posiada: ${itemStr} (x${this.quantity})` : `Posiada: ${itemStr}`
+    public override getSummary(labels?: ConditionSummaryLabels): string {
+        const resolved = { ...DEFAULT_CONDITION_SUMMARY_LABELS, ...labels }
+        const itemStr = this.itemName || this.name || resolved.itemFallback
+        return this.quantity > 1
+            ? `${resolved.hasItemPrefix}: ${itemStr} (x${this.quantity})`
+            : `${resolved.hasItemPrefix}: ${itemStr}`
     }
 
-    public override toJSON(): Record<string, unknown> {
+    public override toJSON(): IItemConditionJSON {
         return {
             id: this.id,
             name: this.name,
-            type: this.type,
+            type: 'item',
             itemName: this.itemName,
             quantity: this.quantity,
         }
     }
 
     public static override fromJSON(
-        json: Record<string, unknown> | null | undefined
+        json: IItemConditionJSON | RawJsonRecord | null | undefined
     ): ItemCondition {
         if (!json) return new ItemCondition('', '', '', 1)
-        const id = typeof json.id === 'string' ? json.id : ''
-        const name = typeof json.name === 'string' ? json.name : ''
+        const raw = json as RawJsonRecord
+        const id = typeof raw.id === 'string' ? raw.id : ''
+        const name = typeof raw.name === 'string' ? raw.name : ''
         const itemName =
-            typeof json.itemName === 'string'
-                ? json.itemName
-                : typeof json.item === 'string'
-                  ? json.item
+            typeof raw.itemName === 'string'
+                ? raw.itemName
+                : typeof raw.item === 'string'
+                  ? raw.item
                   : name
-        const quantity = typeof json.quantity === 'number' ? json.quantity : 1
+        const quantity = typeof raw.quantity === 'number' ? raw.quantity : 1
         return new ItemCondition(id, name, itemName, quantity)
     }
 }
@@ -175,18 +202,20 @@ export class StatCondition extends Condition {
     private statName: string = ''
     private operator: StatComparisonOperator = '>='
     private value: number | string = 0
+    private pendingStringValue: string | null = null
 
     constructor(
         id: string = '',
         name: string = '',
         statName: string = '',
         operator: StatComparisonOperator = '>=',
-        value: number | string = 0
+        value: number | string = 0,
+        conditionType: StatConditionKind = 'stat'
     ) {
-        super(id, name, 'stat')
+        super(id, name, conditionType)
         this.statName = statName
         this.operator = operator
-        this.value = typeof value === 'number' || typeof value === 'string' ? value : 0
+        this.setValue(value)
     }
 
     public getStatName(): string {
@@ -203,6 +232,14 @@ export class StatCondition extends Condition {
 
     public setOperator(operator: StatComparisonOperator): void {
         this.operator = operator
+        if (operator === '==' || operator === '!=') {
+            if (this.pendingStringValue !== null) {
+                this.value = this.pendingStringValue
+                this.pendingStringValue = null
+            }
+        } else if (typeof this.value === 'string') {
+            this.value = 0
+        }
     }
 
     public getValue(): number | string {
@@ -212,26 +249,48 @@ export class StatCondition extends Condition {
     public setValue(value: number | string): void {
         if (typeof value === 'number' && !Number.isNaN(value)) {
             this.value = value
-        } else if (
-            typeof value === 'string' &&
-            (this.operator === '==' || this.operator === '!=')
-        ) {
-            this.value = value
-        } else {
-            this.value = 0
+            this.pendingStringValue = null
+            return
         }
+        if (typeof value === 'string') {
+            const trimmed = value.trim()
+            if (trimmed !== '' && !Number.isNaN(Number(trimmed))) {
+                this.value = Number(trimmed)
+                this.pendingStringValue = null
+                return
+            }
+            if (this.operator === '==' || this.operator === '!=') {
+                this.value = trimmed
+                this.pendingStringValue = null
+                return
+            }
+            this.pendingStringValue = trimmed || null
+            this.value = 0
+            return
+        }
+        this.pendingStringValue = null
+        this.value = 0
     }
 
-    public override getSummary(): string {
-        const nameStr = this.statName || this.name || 'Cecha'
+    public setComparison(operator: StatComparisonOperator, value: number | string): void {
+        this.operator = operator
+        this.pendingStringValue = null
+        this.setValue(value)
+    }
+
+    public override getSummary(labels?: ConditionSummaryLabels): string {
+        const resolved = { ...DEFAULT_CONDITION_SUMMARY_LABELS, ...labels }
+        const nameStr = this.statName || this.name || resolved.statFallback
         return `${nameStr} ${this.operator} ${this.value}`
     }
 
-    public override toJSON(): Record<string, unknown> {
+    public override toJSON(): IStatConditionJSON {
+        const condType: StatConditionKind =
+            this.type === 'skill' || this.type === 'parameter' ? this.type : 'stat'
         return {
             id: this.id,
             name: this.name,
-            type: this.type,
+            type: condType,
             statName: this.statName,
             operator: this.operator,
             value: this.value,
@@ -239,36 +298,29 @@ export class StatCondition extends Condition {
     }
 
     public static override fromJSON(
-        json: Record<string, unknown> | null | undefined
+        json: IStatConditionJSON | RawJsonRecord | null | undefined
     ): StatCondition {
         if (!json) return new StatCondition('', '', '', '>=', 0)
-        const id = typeof json.id === 'string' ? json.id : ''
-        const name = typeof json.name === 'string' ? json.name : ''
+        const raw = json as RawJsonRecord
+        const id = typeof raw.id === 'string' ? raw.id : ''
+        const name = typeof raw.name === 'string' ? raw.name : ''
+        const rawType = typeof raw.type === 'string' ? raw.type : 'stat'
+        const condType: StatConditionKind =
+            rawType === 'skill' || rawType === 'parameter' ? rawType : 'stat'
         const statName =
-            typeof json.statName === 'string'
-                ? json.statName
-                : typeof json.stat === 'string'
-                  ? json.stat
+            typeof raw.statName === 'string'
+                ? raw.statName
+                : typeof raw.stat === 'string'
+                  ? raw.stat
                   : name
         const operator =
-            typeof json.operator === 'string' &&
-            ['>=', '<=', '==', '>', '<', '!='].includes(json.operator)
-                ? (json.operator as StatComparisonOperator)
+            typeof raw.operator === 'string' &&
+            ['>=', '<=', '==', '>', '<', '!='].includes(raw.operator)
+                ? (raw.operator as StatComparisonOperator)
                 : '>='
-        let value: number | string = 0
-        if (typeof json.value === 'number' && !Number.isNaN(json.value)) {
-            value = json.value
-        } else if (typeof json.value === 'string') {
-            const trimmed = json.value.trim()
-            if (!isNaN(Number(trimmed)) && trimmed !== '') {
-                value = Number(trimmed)
-            } else if (operator === '==' || operator === '!=') {
-                value = trimmed
-            } else {
-                value = 0
-            }
-        }
-        return new StatCondition(id, name, statName, operator, value)
+        const rawVal =
+            typeof raw.value === 'number' || typeof raw.value === 'string' ? raw.value : 0
+        return new StatCondition(id, name, statName, operator, rawVal, condType)
     }
 }
 
@@ -307,36 +359,40 @@ export class TagCondition extends Condition {
         this.negated = Boolean(negated)
     }
 
-    public override getSummary(): string {
-        const tagStr = this.tagName ? `#${this.tagName}` : this.name || 'Tag'
-        return this.negated ? `Brak tagu: ${tagStr}` : `Posiada tag: ${tagStr}`
+    public override getSummary(labels?: ConditionSummaryLabels): string {
+        const resolved = { ...DEFAULT_CONDITION_SUMMARY_LABELS, ...labels }
+        const tagStr = this.tagName ? `#${this.tagName}` : this.name || resolved.tagFallback
+        return this.negated
+            ? `${resolved.missingTagPrefix}: ${tagStr}`
+            : `${resolved.hasTagPrefix}: ${tagStr}`
     }
 
-    public override toJSON(): Record<string, unknown> {
+    public override toJSON(): ITagConditionJSON {
         return {
             id: this.id,
             name: this.name,
-            type: this.type,
+            type: 'tag',
             tagName: this.tagName,
             negated: this.negated,
         }
     }
 
     public static override fromJSON(
-        json: Record<string, unknown> | null | undefined
+        json: ITagConditionJSON | RawJsonRecord | null | undefined
     ): TagCondition {
         if (!json) return new TagCondition('', '', '', false)
-        const id = typeof json.id === 'string' ? json.id : ''
-        const name = typeof json.name === 'string' ? json.name : ''
+        const raw = json as RawJsonRecord
+        const id = typeof raw.id === 'string' ? raw.id : ''
+        const name = typeof raw.name === 'string' ? raw.name : ''
         const tagName =
-            typeof json.tagName === 'string'
-                ? json.tagName
-                : typeof json.tag === 'string'
-                  ? json.tag
-                  : typeof json.name === 'string'
-                    ? json.name
+            typeof raw.tagName === 'string'
+                ? raw.tagName
+                : typeof raw.tag === 'string'
+                  ? raw.tag
+                  : typeof raw.name === 'string'
+                    ? raw.name
                     : ''
-        const negated = Boolean(json.negated ?? json.not ?? json.isNegated ?? false)
+        const negated = Boolean(raw.negated ?? raw.not ?? raw.isNegated ?? false)
         return new TagCondition(id, name, tagName, negated)
     }
 }

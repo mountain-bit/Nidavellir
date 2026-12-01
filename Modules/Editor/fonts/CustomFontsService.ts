@@ -1,5 +1,5 @@
 import { t } from '../../../Utils/i18n/translate'
-import { IFetchFontsResult, IFontCatalogItem } from '../types'
+import type { IFetchFontsResult, IFontCatalogItem } from '../types'
 import {
     DEFAULT_FONT_FETCH_TIMEOUT_MS,
     FANTASY_CATEGORY_TAGS,
@@ -12,7 +12,7 @@ import {
     getCanonicalFontTag,
     getFontSupportedLanguages,
     getLocalizedFontTag,
-    IFontDefinition,
+    type IFontDefinition,
     OFFLINE_FONTS_CATALOG,
     TAG_CANONICAL_MAP,
 } from './fontCatalog'
@@ -23,7 +23,7 @@ export {
     getCanonicalFontTag,
     getFontSupportedLanguages,
     getLocalizedFontTag,
-    IFontDefinition,
+    type IFontDefinition,
     OFFLINE_FONTS_CATALOG,
     TAG_CANONICAL_MAP,
 }

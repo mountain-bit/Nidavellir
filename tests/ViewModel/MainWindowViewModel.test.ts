@@ -5,7 +5,7 @@ import { Description } from '../../Model/Description'
 import { Paragraph } from '../../Model/Paragraph'
 import { Tag } from '../../Model/Tag'
 import { initTranslationsWithLocale, setLanguage } from '../../Utils/i18n/translate'
-import { MainWindowViewModel } from '../../ViewModel/MainWindowViewModel'
+import { MainWindowViewModel } from '../../ViewModel'
 
 describe('MainWindowViewModel', () => {
     let vm: MainWindowViewModel
@@ -520,10 +520,11 @@ describe('MainWindowViewModel', () => {
             const p = vm.factory.createParagraph('Intro')
             vm.selection.selectElement(p, 'paragraph')
 
+            const expectedRelPath = `Paragraphs/${p.getId()}/Description_Paragraph_Intro.md`
             const descFile = vm.files.openOrCreateDescriptionFile()
-            expect(descFile.fileName).toBe('Description_Paragraph_Intro.md')
+            expect(descFile.fileName).toBe(expectedRelPath)
             expect(descFile.content).toContain('Narrative text')
-            expect(vm.files.getActiveFile()).toBe('Description_Paragraph_Intro.md')
+            expect(vm.files.getActiveFile()).toBe(expectedRelPath)
             expect(vm.files.getFileDisplayName(descFile.fileName)).toBe('Intro')
         })
 

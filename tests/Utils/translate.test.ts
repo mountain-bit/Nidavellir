@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import fs from 'fs'
+import path from 'path'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
@@ -187,5 +189,102 @@ describe('translate — bezpieczeństwo typów', () => {
     it('SupportedLanguage akceptuje tylko pl, en, de', () => {
         const lang: SupportedLanguage = 'pl'
         expect(availableLanguages).toContain(lang)
+    })
+})
+
+function flattenLocaleObject(obj: Record<string, unknown>, prefix = ''): Record<string, string> {
+    const result: Record<string, string> = {}
+    for (const [key, val] of Object.entries(obj)) {
+        const fullKey = prefix ? `${prefix}.${key}` : key
+        if (val && typeof val === 'object' && !Array.isArray(val)) {
+            Object.assign(result, flattenLocaleObject(val as Record<string, unknown>, fullKey))
+        } else {
+            result[fullKey] = String(val ?? '')
+        }
+    }
+    return result
+}
+
+function extractPlaceholders(value: string): string[] {
+    const matches = [...value.matchAll(/\{\{([^}]+)\}\}/g)]
+    return matches.map(m => m[1].trim()).sort()
+}
+
+function walkVueFiles(dir: string): string[] {
+    const out: string[] = []
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) {
+            out.push(...walkVueFiles(full))
+        } else if (entry.name.endsWith('.vue')) {
+            out.push(full)
+        }
+    }
+    return out
+}
+
+describe('i18n — parytet kluczy, placeholderów i pokrycie Vue SFC', () => {
+    const localesDir = path.resolve(process.cwd(), 'Locales')
+    const enFlat = flattenLocaleObject(
+        JSON.parse(fs.readFileSync(path.join(localesDir, 'en/translation.json'), 'utf8'))
+    )
+    const plFlat = flattenLocaleObject(
+        JSON.parse(fs.readFileSync(path.join(localesDir, 'pl/translation.json'), 'utf8'))
+    )
+    const deFlat = flattenLocaleObject(
+        JSON.parse(fs.readFileSync(path.join(localesDir, 'de/translation.json'), 'utf8'))
+    )
+
+    it('pliki en, pl i de mają w 100% identyczny zestaw kluczy', () => {
+        const enKeys = Object.keys(enFlat).sort()
+        const plKeys = Object.keys(plFlat).sort()
+        const deKeys = Object.keys(deFlat).sort()
+        expect(plKeys).toEqual(enKeys)
+        expect(deKeys).toEqual(enKeys)
+    })
+
+    it('wszystkie tłumaczenia mają niepuste wartości i identyczne placeholdery {{...}}', () => {
+        const emptyKeys: string[] = []
+        const mismatchedPlaceholders: string[] = []
+
+        for (const key of Object.keys(enFlat)) {
+            if (!enFlat[key].trim()) emptyKeys.push(`en:${key}`)
+            if (!plFlat[key].trim()) emptyKeys.push(`pl:${key}`)
+            if (!deFlat[key].trim()) emptyKeys.push(`de:${key}`)
+
+            const enPh = extractPlaceholders(enFlat[key])
+            const plPh = extractPlaceholders(plFlat[key])
+            const dePh = extractPlaceholders(deFlat[key])
+            if (JSON.stringify(plPh) !== JSON.stringify(enPh)) {
+                mismatchedPlaceholders.push(`pl:${key}`)
+            }
+            if (JSON.stringify(dePh) !== JSON.stringify(enPh)) {
+                mismatchedPlaceholders.push(`de:${key}`)
+            }
+        }
+
+        expect(emptyKeys).toEqual([])
+        expect(mismatchedPlaceholders).toEqual([])
+    })
+
+    it('wszystkie komponenty Vue z widocznym UI używają reaktywnego useI18nViewModel i nie mają reliktów data-i18n', () => {
+        const vueFiles = walkVueFiles(path.resolve(process.cwd(), 'Renderer/components'))
+        const missingI18n: string[] = []
+        const legacyDataI18n: string[] = []
+
+        for (const file of vueFiles) {
+            const base = path.basename(file)
+            if (base === 'ModalsHost.vue') continue
+            const src = fs.readFileSync(file, 'utf8')
+            if (!src.includes('useI18nViewModel')) {
+                missingI18n.push(path.relative(process.cwd(), file))
+            }
+            if (src.includes('data-i18n')) {
+                legacyDataI18n.push(path.relative(process.cwd(), file))
+            }
+        }
+
+        expect(missingI18n).toEqual([])
+        expect(legacyDataI18n).toEqual([])
     })
 })

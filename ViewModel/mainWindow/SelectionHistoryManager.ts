@@ -1,3 +1,5 @@
+import { type Ref, ref, type ShallowRef, shallowRef, triggerRef } from 'vue'
+
 import type { Feature } from '../../Model/Feature'
 import type { IItemInventoryConfig, IItemModifier } from '../../Model/Item'
 import type { Location } from '../../Model/Location'
@@ -19,8 +21,9 @@ export interface ISelectionHistoryManagerOptions {
 }
 
 export class SelectionHistoryManager {
-    private selectedItem: IHistoryItem | null = null
-    private history: IHistoryItem[] = []
+    public readonly selectedItemRef: ShallowRef<IHistoryItem | null> =
+        shallowRef<IHistoryItem | null>(null)
+    public readonly historyRef: Ref<IHistoryItem[]> = ref<IHistoryItem[]>([])
 
     private onEntityNameChanged?: (oldName: string, newName: string, id: string) => void
     private onElementSelected?: () => void
@@ -33,11 +36,11 @@ export class SelectionHistoryManager {
     }
 
     public getSelectedItem(): IHistoryItem | null {
-        return this.selectedItem
+        return this.selectedItemRef.value
     }
 
     public getHistory(): IHistoryItem[] {
-        return [...this.history]
+        return [...this.historyRef.value]
     }
 
     public selectElement(
@@ -56,23 +59,24 @@ export class SelectionHistoryManager {
             parent,
         }
 
-        this.selectedItem = item
+        this.selectedItemRef.value = item
         this.onElementSelected?.()
 
-        this.history = this.history.filter(h => h.id !== id || h.type !== type)
-        this.history.unshift(item)
+        const nextHistory = this.historyRef.value.filter(h => h.id !== id || h.type !== type)
+        nextHistory.unshift(item)
 
-        if (this.history.length > 30) {
-            this.history.pop()
+        if (nextHistory.length > 30) {
+            nextHistory.pop()
         }
+        this.historyRef.value = nextHistory
 
         return item
     }
 
     public selectHistoryItem(id: string): IHistoryItem | null {
-        const found = this.history.find(h => h.id === id)
+        const found = this.historyRef.value.find(h => h.id === id)
         if (found) {
-            this.selectedItem = found
+            this.selectedItemRef.value = found
             this.onElementSelected?.()
             return found
         }
@@ -80,18 +84,20 @@ export class SelectionHistoryManager {
     }
 
     public closeHistoryItem(id: string): void {
-        const index = this.history.findIndex(h => h.id === id)
+        const index = this.historyRef.value.findIndex(h => h.id === id)
         if (index >= 0) {
-            this.history.splice(index, 1)
-            if (this.selectedItem?.id === id) {
-                this.selectedItem = this.history.length > 0 ? this.history[0] : null
+            const nextHistory = [...this.historyRef.value]
+            nextHistory.splice(index, 1)
+            this.historyRef.value = nextHistory
+            if (this.selectedItemRef.value?.id === id) {
+                this.selectedItemRef.value = nextHistory.length > 0 ? nextHistory[0] : null
             }
         }
     }
 
     public closeAllHistory(): void {
-        this.history = []
-        this.selectedItem = null
+        this.historyRef.value = []
+        this.selectedItemRef.value = null
     }
 
     public clearSelection(): void {
@@ -134,34 +140,37 @@ export class SelectionHistoryManager {
         allEntities?: IIdentifiableEntity[],
         projectScope?: unknown
     ): boolean {
-        if (!this.selectedItem?.entity) return false
-        const validation = this.validateName(newName, this.selectedItem, allEntities)
+        const currentSelected = this.selectedItemRef.value
+        if (!currentSelected?.entity) return false
+        const validation = this.validateName(newName, currentSelected, allEntities)
         if (!validation.valid) return false
 
         const oldName =
-            this.selectedItem.name ||
-            (this.selectedItem.entity.getName
-                ? this.selectedItem.entity.getName()
-                : this.selectedItem.entity.getTitle
-                  ? this.selectedItem.entity.getTitle()
+            currentSelected.name ||
+            (currentSelected.entity.getName
+                ? currentSelected.entity.getName()
+                : currentSelected.entity.getTitle
+                  ? currentSelected.entity.getTitle()
                   : '')
 
         const trimmed = newName.trim()
-        if (this.selectedItem.entity.setName) {
-            this.selectedItem.entity.setName(trimmed)
-        } else if (this.selectedItem.entity.setTitle) {
-            this.selectedItem.entity.setTitle(trimmed)
+        if (currentSelected.entity.setName) {
+            currentSelected.entity.setName(trimmed)
+        } else if (currentSelected.entity.setTitle) {
+            currentSelected.entity.setTitle(trimmed)
         }
 
         const id =
-            this.selectedItem.id ||
-            (this.selectedItem.entity.getId ? this.selectedItem.entity.getId() : '')
-        const type = this.selectedItem.type
+            currentSelected.id ||
+            (currentSelected.entity.getId ? currentSelected.entity.getId() : '')
+        const type = currentSelected.type
 
-        this.selectedItem.name = trimmed
-        const hist = this.history.find(h => h.id === this.selectedItem!.id)
+        currentSelected.name = trimmed
+        triggerRef(this.selectedItemRef)
+        const hist = this.historyRef.value.find(h => h.id === currentSelected.id)
         if (hist) {
             hist.name = trimmed
+            this.historyRef.value = [...this.historyRef.value]
         }
 
         if (oldName && oldName !== trimmed) {
@@ -182,8 +191,8 @@ export class SelectionHistoryManager {
     }
 
     public updateSummary(summary: string): void {
-        if (!this.selectedItem?.entity) return
-        const entity = this.selectedItem.entity
+        if (!this.selectedItemRef.value?.entity) return
+        const entity = this.selectedItemRef.value.entity
         const desc =
             typeof entity.getContent === 'function'
                 ? entity.getContent()
@@ -192,17 +201,16 @@ export class SelectionHistoryManager {
                   : null
         if (desc) {
             if (typeof desc.setSummary === 'function') desc.setSummary(summary)
-            if (typeof desc.setText === 'function') desc.setText(summary)
         }
     }
 
     public toggleNumberLock(locked: boolean, paragraphs?: Paragraph[]): void {
         if (
-            this.selectedItem?.type === 'paragraph' &&
-            this.selectedItem.entity &&
-            this.selectedItem.entity.setIsNumberLocked
+            this.selectedItemRef.value?.type === 'paragraph' &&
+            this.selectedItemRef.value.entity &&
+            this.selectedItemRef.value.entity.setIsNumberLocked
         ) {
-            this.selectedItem.entity.setIsNumberLocked(locked)
+            this.selectedItemRef.value.entity.setIsNumberLocked(locked)
             if (paragraphs && paragraphs.length > 0) {
                 this.ensureParagraphNumbers(paragraphs)
             }
@@ -211,14 +219,14 @@ export class SelectionHistoryManager {
 
     public updateCustomNumber(numberVal: number, paragraphs?: Paragraph[]): void {
         if (
-            this.selectedItem?.type === 'paragraph' &&
-            this.selectedItem.entity &&
-            this.selectedItem.entity.setNumber
+            this.selectedItemRef.value?.type === 'paragraph' &&
+            this.selectedItemRef.value.entity &&
+            this.selectedItemRef.value.entity.setNumber
         ) {
-            this.selectedItem.entity.setNumber(numberVal)
+            this.selectedItemRef.value.entity.setNumber(numberVal)
             const isLocked =
-                typeof this.selectedItem.entity.getIsNumberLocked === 'function' &&
-                this.selectedItem.entity.getIsNumberLocked()
+                typeof this.selectedItemRef.value.entity.getIsNumberLocked === 'function' &&
+                this.selectedItemRef.value.entity.getIsNumberLocked()
             if (isLocked && paragraphs && paragraphs.length > 0) {
                 this.ensureParagraphNumbers(paragraphs)
             }
@@ -269,8 +277,8 @@ export class SelectionHistoryManager {
     }
 
     public updateColor(color: string): boolean {
-        if (!this.selectedItem?.entity) return false
-        const entity = this.selectedItem.entity
+        if (!this.selectedItemRef.value?.entity) return false
+        const entity = this.selectedItemRef.value.entity
         if (typeof entity.setColor === 'function') {
             entity.setColor(color)
             return true
@@ -288,111 +296,111 @@ export class SelectionHistoryManager {
     }
 
     public addTagToSelected(tag: Tag): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.addTag) {
-            this.selectedItem.entity.addTag(tag)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.addTag) {
+            this.selectedItemRef.value.entity.addTag(tag)
         }
     }
 
     public removeTagFromSelected(tagIdOrName: string): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.removeTag) {
-            this.selectedItem.entity.removeTag(tagIdOrName)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.removeTag) {
+            this.selectedItemRef.value.entity.removeTag(tagIdOrName)
         }
     }
 
     public addStatToSelected(stat: Stat): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.addStat) {
-            this.selectedItem.entity.addStat(stat)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.addStat) {
+            this.selectedItemRef.value.entity.addStat(stat)
         }
     }
 
     public removeStatFromSelected(statId: string): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.removeStat) {
-            this.selectedItem.entity.removeStat(statId)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.removeStat) {
+            this.selectedItemRef.value.entity.removeStat(statId)
         }
     }
 
     public addSkillToSelected(skill: Skill): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.addSkill) {
-            this.selectedItem.entity.addSkill(skill)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.addSkill) {
+            this.selectedItemRef.value.entity.addSkill(skill)
         }
     }
 
     public removeSkillFromSelected(skillId: string): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.removeSkill) {
-            this.selectedItem.entity.removeSkill(skillId)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.removeSkill) {
+            this.selectedItemRef.value.entity.removeSkill(skillId)
         }
     }
 
     public addParameterToSelected(parameter: Parameter): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.addParameter) {
-            this.selectedItem.entity.addParameter(parameter)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.addParameter) {
+            this.selectedItemRef.value.entity.addParameter(parameter)
         }
     }
 
     public removeParameterFromSelected(parameterId: string): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.removeParameter) {
-            this.selectedItem.entity.removeParameter(parameterId)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.removeParameter) {
+            this.selectedItemRef.value.entity.removeParameter(parameterId)
         }
     }
 
     public addFeatureToSelected(feature: Feature): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.addFeature) {
-            this.selectedItem.entity.addFeature(feature)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.addFeature) {
+            this.selectedItemRef.value.entity.addFeature(feature)
         }
     }
 
     public removeFeatureFromSelected(featureId: string): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.removeFeature) {
-            this.selectedItem.entity.removeFeature(featureId)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.removeFeature) {
+            this.selectedItemRef.value.entity.removeFeature(featureId)
         }
     }
 
     public addCharacterToSelected(character: NPC): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.addCharacter) {
-            this.selectedItem.entity.addCharacter(character)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.addCharacter) {
+            this.selectedItemRef.value.entity.addCharacter(character)
         }
     }
 
     public removeCharacterFromSelected(characterId: string): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.removeCharacter) {
-            this.selectedItem.entity.removeCharacter(characterId)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.removeCharacter) {
+            this.selectedItemRef.value.entity.removeCharacter(characterId)
         }
     }
 
     public addLocationToSelected(location: Location): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.addLocation) {
-            this.selectedItem.entity.addLocation(location)
-        } else if (this.selectedItem.entity.setLocation) {
-            this.selectedItem.entity.setLocation(location)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.addLocation) {
+            this.selectedItemRef.value.entity.addLocation(location)
+        } else if (this.selectedItemRef.value.entity.setLocation) {
+            this.selectedItemRef.value.entity.setLocation(location)
         }
     }
 
     public removeLocationFromSelected(locationIdOrName?: string): void {
-        if (!this.selectedItem?.entity) return
-        if (locationIdOrName && this.selectedItem.entity.removeLocation) {
-            this.selectedItem.entity.removeLocation(locationIdOrName)
-        } else if (this.selectedItem.entity.setLocation) {
-            this.selectedItem.entity.setLocation(null)
+        if (!this.selectedItemRef.value?.entity) return
+        if (locationIdOrName && this.selectedItemRef.value.entity.removeLocation) {
+            this.selectedItemRef.value.entity.removeLocation(locationIdOrName)
+        } else if (this.selectedItemRef.value.entity.setLocation) {
+            this.selectedItemRef.value.entity.setLocation(null)
         }
     }
 
     public setLocationToSelected(location: Location | null): void {
-        if (!this.selectedItem?.entity) return
-        if (this.selectedItem.entity.setLocation) {
-            this.selectedItem.entity.setLocation(location)
+        if (!this.selectedItemRef.value?.entity) return
+        if (this.selectedItemRef.value.entity.setLocation) {
+            this.selectedItemRef.value.entity.setLocation(location)
         }
     }
 
@@ -405,47 +413,47 @@ export class SelectionHistoryManager {
     }
 
     public addModifierToSelectedItem(modifier: IItemModifier): void {
-        if (!this.selectedItem?.entity) return
+        if (!this.selectedItemRef.value?.entity) return
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        if (typeof (this.selectedItem.entity as any).addModifier === 'function') {
+        if (typeof (this.selectedItemRef.value.entity as any).addModifier === 'function') {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            ;(this.selectedItem.entity as any).addModifier(modifier)
+            ;(this.selectedItemRef.value.entity as any).addModifier(modifier)
         }
     }
 
     public removeModifierFromSelectedItem(id: string): void {
-        if (!this.selectedItem?.entity) return
+        if (!this.selectedItemRef.value?.entity) return
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        if (typeof (this.selectedItem.entity as any).removeModifier === 'function') {
+        if (typeof (this.selectedItemRef.value.entity as any).removeModifier === 'function') {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            ;(this.selectedItem.entity as any).removeModifier(id)
+            ;(this.selectedItemRef.value.entity as any).removeModifier(id)
         }
     }
 
     public updateSelectedItemInventoryConfig(config: Partial<IItemInventoryConfig>): void {
-        if (!this.selectedItem?.entity) return
+        if (!this.selectedItemRef.value?.entity) return
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        if (typeof (this.selectedItem.entity as any).setInventoryConfig === 'function') {
+        if (typeof (this.selectedItemRef.value.entity as any).setInventoryConfig === 'function') {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            ;(this.selectedItem.entity as any).setInventoryConfig(config)
+            ;(this.selectedItemRef.value.entity as any).setInventoryConfig(config)
         }
     }
 
     public addItemActionToSelectedParagraph(action: IParagraphItemAction): void {
-        if (!this.selectedItem?.entity) return
+        if (!this.selectedItemRef.value?.entity) return
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        if (typeof (this.selectedItem.entity as any).addItemAction === 'function') {
+        if (typeof (this.selectedItemRef.value.entity as any).addItemAction === 'function') {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            ;(this.selectedItem.entity as any).addItemAction(action)
+            ;(this.selectedItemRef.value.entity as any).addItemAction(action)
         }
     }
 
     public removeItemActionFromSelectedParagraph(idOrItemId: string): void {
-        if (!this.selectedItem?.entity) return
+        if (!this.selectedItemRef.value?.entity) return
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        if (typeof (this.selectedItem.entity as any).removeItemAction === 'function') {
+        if (typeof (this.selectedItemRef.value.entity as any).removeItemAction === 'function') {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            ;(this.selectedItem.entity as any).removeItemAction(idOrItemId)
+            ;(this.selectedItemRef.value.entity as any).removeItemAction(idOrItemId)
         }
     }
 }

@@ -1,3 +1,5 @@
+import { type Ref, ref } from 'vue'
+
 import type { Choice } from '../../Model/Choice'
 import type { Feature } from '../../Model/Feature'
 import type { Item } from '../../Model/Item'
@@ -10,149 +12,147 @@ import type { Scene } from '../../Model/Scene'
 import type { Skill } from '../../Model/Skill'
 import type { Stat } from '../../Model/Stat'
 import type { Tag } from '../../Model/Tag'
+import { lookupFileInCache } from '../../Utils/fs/pathSanitizer'
 
 export class EntityFilterManager {
-    // Section Search Queries
-    private paragraphSearchQuery: string = ''
-    private selectedFilterTag: string | null = null
-    private selectedFilterCharacter: string | null = null
-    private selectedFilterScene: string | null = null
+    public readonly paragraphSearchQueryRef: Ref<string> = ref<string>('')
+    public readonly selectedFilterTagRef: Ref<string | null> = ref<string | null>(null)
+    public readonly selectedFilterCharacterRef: Ref<string | null> = ref<string | null>(null)
+    public readonly selectedFilterSceneRef: Ref<string | null> = ref<string | null>(null)
 
-    private characterSearchQuery: string = ''
-    private sceneSearchQuery: string = ''
-    private locationSearchQuery: string = ''
-    private statSearchQuery: string = ''
-    private skillSearchQuery: string = ''
-    private parameterSearchQuery: string = ''
-    private featureSearchQuery: string = ''
-    private tagSearchQuery: string = ''
-    private connectionSearchQuery: string = ''
-    private itemSearchQuery: string = ''
+    public readonly characterSearchQueryRef: Ref<string> = ref<string>('')
+    public readonly sceneSearchQueryRef: Ref<string> = ref<string>('')
+    public readonly locationSearchQueryRef: Ref<string> = ref<string>('')
+    public readonly statSearchQueryRef: Ref<string> = ref<string>('')
+    public readonly skillSearchQueryRef: Ref<string> = ref<string>('')
+    public readonly parameterSearchQueryRef: Ref<string> = ref<string>('')
+    public readonly featureSearchQueryRef: Ref<string> = ref<string>('')
+    public readonly tagSearchQueryRef: Ref<string> = ref<string>('')
+    public readonly connectionSearchQueryRef: Ref<string> = ref<string>('')
+    public readonly itemSearchQueryRef: Ref<string> = ref<string>('')
 
-    // Paragraph Search & Filter Getters / Setters
     public getParagraphSearchQuery(): string {
-        return this.paragraphSearchQuery
+        return this.paragraphSearchQueryRef.value
     }
 
     public setParagraphSearchQuery(query: string): void {
-        this.paragraphSearchQuery = query
+        this.paragraphSearchQueryRef.value = query
     }
 
     public getSelectedFilterTag(): string | null {
-        return this.selectedFilterTag
+        return this.selectedFilterTagRef.value
     }
 
     public setSelectedFilterTag(tag: string | null): void {
-        this.selectedFilterTag = tag
+        this.selectedFilterTagRef.value = tag
     }
 
     public getSelectedFilterCharacter(): string | null {
-        return this.selectedFilterCharacter
+        return this.selectedFilterCharacterRef.value
     }
 
     public setSelectedFilterCharacter(charId: string | null): void {
-        this.selectedFilterCharacter = charId
+        this.selectedFilterCharacterRef.value = charId
     }
 
     public getSelectedFilterScene(): string | null {
-        return this.selectedFilterScene
+        return this.selectedFilterSceneRef.value
     }
 
     public setSelectedFilterScene(sceneId: string | null): void {
-        this.selectedFilterScene = sceneId
+        this.selectedFilterSceneRef.value = sceneId
     }
 
     public clearParagraphFilters(): void {
-        this.paragraphSearchQuery = ''
-        this.selectedFilterTag = null
-        this.selectedFilterCharacter = null
-        this.selectedFilterScene = null
+        this.paragraphSearchQueryRef.value = ''
+        this.selectedFilterTagRef.value = null
+        this.selectedFilterCharacterRef.value = null
+        this.selectedFilterSceneRef.value = null
     }
 
-    // Generic Section Queries
     public getCharacterSearchQuery(): string {
-        return this.characterSearchQuery
+        return this.characterSearchQueryRef.value
     }
 
     public setCharacterSearchQuery(query: string): void {
-        this.characterSearchQuery = query
+        this.characterSearchQueryRef.value = query
     }
 
     public getSceneSearchQuery(): string {
-        return this.sceneSearchQuery
+        return this.sceneSearchQueryRef.value
     }
 
     public setSceneSearchQuery(query: string): void {
-        this.sceneSearchQuery = query
+        this.sceneSearchQueryRef.value = query
     }
 
     public getLocationSearchQuery(): string {
-        return this.locationSearchQuery
+        return this.locationSearchQueryRef.value
     }
 
     public setLocationSearchQuery(query: string): void {
-        this.locationSearchQuery = query
+        this.locationSearchQueryRef.value = query
     }
 
     public getStatSearchQuery(): string {
-        return this.statSearchQuery
+        return this.statSearchQueryRef.value
     }
 
     public setStatSearchQuery(query: string): void {
-        this.statSearchQuery = query
+        this.statSearchQueryRef.value = query
     }
 
     public getSkillSearchQuery(): string {
-        return this.skillSearchQuery
+        return this.skillSearchQueryRef.value
     }
 
     public setSkillSearchQuery(query: string): void {
-        this.skillSearchQuery = query
+        this.skillSearchQueryRef.value = query
     }
 
     public getParameterSearchQuery(): string {
-        return this.parameterSearchQuery
+        return this.parameterSearchQueryRef.value
     }
 
     public setParameterSearchQuery(query: string): void {
-        this.parameterSearchQuery = query
+        this.parameterSearchQueryRef.value = query
     }
 
     public getFeatureSearchQuery(): string {
-        return this.featureSearchQuery
+        return this.featureSearchQueryRef.value
     }
 
     public setFeatureSearchQuery(query: string): void {
-        this.featureSearchQuery = query
+        this.featureSearchQueryRef.value = query
     }
 
     public getTagSearchQuery(): string {
-        return this.tagSearchQuery
+        return this.tagSearchQueryRef.value
     }
 
     public setTagSearchQuery(query: string): void {
-        this.tagSearchQuery = query
+        this.tagSearchQueryRef.value = query
     }
 
     public getConnectionSearchQuery(): string {
-        return this.connectionSearchQuery
+        return this.connectionSearchQueryRef.value
     }
 
     public setConnectionSearchQuery(query: string): void {
-        this.connectionSearchQuery = query
+        this.connectionSearchQueryRef.value = query
     }
 
     public getItemSearchQuery(): string {
-        return this.itemSearchQuery
+        return this.itemSearchQueryRef.value
     }
 
     public setItemSearchQuery(query: string): void {
-        this.itemSearchQuery = query
+        this.itemSearchQueryRef.value = query
     }
 
     // Filtering logic
     public searchAndFilterChoices(choices: Choice[], paragraphs: Paragraph[]): Choice[] {
-        const query = this.connectionSearchQuery.trim().toLowerCase()
+        const query = this.connectionSearchQueryRef.value.trim().toLowerCase()
         if (!query) return choices
 
         return choices.filter(c => {
@@ -180,12 +180,13 @@ export class EntityFilterManager {
     public searchAndFilterParagraphs(
         paragraphs: Paragraph[],
         scenes?: Scene[],
-        characters?: NPC[]
+        characters?: NPC[],
+        filesCache?: Record<string, string>
     ): Paragraph[] {
         let result = [...paragraphs]
 
-        if (this.selectedFilterTag) {
-            const tagStr = this.selectedFilterTag.toLowerCase()
+        if (this.selectedFilterTagRef.value) {
+            const tagStr = this.selectedFilterTagRef.value.toLowerCase()
             result = result.filter(p =>
                 p
                     .getTags()
@@ -197,22 +198,22 @@ export class EntityFilterManager {
             )
         }
 
-        if (this.selectedFilterScene && scenes && scenes.length > 0) {
-            const sceneId = this.selectedFilterScene
+        if (this.selectedFilterSceneRef.value && scenes && scenes.length > 0) {
+            const sceneId = this.selectedFilterSceneRef.value
             const scene = scenes.find(s => s.getId() === sceneId)
             if (scene) {
                 result = result.filter(p => scene.hasParagraph(p.getId()))
             }
         }
 
-        if (this.selectedFilterCharacter && characters && characters.length > 0) {
-            const charId = this.selectedFilterCharacter
+        if (this.selectedFilterCharacterRef.value && characters && characters.length > 0) {
+            const charId = this.selectedFilterCharacterRef.value
             result = result.filter(p =>
                 p.getTags().some(t => t.getId() === charId || t.getName() === charId)
             )
         }
 
-        const query = this.paragraphSearchQuery.trim().toLowerCase()
+        const query = this.paragraphSearchQueryRef.value.trim().toLowerCase()
         if (!query) {
             return result.sort((a, b) => {
                 if (a.getIsNumberLocked() && !b.getIsNumberLocked()) return -1
@@ -223,12 +224,15 @@ export class EntityFilterManager {
 
         result = result.filter(p => {
             const titleMatch = p.getTitle().toLowerCase().includes(query)
-            const contentMatch = p.getContent().getText().toLowerCase().includes(query)
+            const content = p.getContent()
+            const summaryMatch = content.getSummary().toLowerCase().includes(query)
+            const mdText = lookupFileInCache(filesCache, content.getFilePath()) || ''
+            const fileMatch = mdText.toLowerCase().includes(query)
             const dispNum = (
                 typeof p.getDisplayNumber === 'function' ? p.getDisplayNumber() : p.getNumber()
             ).toString()
             const numberMatch = dispNum.includes(query)
-            return titleMatch || contentMatch || numberMatch
+            return titleMatch || summaryMatch || fileMatch || numberMatch
         })
 
         return result.sort((a, b) => {
@@ -247,7 +251,7 @@ export class EntityFilterManager {
     }
 
     public searchAndFilterScenes(scenes: Scene[]): Scene[] {
-        const query = this.sceneSearchQuery.trim().toLowerCase()
+        const query = this.sceneSearchQueryRef.value.trim().toLowerCase()
         if (!query) return scenes
         return scenes.filter(
             s =>
@@ -257,7 +261,7 @@ export class EntityFilterManager {
     }
 
     public searchAndFilterCharacters(characters: NPC[]): NPC[] {
-        const query = this.characterSearchQuery.trim().toLowerCase()
+        const query = this.characterSearchQueryRef.value.trim().toLowerCase()
         if (!query) return characters
         return characters.filter(
             p =>
@@ -267,7 +271,7 @@ export class EntityFilterManager {
     }
 
     public searchAndFilterTemplates(templates: NPC_Template[]): NPC_Template[] {
-        const query = this.characterSearchQuery.trim().toLowerCase()
+        const query = this.characterSearchQueryRef.value.trim().toLowerCase()
         if (!query) return templates
         return templates.filter(
             p =>
@@ -277,7 +281,7 @@ export class EntityFilterManager {
     }
 
     public searchAndFilterLocations(locations: Location[]): Location[] {
-        const query = this.locationSearchQuery.trim().toLowerCase()
+        const query = this.locationSearchQueryRef.value.trim().toLowerCase()
         if (!query) return locations
         return locations.filter(
             l =>
@@ -286,46 +290,50 @@ export class EntityFilterManager {
         )
     }
 
-    public searchAndFilterItems(items: Item[]): Item[] {
-        const query = this.itemSearchQuery.trim().toLowerCase()
+    public searchAndFilterItems(items: Item[], filesCache?: Record<string, string>): Item[] {
+        const query = this.itemSearchQueryRef.value.trim().toLowerCase()
         if (!query) return items
-        return items.filter(
-            it =>
+        return items.filter(it => {
+            const desc = typeof it.getDescription === 'function' ? it.getDescription() : null
+            const summaryMatch = Boolean(desc && desc.getSummary().toLowerCase().includes(query))
+            const mdText = desc ? lookupFileInCache(filesCache, desc.getFilePath()) || '' : ''
+            const fileMatch = mdText.toLowerCase().includes(query)
+            return (
                 it.getName().toLowerCase().includes(query) ||
-                (typeof it.getDescription === 'function' &&
-                    it.getDescription() &&
-                    it.getDescription().getText().toLowerCase().includes(query)) ||
+                summaryMatch ||
+                fileMatch ||
                 (typeof it.getTags === 'function' &&
                     it.getTags().some((t: Tag) => t.getName().toLowerCase().includes(query)))
-        )
+            )
+        })
     }
 
     public searchAndFilterStats(stats: Stat[]): Stat[] {
-        const query = this.statSearchQuery.trim().toLowerCase()
+        const query = this.statSearchQueryRef.value.trim().toLowerCase()
         if (!query) return stats
         return stats.filter(c => c.getName().toLowerCase().includes(query))
     }
 
     public searchAndFilterTags(tags: Tag[]): Tag[] {
-        const query = this.tagSearchQuery.trim().toLowerCase()
+        const query = this.tagSearchQueryRef.value.trim().toLowerCase()
         if (!query) return tags
         return tags.filter(t => t.getName().toLowerCase().includes(query))
     }
 
     public searchAndFilterSkills(skills: Skill[]): Skill[] {
-        const query = this.skillSearchQuery.trim().toLowerCase()
+        const query = this.skillSearchQueryRef.value.trim().toLowerCase()
         if (!query) return skills
         return skills.filter(u => u.getName().toLowerCase().includes(query))
     }
 
     public searchAndFilterParameters(parameters: Parameter[]): Parameter[] {
-        const query = this.parameterSearchQuery.trim().toLowerCase()
+        const query = this.parameterSearchQueryRef.value.trim().toLowerCase()
         if (!query) return parameters
         return parameters.filter(p => p.getName().toLowerCase().includes(query))
     }
 
     public searchAndFilterFeatures(features: Feature[]): Feature[] {
-        const query = this.featureSearchQuery.trim().toLowerCase()
+        const query = this.featureSearchQueryRef.value.trim().toLowerCase()
         if (!query) return features
         return features.filter(f => f.getName().toLowerCase().includes(query))
     }

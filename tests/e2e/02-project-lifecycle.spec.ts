@@ -2,7 +2,12 @@ import { ElectronApplication, expect, test } from '@playwright/test'
 import fs from 'fs'
 import path from 'path'
 
-import { createTempProjectDir, launchTestApp, removeTempDir } from './helpers/electronApp'
+import {
+    closeTestApp,
+    createTempProjectDir,
+    launchTestApp,
+    removeTempDir,
+} from './helpers/electronApp'
 import { MainWindowPage, StartWindowPage } from './page-objects'
 
 test.describe('E2E: Cykl życia projektu i persystencja danych', () => {
@@ -18,9 +23,7 @@ test.describe('E2E: Cykl życia projektu i persystencja danych', () => {
     })
 
     test.afterEach(async () => {
-        if (app) {
-            await app.close()
-        }
+        await closeTestApp(app)
         removeTempDir(tempDir)
     })
 

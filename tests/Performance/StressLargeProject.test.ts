@@ -14,7 +14,7 @@ import { Tag } from '../../Model/Tag'
 import { GraphValidationService } from '../../Services/graph/GraphValidationService'
 import { ParagraphNumberingService } from '../../Services/graph/ParagraphNumberingService'
 import { EntityLinkUpdateService } from '../../Services/markdown/EntityLinkUpdateService'
-import { searchProjectObjects } from '../../View/ui/workspace/quickSearchEngine.js'
+import { searchProjectObjects } from '../../Services/search/QuickSearchService'
 
 /**
  * Generates a realistic, large-scale interactive fiction project.
@@ -347,13 +347,13 @@ Wkraczasz do mrocznej krypty. [Arcymag Gorath](entity://character/npc_gorath) wz
         expect(result.updatedMarkdownCount).toBe(300)
 
         // Weryfikacja pierwszego i ostatniego paragrafu
-        expect(paragraphs[0].getContent().getText()).toContain(
+        expect(paragraphs[0].getContent().getSummary()).toContain(
             '[Gorath Nieśmiertelny](entity://character/npc_gorath)'
         )
-        expect(paragraphs[0].getContent().getText()).toContain(
+        expect(paragraphs[0].getContent().getSummary()).toContain(
             '[Opis: Gorath Nieśmiertelny](embed://character/npc_gorath/summary)'
         )
-        expect(paragraphs[299].getContent().getText()).toContain(
+        expect(paragraphs[299].getContent().getSummary()).toContain(
             '[Gorath Nieśmiertelny](entity://character/npc_gorath)'
         )
     })
@@ -551,16 +551,16 @@ Wkraczasz do sali numer ${i}. [Arcymag Gorath](entity://character/npc_gorath) rz
             expect(tRename).toBeLessThan(3000)
             expect(result.updatedMarkdownCount).toBe(10000)
 
-            expect(paragraphs[0].getContent().getText()).toContain(
+            expect(paragraphs[0].getContent().getSummary()).toContain(
                 '[Gorath Nieśmiertelny](entity://character/npc_gorath)'
             )
-            expect(paragraphs[0].getContent().getText()).toContain(
+            expect(paragraphs[0].getContent().getSummary()).toContain(
                 '[Opis: Gorath Nieśmiertelny](embed://character/npc_gorath/summary)'
             )
-            expect(paragraphs[5000].getContent().getText()).toContain(
+            expect(paragraphs[5000].getContent().getSummary()).toContain(
                 '[Gorath Nieśmiertelny](entity://character/npc_gorath)'
             )
-            expect(paragraphs[9999].getContent().getText()).toContain(
+            expect(paragraphs[9999].getContent().getSummary()).toContain(
                 '[Gorath Nieśmiertelny](entity://character/npc_gorath)'
             )
         })

@@ -1,9 +1,11 @@
 # Nidavellir — Interactive Fiction & Gamebook Engine
 
 [![Electron](https://img.shields.io/badge/Electron-41.5.0-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
+[![Vue 3](https://img.shields.io/badge/Vue-3.5-4FC08D?logo=vue.js&logoColor=white)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-v4.3.3-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Vitest](https://img.shields.io/badge/Tests-133%20suites%20%7C%201600%2B%20passed-22c55e?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-139%20suites%20%7C%20900%2B%20passed-22c55e?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Node](https://img.shields.io/badge/Node.js-%3E%3D20%20%3C22-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![pnpm](https://img.shields.io/badge/pnpm-%3E%3D9%20%3C10-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 
@@ -76,10 +78,10 @@ It brings together an interactive Cytoscape.js story graph, an enhanced TipTap W
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│                   Renderer Process                       │
+│               Renderer Process (Vue 3 + Vite)            │
 │  ┌────────────────────┐         ┌─────────────────────┐  │
-│  │ View (HTML/CSS/JS) │ <=====> │   ViewModel (TS)    │  │
-│  │ (View/ui/*)        │         │ (MainWindowVM, etc) │  │
+│  │ Renderer (Vue SFC) │ <=====> │   ViewModel (TS)    │  │
+│  │ (Renderer/comp...) │         │ (Reactive compos.)  │  │
 │  └────────────────────┘         └──────────┬──────────┘  │
 │                                            │             │
 │                                 ┌──────────▼──────────┐  │
@@ -103,18 +105,16 @@ It brings together an interactive Cytoscape.js story graph, an enhanced TipTap W
 └──────────────────────────────────────────────────────────┘
 ```
 
-### 1. Model–View–ViewModel (MVVM)
-- **Model (`Model/*.ts`)**: Pure TypeScript domain classes (`Project`, `Scene`, `Paragraph`, `Choice`, `PlayerCharacter`, `NPC`, `Item`, `Stat`, `Parameter`, `Skill`, `Location`, `Combat`, etc.). Fully decoupled from Electron APIs and DOM manipulation. Every model provides explicit getters/setters, `toJSON()`, and `static fromJSON()`.
-- **ViewModel (`ViewModel/*.ts`)**: Presentation state, filter/search coordination, selection state, and history stacks.
-- **View (`View/*.html`, `View/ui/**/*.js`)**: Modular ES modules in the browser. Modules communicate via an explicit application context (`appContext`) without relying on global state.
+### 1. Model–View–ViewModel (MVVM) with Vue 3
+- **Model (`Model/*.ts`)**: Pure TypeScript domain classes (`Project`, `Scene`, `Paragraph`, `Choice`, `PlayerCharacter`, `NPC`, `Item`, `Stat`, `Parameter`, `Skill`, `Location`, `Combat`, etc.). Fully decoupled from Electron APIs, `Modules/`, and DOM manipulation. Every model provides explicit getters/setters, `toJSON()`, and `static fromJSON()`.
+- **ViewModel (`ViewModel/*.ts`)**: Reactive Vue 3 composables and core presentation state (`useProjectViewModel`, `useWorkspaceViewModel`, `useDrawerViewModel`, `useInspectorViewModel`, `useModalCoordinator`, `useI18nViewModel`).
+- **Renderer (`Renderer/`)**: Typed Vue 3 `<script setup lang="ts">` SFCs in `Renderer/components/` and composables in `Renderer/composables/`, bundled by Vite and statically type-checked with `vue-tsc`.
+- **Services (`Services/*.ts`)**: Pure TypeScript application services decoupled from UI layers via typed ports (`Services/project/types.ts`).
 
 ### 2. Process Isolation & Security
 - **Strict Isolation**: Runs with `contextIsolation: true` and `nodeIntegration: false`.
 - **Typed IPC Bridge**: The preload script (`preload.js`) exposes a secure, constrained `window.electronAPI` interface.
 - **Transactional Atomic I/O**: File operations utilize atomic write patterns (`atomicWriteJsonSync`, `atomicWriteStringSync`) through temporary staging files and atomic renames. Path traversal attempts are blocked via strict boundary checks (`isPathInsideBase`).
-
-### 3. Application Context (`appContext`) Pattern
-UI controllers in `View/ui/` do not create or depend on global window variables. All shared state, view-model instances, event coordinators, and helper utilities are passed explicitly via a single context object (`ctx`).
 
 ---
 
@@ -123,16 +123,17 @@ UI controllers in `View/ui/` do not create or depend on global window variables.
 | Layer / Subsystem             | Technology / Package                      | Description                                                                     |
 | :---------------------------- | :---------------------------------------- | :------------------------------------------------------------------------------ |
 | **Desktop Runtime**           | **Electron 41.5.0**                       | Multi-process Chromium + Node.js container with strict IPC isolation            |
+| **Frontend Framework**        | **Vue 3.5** (`<script setup lang="ts">`)  | Reactive Single-File Components with modular domain organization                |
 | **Core Business Logic**       | **TypeScript 6.0.0**                      | Strongly-typed domain models, presentation logic, and frontend services         |
 | **UI Styling**                | **Tailwind CSS 4.3.3**                    | Dark mode theme (`#18181b`), flexible utility layout, compiled via `@tailwindcss/cli` |
 | **Graph Visualization**       | **Cytoscape.js 3.33.3**                   | Node-graph rendering engine with custom Web Components                          |
 | **Rich Text Editor**          | **TipTap 3.x** (`@tiptap/core`, starter)  | WYSIWYG editor with Markdown integration, `@` mentions, and custom blocks       |
 | **Document Publishing**       | **docx 9.11.0** & **Chromium printToPDF** | Generation of formatted Word documents (.docx) and print-ready PDFs             |
 | **Packaging & Archiving**     | **archiver 8.x** & **adm-zip 0.6.x**      | Project backups, zip generation, and archive restoration                        |
-| **Image Processing**          | **HTML5 Canvas 2D Engine**                | Custom `ImageProcessor.ts` for cropping, scaling, orientation, and color grading|
-| **Localization (i18n)**       | **i18next 26.3.6** + `i18next-fs-backend` | Type-safe translation engine with English (`en`), Polish (`pl`), and German (`de`)|
-| **Bundling & Build Pipeline** | **esbuild 0.28.2** + **tsc**              | High-performance compilation and bundling of renderer modules into `dist/`      |
-| **Automated Testing**         | **Vitest 1.x** + **happy-dom 20.x**       | Comprehensive unit and integration test suite (133 suites, 1600+ test cases)    |
+| **Image Processing**          | **HTML5 Canvas 2D Engine**                | Unified `Modules/ImageEditor/ImageProcessor.ts` for cropping, scaling, and color grading |
+| **Localization (i18n)**       | **i18next 26.3.6** + `useI18nViewModel`   | Type-safe reactive translation engine (`en`, `pl`, `de`) with parity tests      |
+| **Bundling & Build Pipeline** | **Vite 5.4** + **vue-tsc 3.3**            | Multi-page renderer bundling into `dist/renderer/` and full SFC type checking   |
+| **Automated Testing**         | **Vitest 1.x** + **Vue Test Utils** + **Playwright** | Comprehensive unit, SFC integration (139 suites, 900+ tests) and E2E suites |
 | **Code Quality & Linting**    | **ESLint 8**, **Prettier 3**, **Husky 9** | Enforced coding conventions, automatic import ordering, and pre-commit hooks    |
 
 ---
@@ -195,22 +196,21 @@ SilnikGierParagrafowych/
 │   ├── StartWindowViewModel.ts  # Logic for startup & recent projects screen
 │   └── MainWindowViewModel.ts   # Main editor state, selection, filters, history
 │
-├── View/                        # Presentation layer (HTML, Tailwind CSS, UI controllers)
-│   ├── StartWindow.html         # Startup window template
-│   ├── MainWindow.html          # Main application workspace layout
-│   ├── MainWindow.js            # Frontend coordinator and appContext builder
-│   ├── MainWindow.css           # Tailwind CSS source styles
-│   ├── MainWindow.generated.css # Compiled production stylesheet
-│   └── ui/                      # Modular UI controllers
-│       ├── assets/              # Media manager, asset picker, image editor modal
-│       ├── common/              # Shared templates, confirmation modals, avatars
-│       ├── detailsPanel/        # Right inspector panel, combat, exits, history
-│       ├── drawer/              # Left entity explorer, faceted search, tag filters
-│       ├── editor/              # TipTap toolbar, custom styles, font browser
-│       ├── graph/               # Graph controller, zoom controls, drop zones
-│       ├── modals/              # Export, Hero, NPC, and Playtester modals
-│       ├── project/             # Autosave service, dirty state tracker, saver
-│       └── workspace/           # Top bar, quick search palette, context menus
+├── Renderer/                    # Vue 3 + Vite presentation layer
+│   ├── StartWindow.html         # Startup window HTML entry
+│   ├── MainWindow.html          # Main application workspace HTML entry
+│   ├── entries/                 # Vue bootstrap entrypoints (startWindow.ts, mainWindow.ts)
+│   ├── styles/                  # Tailwind CSS source (main.css) & compiled bundle (main.generated.css)
+│   ├── composables/             # Shared Vue composables (hotkeys, resizers, workspace bootstrap)
+│   └── components/              # Modular Vue 3 SFCs
+│       ├── assets/              # AssetManagerModal, AssetPickerModal, ImageEditorModal
+│       ├── canvas/              # CenterWorkspace, StoryGraphWorkspace, MarkdownEditorWorkspace
+│       ├── common/              # WorkspacePopoversAndMenus
+│       ├── drawer/              # LeftIconRail, LeftDrawer, Narrative/World/System panes
+│       ├── inspector/           # RightInspectorSidebar & domain inspectors
+│       ├── layout/              # MainApp, TopBar
+│       ├── modals/              # Export, Hero, NPC, Playtest, QuickSearch, Validation, Editor modals
+│       └── start/               # StartApp, CreateProjectModal, LanguageDropdown, RecentProjectsList
 │
 ├── Services/                    # Frontend services
 │   ├── project/                 # ProjectManager active project memory singleton
@@ -260,12 +260,12 @@ To build required assets and launch the Electron application:
 pnpm start
 ```
 
-> **Note:** The `pnpm start` script executes Tailwind CSS compilation (`MainWindow.generated.css`), invokes `esbuild` for the renderer bundles via `scripts/build-renderer.js`, performs a static TypeScript type check (`tsc --noEmit`), and launches Electron.
+> **Note:** The `pnpm start` script executes Tailwind CSS compilation (`Renderer/styles/main.generated.css`), runs `vite build` (`dist/renderer/`), performs full TypeScript + Vue SFC type checking (`vue-tsc --noEmit`), and launches Electron.
 
 To develop with live rebuilds of CSS or renderer modules in separate terminals:
 
 ```bash
-# Watch and rebuild renderer TypeScript scripts
+# Watch and rebuild renderer Vue + TypeScript bundles via Vite
 pnpm run renderer:watch
 
 # Watch and rebuild Tailwind CSS stylesheets
@@ -290,13 +290,15 @@ pnpm run dist
 
 | Command | Action |
 | :--- | :--- |
-| `pnpm start` | Builds styles, compiles renderer scripts, checks TypeScript types, and boots Electron. |
-| `pnpm build` | Full build of Tailwind CSS styles, esbuild bundling, and static type check. |
-| `pnpm renderer:watch` | Runs esbuild in watch mode to automatically rebuild renderer bundles on file changes. |
-| `pnpm css:build` | Compiles and minifies `View/MainWindow.css` into `View/MainWindow.generated.css`. |
-| `pnpm css:watch` | Watches for changes in HTML/JS templates and updates the generated CSS in real time. |
+| `pnpm start` | Builds styles, bundles Vue 3 renderer via Vite, runs `vue-tsc --noEmit`, and boots Electron. |
+| `pnpm build` | Full build of Tailwind CSS styles, Vite bundling, and `vue-tsc --noEmit` static type check. |
+| `pnpm run typecheck` | Runs `vue-tsc --noEmit` across all TypeScript files and Vue 3 SFCs. |
+| `pnpm renderer:watch` | Runs Vite in watch mode to automatically rebuild renderer bundles on file changes. |
+| `pnpm css:build` | Compiles and minifies `Renderer/styles/main.css` into `Renderer/styles/main.generated.css`. |
+| `pnpm css:watch` | Watches for changes in Vue/TS templates and updates the generated CSS in real time. |
 | `pnpm test` | Starts the Vitest test runner in interactive watch mode. |
-| `pnpm test:run` | Runs the full Vitest test suite once across all 133 test files. |
+| `pnpm test:run` | Runs the full Vitest test suite once across all 139 test files. |
+| `pnpm test:e2e` | Executes Playwright end-to-end tests against the Electron application. |
 | `pnpm test:coverage` | Executes tests and generates a test coverage report (`coverage/index.html`). |
 | `pnpm license:check` | Verifies all runtime and build dependencies against the permitted open-source license list. |
 | `pnpm lint` | Runs ESLint across all TypeScript and JavaScript files. |
@@ -328,5 +330,7 @@ For further technical details and architectural deep dives, see the documents in
 - [View Layer Modularization](docs/VIEW_LAYER_MODULARIZATION.md)
 - [Choice Subsystem Specification](docs/CHOICE_SUBSYSTEM.md)
 - [Editor Extensions & Custom Styles](docs/EDITOR_EXTENSIONS.md)
+- [Functionalities, Use Cases & UML Specification](docs/FUNCTIONALITIES_AND_USE_CASES.md)
+- [Non-Functional Requirements Specification](docs/NON_FUNCTIONAL_REQUIREMENTS.md)
 
 ---

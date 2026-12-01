@@ -1,3 +1,4 @@
+// @ts-check
 const { BrowserWindow } = require('electron')
 const path = require('path')
 
@@ -25,7 +26,7 @@ function createStartWindow() {
         backgroundColor: '#00000000',
     })
 
-    startWindow.loadFile('View/StartWindow.html')
+    startWindow.loadFile('dist/Renderer/StartWindow.html')
 
     return startWindow
 }
@@ -55,7 +56,7 @@ function createMainWindow() {
 
     mainWindow.setMenu(null)
     mainWindow.maximize()
-    mainWindow.loadFile('View/MainWindow.html')
+    mainWindow.loadFile('dist/Renderer/MainWindow.html')
 
     mainWindow.on('close', e => {
         if (!mainWindow.forceClose) {

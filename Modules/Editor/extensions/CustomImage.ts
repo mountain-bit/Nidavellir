@@ -42,7 +42,9 @@ export const CustomImage = Node.create({
         return [
             {
                 tag: 'div.gamebook-image-container',
-                getAttrs: (dom: HTMLElement | string) => {
+                getAttrs: (
+                    dom: HTMLElement | string
+                ): false | { src: string; alt: string; title: string | null } => {
                     if (typeof dom === 'string') return false
                     const img = dom.querySelector('img')
                     if (!img) return false
@@ -56,7 +58,9 @@ export const CustomImage = Node.create({
             },
             {
                 tag: 'img[src]',
-                getAttrs: (dom: HTMLElement | string) => {
+                getAttrs: (
+                    dom: HTMLElement | string
+                ): false | { src: string; alt: string; title: string | null } => {
                     if (typeof dom === 'string') return false
                     const rawSrc = dom.getAttribute('src') || ''
                     return {
@@ -116,8 +120,8 @@ export const CustomImage = Node.create({
                 ): void {
                     const esc =
                         typeof state.esc === 'function'
-                            ? (text: string) => state.esc!(text)
-                            : (text: string) => text
+                            ? (text: string): string => state.esc!(text)
+                            : (text: string): string => text
                     const alt = esc(node.attrs.alt || '')
                     const cleanSrc = toRelativeAssetPath(node.attrs.src || '')
                     const formattedSrc =

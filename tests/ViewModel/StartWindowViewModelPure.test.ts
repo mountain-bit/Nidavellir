@@ -3,18 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ProjectManager } from '../../Services/project/ProjectManager'
 import { initTranslationsWithLocale } from '../../Utils/i18n/translate'
-import { type IStartWindowEvents, StartWindowViewModel } from '../../ViewModel/StartWindowViewModel'
+import {
+    createStartWindowViewModel,
+    type IStartWindowReactiveViewModel,
+} from '../../ViewModel/useStartWindowViewModel'
 
-describe('StartWindowViewModel (Pure Unit Tests - No DOM)', () => {
-    let vm: StartWindowViewModel
-    let mockEvents: {
-        onToast: ReturnType<typeof vi.fn>
-        onLocaleChanged: ReturnType<typeof vi.fn>
-        onDropdownStateChanged: ReturnType<typeof vi.fn>
-        onModalStateChanged: ReturnType<typeof vi.fn>
-        onSelectedFolderChanged: ReturnType<typeof vi.fn>
-        onRecentProjectsLoaded: ReturnType<typeof vi.fn>
-    }
+describe('useStartWindowViewModel (Pure Reactive Unit Tests - No DOM)', () => {
+    let vm: IStartWindowReactiveViewModel
+    let onToastSpy: ReturnType<typeof vi.fn>
 
     beforeEach(async () => {
         ProjectManager.getInstance().clear()
@@ -44,66 +40,48 @@ describe('StartWindowViewModel (Pure Unit Tests - No DOM)', () => {
             getSystemUsername: vi.fn().mockResolvedValue('test_user'),
         }
 
-        // Definiujemy window w czystym środowisku Node bez drzewa DOM
         ;(globalThis as unknown as { window: unknown }).window = {
             electronAPI: electronAPIMock,
-            currentProjectPath: '',
         }
 
-        mockEvents = {
-            onToast: vi.fn(),
-            onLocaleChanged: vi.fn(),
-            onDropdownStateChanged: vi.fn(),
-            onModalStateChanged: vi.fn(),
-            onSelectedFolderChanged: vi.fn(),
-            onRecentProjectsLoaded: vi.fn(),
-        }
-
-        vm = new StartWindowViewModel({ autoAttachView: false })
-        vm.subscribe(mockEvents as IStartWindowEvents)
+        onToastSpy = vi.fn()
+        vm = createStartWindowViewModel({ onToast: onToastSpy })
         await vm.init()
     })
 
-    it('inicjalizuje stan i powiadamia subskrybentów o projektach i języku', () => {
-        expect(vm.getCurrentLocale()).toBe('pl')
-        expect(mockEvents.onLocaleChanged).toHaveBeenCalledWith('pl')
-        expect(mockEvents.onRecentProjectsLoaded).toHaveBeenCalledWith(
+    it('inicjalizuje reaktywny stan projektów i języka', () => {
+        expect(vm.locale.value).toBe('pl')
+        expect(vm.recentProjects.value).toEqual(
             expect.arrayContaining([expect.objectContaining({ name: 'Gra 1' })])
         )
     })
 
     it('otwiera i zamyka modal nowego projektu ze zresetowanym stanem', () => {
         vm.openNewProjectModal()
-        expect(vm.isModalOpen()).toBe(true)
-        expect(vm.getSelectedProjectPath()).toBeNull()
-        expect(mockEvents.onModalStateChanged).toHaveBeenCalledWith(true)
-        expect(mockEvents.onSelectedFolderChanged).toHaveBeenCalledWith(null)
+        expect(vm.isNewProjectModalOpen.value).toBe(true)
+        expect(vm.selectedProjectPath.value).toBeNull()
 
         vm.closeNewProjectModal()
-        expect(vm.isModalOpen()).toBe(false)
-        expect(mockEvents.onModalStateChanged).toHaveBeenCalledWith(false)
+        expect(vm.isNewProjectModalOpen.value).toBe(false)
     })
 
     it('przełącza stan dropdowna ustawień', () => {
-        expect(vm.isDropdownOpen()).toBe(false)
+        expect(vm.isSettingsDropdownOpen.value).toBe(false)
 
         vm.toggleSettingsDropdown()
-        expect(vm.isDropdownOpen()).toBe(true)
-        expect(mockEvents.onDropdownStateChanged).toHaveBeenCalledWith(true)
+        expect(vm.isSettingsDropdownOpen.value).toBe(true)
 
         vm.closeSettingsDropdown()
-        expect(vm.isDropdownOpen()).toBe(false)
-        expect(mockEvents.onDropdownStateChanged).toHaveBeenCalledWith(false)
+        expect(vm.isSettingsDropdownOpen.value).toBe(false)
     })
 
     it('obsługuje wybór folderu', async () => {
-        const path = await vm.chooseFolder()
-        expect(path).toBe('/path/to/project')
-        expect(vm.getSelectedProjectPath()).toBe('/path/to/project')
-        expect(mockEvents.onSelectedFolderChanged).toHaveBeenCalledWith('/path/to/project')
+        const chosenPath = await vm.chooseFolder()
+        expect(chosenPath).toBe('/path/to/project')
+        expect(vm.selectedProjectPath.value).toBe('/path/to/project')
     })
 
-    it('tworzy projekt i powiadamia o sukcesie', async () => {
+    it('tworzy projekt, zapisuje ścieżkę w ProjectManager i emituje toast sukcesu', async () => {
         await vm.chooseFolder()
         const res = await vm.submitNewProject('Moja Gra')
 
@@ -114,7 +92,8 @@ describe('StartWindowViewModel (Pure Unit Tests - No DOM)', () => {
             author: 'test_user',
             projectPath: '/path/to/project',
         })
-        expect(mockEvents.onToast).toHaveBeenCalledWith(expect.any(String), 'success')
+        expect(ProjectManager.getInstance().getProjectPath()).toBe('/path/to/project')
+        expect(onToastSpy).toHaveBeenCalledWith(expect.any(String), 'success')
     })
 
     it('zwraca błąd gdy brak wybranego folderu przy submitNewProject', async () => {
@@ -122,15 +101,14 @@ describe('StartWindowViewModel (Pure Unit Tests - No DOM)', () => {
 
         expect(res.success).toBe(false)
         expect(res.error).toBe('folder_required')
-        expect(mockEvents.onToast).toHaveBeenCalledWith(expect.any(String), 'error')
+        expect(onToastSpy).toHaveBeenCalledWith(expect.any(String), 'error')
     })
 
-    it('zmienia język i odświeża projekty', async () => {
+    it('zmienia język i odświeża listę ostatnich projektów', async () => {
         const changed = await vm.changeLocale('en')
 
         expect(changed).toBe(true)
-        expect(vm.getCurrentLocale()).toBe('en')
-        expect(mockEvents.onLocaleChanged).toHaveBeenCalledWith('en')
+        expect(vm.locale.value).toBe('en')
     })
 
     it('zamyka aplikację', () => {

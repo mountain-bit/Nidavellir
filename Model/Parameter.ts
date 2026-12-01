@@ -1,4 +1,6 @@
-import { Description } from './Description'
+import { Description, type IDescriptionJSON } from './Description'
+import type { IParameterJSON, RawJsonRecord } from './types/serialization'
+import { type IRuleValidationResult, validateNumericRuleValue } from './types/validation'
 
 export type ParameterMode = 'direct' | 'formula'
 
@@ -111,33 +113,23 @@ export class Parameter {
         this.max = typeof max === 'number' && !Number.isNaN(max) ? max : null
     }
 
-    public validateValue(val: string | number): { isValid: boolean; message?: string } {
-        const num = typeof val === 'number' ? val : parseFloat(String(val))
-        if (isNaN(num)) {
-            return { isValid: false, message: 'Wartość musi być liczbą' }
-        }
-        if (this.min !== null && num < this.min) {
-            return { isValid: false, message: `Wartość nie może być mniejsza niż ${this.min}` }
-        }
-        if (this.max !== null && num > this.max) {
-            return { isValid: false, message: `Wartość nie może być większa niż ${this.max}` }
-        }
-        return { isValid: true }
+    public validateValue(val: string | number): IRuleValidationResult {
+        return validateNumericRuleValue(val, this.min, this.max)
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public static fromJSON(json: any): Parameter {
+    public static fromJSON(json: IParameterJSON | RawJsonRecord | null | undefined): Parameter {
         if (!json) return new Parameter('', '', new Description(), 'direct', '', '', null)
-        const name = json.name ?? ''
-        const descData = json.description
+        const name = typeof json.name === 'string' ? json.name : ''
+        const descData = json.description as IDescriptionJSON | null | undefined
         const mode: ParameterMode = json.mode === 'formula' ? 'formula' : 'direct'
-        const val = json.value ?? ''
-        const formula = json.formula ?? ''
+        const val =
+            typeof json.value === 'number' || typeof json.value === 'string' ? json.value : ''
+        const formula = typeof json.formula === 'string' ? json.formula : ''
         const calcVal = typeof json.calculatedValue === 'number' ? json.calculatedValue : null
         const min = typeof json.min === 'number' && !Number.isNaN(json.min) ? json.min : null
         const max = typeof json.max === 'number' && !Number.isNaN(json.max) ? json.max : null
         return new Parameter(
-            json.id || '',
+            typeof json.id === 'string' ? json.id : '',
             name,
             Description.fromJSON(descData),
             mode,
@@ -149,12 +141,11 @@ export class Parameter {
         )
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public toJSON(): any {
+    public toJSON(): IParameterJSON {
         return {
             id: this.id,
             name: this.name,
-            description: this.description,
+            description: this.description.toJSON(),
             mode: this.mode,
             value: this.value,
             formula: this.formula,

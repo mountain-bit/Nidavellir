@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 
 import {
+    closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
     launchTestApp,
@@ -26,9 +27,7 @@ test.describe('E2E: Walidacja grafu fabuły i rozwiązywanie niespójności', ()
     })
 
     test.afterEach(async () => {
-        if (app) {
-            await app.close()
-        }
+        await closeTestApp(app)
         removeTempDir(tempDir)
     })
 
@@ -75,7 +74,9 @@ test.describe('E2E: Walidacja grafu fabuły i rozwiązywanie niespójności', ()
 
         // 5. Ponowne uruchomienie walidacji – graf powinien być teraz w 100% spójny
         await mainPage.openValidationReport()
-        await expect(mainPage.validationIssuesContainer()).toContainText('w 100% poprawny')
+        await expect(mainPage.validationIssuesContainer()).toContainText(
+            /w 100% poprawny|100% valid/i
+        )
 
         // 6. Zamknięcie raportu walidacji
         await mainPage.closeValidationReport()

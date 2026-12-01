@@ -5,7 +5,7 @@ import { Inventory } from '../../Model/Inventory'
 import { type IItemModifier, Item } from '../../Model/Item'
 import { type IParagraphItemAction, Paragraph } from '../../Model/Paragraph'
 import { Tag } from '../../Model/Tag'
-import { MainWindowViewModel } from '../../ViewModel/MainWindowViewModel'
+import { MainWindowViewModel } from '../../ViewModel'
 
 describe('ItemWithModifiers - Domain Models & ViewModel (Stage 1)', () => {
     describe('Item Model', () => {
@@ -114,7 +114,7 @@ describe('ItemWithModifiers - Domain Models & ViewModel (Stage 1)', () => {
         })
 
         it('serializes and deserializes cleanly with full backward compatibility', () => {
-            const desc = new Description('Ostrze elfickie', 'Krótkie podsumowanie')
+            const desc = new Description('Krótkie podsumowanie')
             desc.setFilePath('Items/miecz/Description_Item_miecz.md')
             const tag = new Tag('tag_elf', 'Elfickie', '#10b981')
             const mod: IItemModifier = {
@@ -138,9 +138,9 @@ describe('ItemWithModifiers - Domain Models & ViewModel (Stage 1)', () => {
             const json = item.toJSON()
             expect(json.id).toBe('it_elf_sword')
             expect(json.name).toBe('Elficki Sztylet')
-            expect(json.category).toBe('weapon')
-            expect(json.slotSize).toBe(1)
-            expect(json.inStartingInventory).toBe(true)
+            expect(json.inventoryConfig.category).toBe('weapon')
+            expect(json.inventoryConfig.slotSize).toBe(1)
+            expect(json.inventoryConfig.inStartingInventory).toBe(true)
             expect(json.tags.length).toBe(1)
             expect(json.modifiers.length).toBe(1)
 
@@ -148,7 +148,7 @@ describe('ItemWithModifiers - Domain Models & ViewModel (Stage 1)', () => {
             const restored = Item.fromJSON(json)
             expect(restored.getId()).toBe('it_elf_sword')
             expect(restored.getName()).toBe('Elficki Sztylet')
-            expect(restored.getDescription().getText()).toBe('Ostrze elfickie')
+            expect(restored.getDescription().getSummary()).toBe('Krótkie podsumowanie')
             expect(restored.getDescription().getFilePath()).toBe(
                 'Items/miecz/Description_Item_miecz.md'
             )
@@ -349,7 +349,7 @@ describe('ItemWithModifiers - Domain Models & ViewModel (Stage 1)', () => {
             expect(item.getId()).toBe('it_changed')
 
             item.setDescription(new Description('Ostre ostrze'))
-            expect(item.getDescription().getText()).toBe('Ostre ostrze')
+            expect(item.getDescription().getSummary()).toBe('Ostre ostrze')
 
             const t1 = new Tag('t1', 'Broń')
             item.setTags([t1])

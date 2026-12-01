@@ -226,12 +226,33 @@ describe('Condition Polymorphic Model', () => {
 
         const statCond = Condition.fromJSON({ type: 'stat', statName: 'Intellect', value: 10 })
         expect(statCond).toBeInstanceOf(StatCondition)
+        expect(statCond.toJSON().type).toBe('stat')
 
         const skillCond = Condition.fromJSON({ type: 'skill', statName: 'Lockpicking', value: 3 })
         expect(skillCond).toBeInstanceOf(StatCondition)
+        expect(skillCond.getType()).toBe('skill')
+        expect(skillCond.toJSON().type).toBe('skill')
 
         const paramCond = Condition.fromJSON({ type: 'parameter', statName: 'Stamina', value: 50 })
         expect(paramCond).toBeInstanceOf(StatCondition)
+        expect(paramCond.getType()).toBe('parameter')
+        expect(paramCond.toJSON().type).toBe('parameter')
+
+        const customCond = Condition.fromJSON({ type: 'custom', text: 'Custom flag' })
+        expect(customCond).toBeInstanceOf(TextCondition)
+        expect(customCond.toJSON().type).toBe('custom')
+
+        const variableCond = Condition.fromJSON({ type: 'variable', text: 'quest_done == 1' })
+        expect(variableCond).toBeInstanceOf(TextCondition)
+        expect(variableCond.toJSON().type).toBe('variable')
+
+        // Order-independent setValue -> setOperator on StatCondition
+        const orderedCond = new StatCondition('sc_ord', 'Klasa', 'Klasa')
+        orderedCond.setValue('Mag')
+        orderedCond.setOperator('==')
+        expect(orderedCond.getValue()).toBe('Mag')
+        orderedCond.setValue('25')
+        expect(orderedCond.getValue()).toBe(25)
 
         const tagCond = Condition.fromJSON({ type: 'tag', tagName: 'vip' })
         expect(tagCond).toBeInstanceOf(TagCondition)

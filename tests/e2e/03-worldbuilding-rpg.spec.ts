@@ -2,7 +2,12 @@ import { ElectronApplication, expect, test } from '@playwright/test'
 import fs from 'fs'
 import path from 'path'
 
-import { createTempProjectDir, launchTestApp, removeTempDir } from './helpers/electronApp'
+import {
+    closeTestApp,
+    createTempProjectDir,
+    launchTestApp,
+    removeTempDir,
+} from './helpers/electronApp'
 import { DrawerPage, HeroModalPage, MainWindowPage, StartWindowPage } from './page-objects'
 
 test.describe('E2E: Zarządzanie światem RPG (Szuflada, Tagi, Karta Bohatera)', () => {
@@ -18,9 +23,7 @@ test.describe('E2E: Zarządzanie światem RPG (Szuflada, Tagi, Karta Bohatera)',
     })
 
     test.afterEach(async () => {
-        if (app) {
-            await app.close()
-        }
+        await closeTestApp(app)
         removeTempDir(tempDir)
     })
 

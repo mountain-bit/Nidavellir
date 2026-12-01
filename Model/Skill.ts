@@ -1,4 +1,6 @@
-import { Description } from './Description'
+import { Description, type IDescriptionJSON } from './Description'
+import type { ISkillJSON, RawJsonRecord } from './types/serialization'
+import { type IRuleValidationResult, validateNumericRuleValue } from './types/validation'
 
 export type SkillMode = 'direct' | 'stat_mod'
 
@@ -111,33 +113,32 @@ export class Skill {
         this.max = typeof max === 'number' && !Number.isNaN(max) ? max : null
     }
 
-    public validateValue(val: string | number): { isValid: boolean; message?: string } {
-        const num = typeof val === 'number' ? val : parseFloat(String(val))
-        if (isNaN(num)) {
-            return { isValid: false, message: 'Wartość musi być liczbą' }
-        }
-        if (this.min !== null && num < this.min) {
-            return { isValid: false, message: `Wartość nie może być mniejsza niż ${this.min}` }
-        }
-        if (this.max !== null && num > this.max) {
-            return { isValid: false, message: `Wartość nie może być większa niż ${this.max}` }
-        }
-        return { isValid: true }
+    public validateValue(val: string | number): IRuleValidationResult {
+        return validateNumericRuleValue(val, this.min, this.max)
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public static fromJSON(json: any): Skill {
+    public static fromJSON(json: ISkillJSON | RawJsonRecord | null | undefined): Skill {
         if (!json) return new Skill()
-        const name = json.name ?? ''
-        const descData = json.description
+        const name = typeof json.name === 'string' ? json.name : ''
+        const descData = json.description as IDescriptionJSON | null | undefined
         const mode: SkillMode = json.mode === 'stat_mod' ? 'stat_mod' : 'direct'
-        const value = json.value ?? ''
-        const statName = json.statName ?? ''
-        const modifier = json.modifier ?? ''
+        const value =
+            typeof json.value === 'number'
+                ? String(json.value)
+                : typeof json.value === 'string'
+                  ? json.value
+                  : ''
+        const statName = typeof json.statName === 'string' ? json.statName : ''
+        const modifier =
+            typeof json.modifier === 'number'
+                ? String(json.modifier)
+                : typeof json.modifier === 'string'
+                  ? json.modifier
+                  : ''
         const min = typeof json.min === 'number' && !Number.isNaN(json.min) ? json.min : null
         const max = typeof json.max === 'number' && !Number.isNaN(json.max) ? json.max : null
         return new Skill(
-            json.id || '',
+            typeof json.id === 'string' ? json.id : '',
             name,
             Description.fromJSON(descData),
             mode,
@@ -149,12 +150,11 @@ export class Skill {
         )
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public toJSON(): any {
+    public toJSON(): ISkillJSON {
         return {
             id: this.id,
             name: this.name,
-            description: this.description,
+            description: this.description.toJSON(),
             mode: this.mode,
             value: this.value,
             statName: this.statName,

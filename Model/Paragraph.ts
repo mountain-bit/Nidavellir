@@ -4,6 +4,7 @@ import { Description } from './Description'
 import { Location } from './Location'
 import { NPC } from './NPC'
 import { Tag } from './Tag'
+import type { IParagraphItemActionJSON, IParagraphJSON, RawJsonRecord } from './types/serialization'
 
 export interface IParagraphItemAction {
     id?: string
@@ -15,6 +16,25 @@ export interface IParagraphItemAction {
     description?: string
 }
 export type ParagraphItemAction = IParagraphItemAction
+
+export interface IParagraphProps {
+    id?: string
+    title?: string
+    content?: Description
+    choices?: Choice[]
+    hasCombat?: boolean
+    combat?: Combat
+    tags?: Tag[]
+    characters?: NPC[]
+    locations?: Location[] | Location | null
+    itemActions?: IParagraphItemAction[]
+    number?: number
+    randomizedNumber?: number
+    isNumberLocked?: boolean
+    position?: { x: number; y: number } | null
+    isStart?: boolean
+    isEnd?: boolean
+}
 
 export class Paragraph {
     private id: string = ''
@@ -62,6 +82,29 @@ export class Paragraph {
         } else {
             this.locations = []
         }
+    }
+
+    public static create(props: IParagraphProps = {}): Paragraph {
+        const p = new Paragraph(
+            props.id ?? '',
+            props.title ?? '',
+            props.content ?? new Description(),
+            props.choices ?? [],
+            props.hasCombat ?? false,
+            props.combat ?? new Combat('', ''),
+            props.tags ?? [],
+            props.characters ?? [],
+            props.locations ?? [],
+            props.itemActions ?? []
+        )
+        if (typeof props.number === 'number') p.setNumber(props.number)
+        if (typeof props.randomizedNumber === 'number')
+            p.setRandomizedNumber(props.randomizedNumber)
+        if (typeof props.isNumberLocked === 'boolean') p.setIsNumberLocked(props.isNumberLocked)
+        if (props.position !== undefined) p.setPosition(props.position)
+        if (props.isEnd) p.setIsEnd(true)
+        if (props.isStart) p.setIsStart(true)
+        return p
     }
 
     public getId(): string {
@@ -208,6 +251,7 @@ export class Paragraph {
     }
 
     public getLocation(): Location | null {
+        if (this.isStart) return null
         return this.locations.length > 0 ? this.locations[0] : null
     }
 
@@ -322,7 +366,8 @@ export class Paragraph {
         if (!choice.getFromParagraphId() && this.id) {
             choice.setFromParagraphId(this.id)
         }
-        const existingIdx = this.choices.findIndex(p => p.getId() === choice.getId())
+        const choiceId = choice.getId()
+        const existingIdx = choiceId ? this.choices.findIndex(p => p.getId() === choiceId) : -1
         if (existingIdx !== -1) {
             this.choices[existingIdx] = choice
             return
@@ -331,7 +376,15 @@ export class Paragraph {
     }
 
     public removeChoice(id: string): void {
-        this.choices = this.choices.filter(p => p.getId() !== id && p.getToParagraphId() !== id)
+        if (this.choices.some(p => p.getId() === id)) {
+            this.choices = this.choices.filter(p => p.getId() !== id)
+            return
+        }
+        this.choices = this.choices.filter(p => p.getToParagraphId() !== id)
+    }
+
+    public removeChoicesToParagraph(targetParagraphId: string): void {
+        this.choices = this.choices.filter(p => p.getToParagraphId() !== targetParagraphId)
     }
 
     public getChoice(id: string): Choice | undefined {
@@ -373,9 +426,9 @@ export class Paragraph {
             this.tags = []
             this.characters = []
             this.locations = []
+            this.itemActions = []
             if (this.content) {
                 if (typeof this.content.setSummary === 'function') this.content.setSummary('')
-                if (typeof this.content.setText === 'function') this.content.setText('')
                 if (typeof this.content.setFilePath === 'function') this.content.setFilePath('')
             }
         }
@@ -392,23 +445,20 @@ export class Paragraph {
         }
     }
 
-    public static fromJSON(json: Record<string, unknown> | null | undefined): Paragraph {
+    public static fromJSON(json: IParagraphJSON | RawJsonRecord | null | undefined): Paragraph {
         if (!json) return new Paragraph('')
-        const rawTags = Array.isArray(json.tags) ? json.tags : []
-        const tagsParsed = rawTags.map(t => Tag.fromJSON(t as Record<string, unknown>))
+        const raw = json as RawJsonRecord
+        const rawTags = Array.isArray(raw.tags) ? raw.tags : []
+        const tagsParsed = rawTags.map(t => Tag.fromJSON(t as RawJsonRecord | string))
         const title =
-            typeof json.title === 'string'
-                ? json.title
-                : typeof json.name === 'string'
-                  ? json.name
-                  : ''
-        const content = json.content as Record<string, unknown> | undefined
-        const rawChoices = Array.isArray(json.choices) ? json.choices : []
-        const paragraphId = typeof json.id === 'string' ? json.id : ''
+            typeof raw.title === 'string' ? raw.title : typeof raw.name === 'string' ? raw.name : ''
+        const content = raw.content as RawJsonRecord | undefined
+        const rawChoices = Array.isArray(raw.choices) ? raw.choices : []
+        const paragraphId = typeof raw.id === 'string' ? raw.id : ''
         const seenChoiceIds = new Set<string>()
         const choices: Choice[] = []
         for (const rawChoice of rawChoices) {
-            const ch = Choice.fromJSON(rawChoice as Record<string, unknown>)
+            const ch = Choice.fromJSON(rawChoice as RawJsonRecord)
             if (!ch.getFromParagraphId() && paragraphId) {
                 ch.setFromParagraphId(paragraphId)
             }
@@ -418,34 +468,35 @@ export class Paragraph {
             if (ch.getId()) seenChoiceIds.add(ch.getId())
             choices.push(ch)
         }
-        const hasCombat = typeof json.hasCombat === 'boolean' ? json.hasCombat : false
-        const combatData = json.combat as Record<string, unknown> | undefined
+        const hasCombat = typeof raw.hasCombat === 'boolean' ? raw.hasCombat : false
+        const combatData = raw.combat as RawJsonRecord | undefined
 
-        const rawCharacters = Array.isArray(json.characters) ? json.characters : []
-        const charactersParsed = rawCharacters.map(c => NPC.fromJSON(c as Record<string, unknown>))
-        const rawLocations = Array.isArray(json.locations) ? json.locations : []
+        const rawCharacters = Array.isArray(raw.characters) ? raw.characters : []
+        const charactersParsed = rawCharacters.map(c => NPC.fromJSON(c as RawJsonRecord))
+        const rawLocations = Array.isArray(raw.locations) ? raw.locations : []
         let locationsParsed: Location[] = rawLocations.map(l =>
-            Location.fromJSON(l as Record<string, unknown>)
+            Location.fromJSON(l as RawJsonRecord)
         )
         if (locationsParsed.length === 0) {
-            const locationData = json.location as Record<string, unknown> | undefined
+            const locationData = raw.location as RawJsonRecord | undefined
             if (locationData) {
                 locationsParsed = [Location.fromJSON(locationData)]
             }
         }
 
-        const rawItemActions = json.itemActions ?? json.items ?? json.przedmioty ?? []
+        const rawItemActions = raw.itemActions ?? raw.items ?? raw.przedmioty ?? []
         const itemActionsParsed: IParagraphItemAction[] = Array.isArray(rawItemActions)
-            ? rawItemActions.map((it: any, idx: number) => {
-                  if (typeof it === 'string') {
+            ? rawItemActions.map((rawIt, idx: number) => {
+                  if (typeof rawIt === 'string') {
                       return {
                           id: `act_${idx}_${Date.now()}`,
-                          itemId: it,
-                          itemName: it,
+                          itemId: rawIt,
+                          itemName: rawIt,
                           action: 'give',
                           quantity: 1,
                       }
                   }
+                  const it = rawIt as IParagraphItemActionJSON
                   return {
                       id: it.id || `act_${idx}_${Date.now()}`,
                       itemId: it.itemId || it.id || '',
@@ -471,16 +522,16 @@ export class Paragraph {
             locationsParsed,
             itemActionsParsed
         )
-        if (typeof json.number === 'number') p.number = json.number
-        if (typeof json.randomizedNumber === 'number') p.randomizedNumber = json.randomizedNumber
-        if (typeof json.isNumberLocked === 'boolean') p.isNumberLocked = json.isNumberLocked
-        if (typeof json.isStart === 'boolean') {
-            p.isStart = json.isStart
+        if (typeof raw.number === 'number') p.number = raw.number
+        if (typeof raw.randomizedNumber === 'number') p.randomizedNumber = raw.randomizedNumber
+        if (typeof raw.isNumberLocked === 'boolean') p.isNumberLocked = raw.isNumberLocked
+        if (typeof raw.isStart === 'boolean') {
+            p.isStart = raw.isStart
         } else if (p.id === 'start' || p.id === 'START') {
             p.isStart = true
         }
-        if (typeof json.isEnd === 'boolean') {
-            p.isEnd = json.isEnd
+        if (typeof raw.isEnd === 'boolean') {
+            p.isEnd = raw.isEnd
         }
 
         if (p.isStart) {
@@ -491,13 +542,12 @@ export class Paragraph {
             p.itemActions = []
             if (p.content) {
                 if (typeof p.content.setSummary === 'function') p.content.setSummary('')
-                if (typeof p.content.setText === 'function') p.content.setText('')
                 if (typeof p.content.setFilePath === 'function') p.content.setFilePath('')
             }
         }
 
-        if (json.position && typeof json.position === 'object') {
-            const pos = json.position as Record<string, unknown>
+        if (raw.position && typeof raw.position === 'object') {
+            const pos = raw.position as RawJsonRecord
             if (typeof pos.x === 'number' && typeof pos.y === 'number') {
                 p.position = { x: pos.x, y: pos.y }
             }
@@ -506,7 +556,7 @@ export class Paragraph {
         return p
     }
 
-    public toJSON(): Record<string, unknown> {
+    public toJSON(): IParagraphJSON {
         return {
             id: this.id,
             title: this.title,
@@ -517,9 +567,7 @@ export class Paragraph {
             tags: this.tags.map(t => t.toJSON()),
             characters: this.characters.map(c => c.toJSON()),
             locations: this.locations.map(l => l.toJSON()),
-            location: this.locations.length > 0 ? this.locations[0].toJSON() : null,
             itemActions: this.itemActions,
-            items: this.itemActions,
             number: this.number,
             randomizedNumber: this.randomizedNumber,
             isNumberLocked: this.isNumberLocked,

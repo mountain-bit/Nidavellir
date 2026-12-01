@@ -1,12 +1,15 @@
-import { Description } from './Description'
+import { Description, type IDescriptionJSON } from './Description'
+import type { IStatJSON, RawJsonRecord } from './types/serialization'
+import {
+    type IRuleValidationResult,
+    validateListRuleValue,
+    validateNumericRuleValue,
+} from './types/validation'
 
 export type StatKind = 'numeric' | 'list'
 
-export interface IStatValidationResult {
-    valid: boolean
-    error?: string
-}
-export type StatValidationResult = IStatValidationResult
+export type IStatValidationResult = IRuleValidationResult
+export type StatValidationResult = IRuleValidationResult
 
 export class Stat {
     private id: string = ''
@@ -120,56 +123,35 @@ export class Stat {
         this.options = this.options.filter(o => o !== trimmed)
     }
 
-    public validateValue(val: string | number): IStatValidationResult {
+    public validateValue(val: string | number): IRuleValidationResult {
         if (this.statKind === 'numeric') {
-            if (val === '' || val === null || val === undefined) {
-                return { valid: true }
-            }
-            const num = Number(val)
-            if (isNaN(num)) {
-                return { valid: false, error: 'Wartość musi być liczbą.' }
-            }
-            if (this.min !== null && num < this.min) {
-                return { valid: false, error: `Wartość nie może być mniejsza niż ${this.min}.` }
-            }
-            if (this.max !== null && num > this.max) {
-                return { valid: false, error: `Wartość nie może być większa niż ${this.max}.` }
-            }
-            return { valid: true }
+            return validateNumericRuleValue(val, this.min, this.max)
         }
-
         if (this.statKind === 'list') {
-            const strVal = String(val ?? '').trim()
-            if (!strVal) {
-                return { valid: true }
-            }
-            if (this.options.length > 0 && !this.options.includes(strVal)) {
-                return { valid: false, error: 'Wartość musi być jedną z dozwolonych opcji.' }
-            }
-            return { valid: true }
+            return validateListRuleValue(val, this.options)
         }
-
         return { valid: true }
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public static fromJSON(json: any): Stat {
+    public static fromJSON(json: IStatJSON | RawJsonRecord | null | undefined): Stat {
         if (!json) return new Stat('', '', new Description(), '')
-        const name = json.name ?? ''
-        const descData = json.description
-        const val = json.value ?? ''
+        const name = typeof json.name === 'string' ? json.name : ''
+        const descData = json.description as IDescriptionJSON | null | undefined
+        const val =
+            typeof json.value === 'number' || typeof json.value === 'string' ? json.value : ''
 
-        let statKind: StatKind = json.statKind ?? json.kind ?? 'numeric'
+        let statKind: StatKind =
+            (json.statKind as StatKind | undefined) ??
+            (json.kind as StatKind | undefined) ??
+            'numeric'
         const rawMin =
             json.min !== undefined && json.min !== null && json.min !== '' ? Number(json.min) : null
         const min = rawMin !== null && !isNaN(rawMin) ? rawMin : null
         const rawMax =
             json.max !== undefined && json.max !== null && json.max !== '' ? Number(json.max) : null
         const max = rawMax !== null && !isNaN(rawMax) ? rawMax : null
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const options: string[] = Array.isArray(json.options)
-            ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              json.options.map((o: any) => String(o).trim()).filter(Boolean)
+            ? json.options.map(o => String(o).trim()).filter(Boolean)
             : []
 
         if (!json.statKind && options.length > 0) {
@@ -177,7 +159,7 @@ export class Stat {
         }
 
         return new Stat(
-            json.id || '',
+            typeof json.id === 'string' ? json.id : '',
             name,
             Description.fromJSON(descData),
             val,
@@ -188,12 +170,11 @@ export class Stat {
         )
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public toJSON(): any {
+    public toJSON(): IStatJSON {
         return {
             id: this.id,
             name: this.name,
-            description: this.description,
+            description: this.description.toJSON(),
             value: this.value,
             type: 'stat',
             statKind: this.statKind,

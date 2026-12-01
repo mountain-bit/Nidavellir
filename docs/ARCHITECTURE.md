@@ -13,16 +13,17 @@ The Gamebook Engine is an advanced desktop application designed for visual and t
 | Domain                          | Technology / Tool                                    | Role & Scope                                                                          |
 | :------------------------------ | :--------------------------------------------------- | :------------------------------------------------------------------------------------ |
 | **Desktop Platform**            | **Electron 41**                                      | Multi-process runtime environment (Node.js + Chromium)                                |
-| **Language**                    | **TypeScript 6** / **JavaScript (ES2020)**           | Static typing across Models, ViewModels, Modules, and Utilities                       |
+| **Frontend Framework**          | **Vue 3.5** (`<script setup lang="ts">`)             | Reactive Single-File Components in `Renderer/components/`                             |
+| **Language**                    | **TypeScript 6** / **JavaScript (ES2020)**           | Static typing across Models, ViewModels, Services, Modules, Utilities, and Vue SFCs   |
 | **Styling & UI**                | **Tailwind CSS v4** (`@tailwindcss/cli`)             | Modern, minimalist interface with curated dark theme palette (`#18181b`)              |
 | **Graph Visualization**         | **Cytoscape.js 3.33** + **Web Components**           | Node-based story canvas, bezier/curved edge routing, pan/zoom, anti-crossing          |
-| **Rich Text Editor**            | **TipTap 2.x** (`@tiptap/core`)                      | WYSIWYG Markdown, dialogue blocks, `@` entity mentions, custom text styles            |
-| **Document Export**             | **docx 8.x** + **Chromium printToPDF**               | Structured DOCX publishing, print-ready PDF with `@page` styling, standalone HTML     |
-| **Backup & Archive**            | **JSZip 3.x**                                        | Self-contained project zip packaging and automated restoration                        |
-| **Image Processing**            | **HTML5 Canvas 2D Engine**                           | In-app crop, scale, rotate, flip, and real-time color filters (`ImageProcessor.ts`)   |
-| **Bundler & Build Pipeline**    | **esbuild 0.28** (`scripts/build-renderer.js`)       | Blazing fast ESM module bundling into `dist/`                                         |
-| **Internationalization (i18n)** | **i18next** + `i18next-fs-backend`                   | Synchronized localization: Polish (`pl`), English (`en`), German (`de`)               |
-| **Automated Testing**           | **Vitest 1.6** + **happy-dom**                       | Unit, domain logic, IPC handlers, and DOM Web Component tests (133 files, 1664 tests) |
+| **Rich Text Editor**            | **TipTap 3.x** (`@tiptap/core`)                      | WYSIWYG Markdown, dialogue blocks, `@` entity mentions, custom text styles            |
+| **Document Export**             | **docx 9.x** + **Chromium printToPDF**               | Structured DOCX publishing, print-ready PDF with `@page` styling, standalone HTML     |
+| **Backup & Archive**            | **archiver 8** + **adm-zip 0.6**                     | Self-contained project zip packaging and automated restoration                        |
+| **Image Processing**            | **HTML5 Canvas 2D Engine**                           | Unified `Modules/ImageEditor/ImageProcessor.ts` for crop, scale, rotate, flip, filters |
+| **Bundler & Typecheck**         | **Vite 5.4** + **vue-tsc 3.3** (`vite.config.ts`)    | Multi-page renderer build into `dist/renderer/` and full SFC type checking            |
+| **Internationalization (i18n)** | **i18next** + `useI18nViewModel()`                   | Reactive localization: English (`en`), Polish (`pl`), German (`de`) with parity tests |
+| **Automated Testing**           | **Vitest 1.6** + **Vue Test Utils** + **Playwright** | Unit, domain logic, IPC, SFC integration (139 files, 900+ tests) & E2E suites         |
 | **Code Quality & Tooling**      | **ESLint**, **Prettier**, **Husky**, **lint-staged** | Code consistency, static analysis, automated formatting, pre-commit hooks             |
 
 ---
@@ -37,15 +38,15 @@ The application strictly adheres to Electron security best practices:
 
 ```mermaid
 graph TB
-    subgraph RendererProcess["Renderer Process (Chromium / UI / MVVM)"]
-        View["Views (HTML / Tailwind CSS / Web Components)"]
-        UIModules["UI Controller Modules (View/ui/*)"]
+    subgraph RendererProcess["Renderer Process (Chromium / Vue 3 / MVVM)"]
+        View["Renderer Entries & Tailwind CSS (Renderer/)"]
+        UIModules["Vue 3 SFCs & Composables (Renderer/components/*)"]
         GraphModule["Graph Subsystem (Modules/Graph / Cytoscape)"]
         EditorModule["Editor Subsystem (Modules/Editor / TipTap)"]
         ImageEditorModule["Image Processing (Modules/ImageEditor)"]
-        ViewModel["ViewModels (ViewModel/*)"]
+        ViewModel["Reactive ViewModels (ViewModel/*)"]
         DomainModel["Domain Models (Model/*)"]
-        FrontendServices["Frontend Services (ProjectManager, GraphValidator)"]
+        FrontendServices["Frontend Services (Services/*)"]
 
         View --> UIModules
         UIModules --> ViewModel
@@ -86,7 +87,7 @@ graph TB
 
         subgraph UtilsDomain["Security & Utilities (Utils/)"]
             FSSecurity["Utils/fs/fsSecurity.js"]
-            PathSanitizer["Utils/fs/pathSanitizer.js"]
+            PathSanitizer["Utils/fs/pathSanitizerCjs.js"]
             MainI18n["Utils/i18n/i18n.js"]
         end
     end
@@ -183,22 +184,21 @@ SilnikGierParagrafowych/
 │   ├── MainWindowViewModel.ts  # Main editor state: ribbon, drawers, faceted search, history
 │   └── StartWindowViewModel.ts # Launcher state: project creation, modal dialogs, i18n
 │
-├── View/                       # View layer
-│   ├── MainWindow.html         # Main editor template (Ribbon, drawer, workspace, sidebar)
-│   ├── MainWindow.js           # Main view coordinator (wires UI modules to ViewModel)
-│   ├── MainWindow.css          # Input Tailwind CSS v4 source styles
-│   ├── MainWindow.generated.css# Compiled production stylesheet
-│   ├── StartWindow.html        # Launcher / Welcome window template
-│   └── ui/                     # Modular view controllers organized by feature domain
-│       ├── assets/             # Modular media subsystem (common/, picker/, manager/, editor/)
-│       ├── common/             # Shared HTML templates, story graph validator adapter, avatar rendering
-│       ├── detailsPanel/       # Right property inspector (choice/, combat/, item/, history bar)
-│       ├── drawer/             # Left drawer entity lists, search, faceted filters
-│       ├── editor/             # TipTap Markdown toolbar, custom styles, font browser, entity link
-│       ├── graph/              # Cytoscape coordinator, zoom controls, drop zones
-│       ├── modals/             # Export modal, hero modal, NPC folio, playtest modal
-│       ├── project/            # Project saver, state tracker, autosave service
-│       └── workspace/          # Workspace coordinator, top bar toolbar, quick search (Ctrl+K)
+├── Renderer/                   # Vue 3 + Vite presentation layer
+│   ├── StartWindow.html        # Launcher / Welcome window HTML entry
+│   ├── MainWindow.html         # Main editor HTML entry
+│   ├── entries/                # Vue app bootstrap entries (startWindow.ts, mainWindow.ts)
+│   ├── styles/                 # main.css (Tailwind source) & main.generated.css (compiled)
+│   ├── composables/            # Shared Vue composables (hotkeys, resizers, bootstrap)
+│   └── components/             # Modular Vue 3 SFCs organized by feature domain
+│       ├── assets/             # AssetManagerModal, AssetPickerModal, ImageEditorModal
+│       ├── canvas/             # CenterWorkspace, StoryGraphWorkspace, MarkdownEditorWorkspace
+│       ├── common/             # WorkspacePopoversAndMenus
+│       ├── drawer/             # LeftIconRail, LeftDrawer, Narrative/World/System panes
+│       ├── inspector/          # RightInspectorSidebar & entity property inspectors
+│       ├── layout/             # MainApp, TopBar
+│       ├── modals/             # Export, Hero, NPC, Playtest, QuickSearch, Validation, Editor modals
+│       └── start/              # StartApp, CreateProjectModal, LanguageDropdown, RecentProjectsList
 │
 ├── Modules/                    # Self-contained feature modules
 │   ├── Graph/                  # Story graph interactive visualization subsystem
@@ -245,8 +245,8 @@ SilnikGierParagrafowych/
 │   │   └── assetUsageTracker.ts# Asset reference tracking and refactoring across project
 │   ├── fs/
 │   │   ├── fsSecurity.js       # Path traversal defense, directory resolver, atomic writes
-│   │   ├── pathSanitizer.js    # Diacritic removal, slugification, collision avoidance (Node)
-│   │   └── pathSanitizer.ts    # Browser-compatible TypeScript sanitizer
+│   │   ├── pathSanitizerCjs.js # Diacritic removal, slugification, collision avoidance (Node CJS bridge)
+│   │   └── pathSanitizer.ts    # Browser-compatible TypeScript sanitizer (ESM)
 │   ├── i18n/
 │   │   ├── i18n.js             # Main process i18next backend configuration
 │   │   └── translate.ts        # Renderer i18n client (typed keys, reactive language changes)
@@ -261,15 +261,16 @@ SilnikGierParagrafowych/
 │   ├── en/translation.json     # English
 │   └── de/translation.json     # German
 │
+├── vite.config.ts              # Vite multi-page build configuration (dist/renderer/)
 ├── scripts/                    # Build scripts and tooling
-│   ├── build-renderer.js       # esbuild compilation script for renderer modules
 │   └── check-licenses.js       # Dependency license verification script
 │
 ├── types/                      # Global TypeScript definitions
 │   ├── global.d.ts             # Window interface extensions (electronAPI)
 │   ├── ipc.d.ts                # Data contract interfaces for IPC payloads
-│   ├── viewModules.d.ts        # Ambient module declarations for JS view controllers
-│   └── html.d.ts               # HTML string import definitions
+│   ├── vue.d.ts                # Vue 3 SFC module definitions
+│   ├── assets.d.ts             # CSS & HTML static asset import definitions
+│   └── cytoscape.d.ts          # Cytoscape ESM shim
 │
 ├── tests/                      # Automated test suite (Vitest)
 │   ├── IPC/                    # IPC channel integration and service handling tests
@@ -368,8 +369,8 @@ The UI layer is structured according to the **Model-View-ViewModel (MVVM)** patt
     - Faceted search algorithms (filtering paragraphs by query, tag, scene, or NPC).
     - Selection history tracking with breadcrumb navigation.
     - Graph visual preferences (curved vs straight lines, zoom sensitivity).
-3. **View & UI Controllers** (`View/MainWindow.html`, `View/ui/*`):
-   Declarative HTML views styled with Tailwind CSS, driven by modular JavaScript controllers receiving a unified `appContext` (`ctx`).
+3. **Renderer (`Renderer/components/`, `Renderer/composables/`)**:
+   Declarative Vue 3 `<script setup lang="ts">` Single-File Components styled with Tailwind CSS, consuming reactive ViewModel composables without legacy global `appContext`.
 
 ### 5.2. Runtime Project Singleton (`ProjectManager`)
 
@@ -409,8 +410,8 @@ graph LR
     - Dead ends (paragraphs without choices and not marked as story endings).
     - Unreachable nodes (disconnected narrative islands).
     - Cycles and infinite loops with visual loop path tracing.
-- **Playtester Walkthrough Debugger (`View/ui/modals/playtest/`)**:
-  Allows authors to test their gamebooks interactively directly within the IDE, powered by a decoupled simulation engine (`playtestEngine.js`), custom markdown choices renderer (`playtestMarkdown.js`), and interactive modal view (`playtestModal.js`) with step undo capability.
+- **Playtester Walkthrough Debugger (`Renderer/components/modals/PlaytestSimulatorModal.vue` & `Services/playtest/PlaytestEngineService.ts`)**:
+  Allows authors to test their gamebooks interactively directly within the IDE, powered by a decoupled simulation engine (`PlaytestEngine`), markdown formatter (`formatPlaytestMarkdown`), and reactive Vue modal with step undo capability.
 
 ---
 
@@ -462,16 +463,19 @@ The engine features a synchronized multi-language architecture supporting Englis
 The application features an automated, high-velocity developer workflow:
 
 ```bash
-# Launch development mode (Tailwind CSS + TypeScript check + esbuild + Electron):
+# Launch development mode (Tailwind CSS + Vite build + vue-tsc + Electron):
 pnpm start
 
 # Build production assets:
 pnpm build
 
-# Watch renderer TypeScript files with esbuild:
+# Type-check TypeScript + Vue SFCs:
+pnpm run typecheck
+
+# Watch renderer Vue/TypeScript files with Vite:
 pnpm renderer:watch
 
-# Execute the complete Vitest test suite (133 test files, 1664 tests):
+# Execute the complete Vitest test suite (139 test files, 900+ tests):
 pnpm test:run
 
 # Lint and auto-format the codebase:
@@ -493,3 +497,7 @@ pnpm format
     - [Choice Subsystem Architecture (CHOICE_SUBSYSTEM.md)](CHOICE_SUBSYSTEM.md)
 - Reference for custom TipTap editor extensions, blocks, and transclusion:
     - [Editor Extensions (EDITOR_EXTENSIONS.md)](EDITOR_EXTENSIONS.md)
+- Full functional catalog, 27 Use Cases (`UC-01`–`UC-27`), and UML diagrams/specification:
+    - [Functionalities, Use Cases & UML Specification (FUNCTIONALITIES_AND_USE_CASES.md)](FUNCTIONALITIES_AND_USE_CASES.md)
+- Non-functional requirements (performance SLAs, security, reliability, usability, maintainability, portability, licensing):
+    - [Non-Functional Requirements Specification (NON_FUNCTIONAL_REQUIREMENTS.md)](NON_FUNCTIONAL_REQUIREMENTS.md)

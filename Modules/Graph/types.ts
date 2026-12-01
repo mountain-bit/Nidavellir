@@ -20,6 +20,8 @@ export interface IStoryGraphOptions {
     lineStyle?: ConnectionLineStyle
     onSelectParagraph: (p: Paragraph, scene?: Scene) => void
     onSelectScene?: (scene: Scene) => void
+    onParagraphContextMenu?: (p: Paragraph, x: number, y: number) => void
+    onSceneContextMenu?: (scene: Scene, x: number, y: number) => void
     onSceneAssignmentChange?: (scene: Scene, paragraphs: Paragraph[]) => void
     onItemAssigned?: (
         target: Paragraph | Scene,
