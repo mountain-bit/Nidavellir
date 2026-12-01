@@ -5,7 +5,7 @@ import path from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { ProjectManager } from '../../Services/project/ProjectManager'
-import { extractProjectData } from '../../View/mockData.js'
+import { createProjectViewModel } from '../../ViewModel'
 
 const require = createRequire(import.meta.url)
 
@@ -249,10 +249,10 @@ describe('Main Process Services & File System Operations', () => {
             expect(projectInstance.getAuthor()).toBe('Tester')
 
             // Extract project data for MainWindow
-            const extracted = extractProjectData(projectInstance)
-            expect(extracted.projectCharacters).toHaveLength(0)
-            expect(extracted.projectScenes).toHaveLength(0)
-            expect(extracted.projectLocations).toHaveLength(0)
+            const projectVm = createProjectViewModel(projectInstance)
+            expect(projectVm.characters.value).toHaveLength(0)
+            expect(projectVm.scenes.value).toHaveLength(0)
+            expect(projectVm.locations.value).toHaveLength(0)
 
             // Add an NPC and reload
             await EntityService.createEntity({
@@ -270,9 +270,9 @@ describe('Main Process Services & File System Operations', () => {
                 reopened.entities,
                 tempDir
             )
-            const reExtracted = extractProjectData(reloadedInstance)
-            expect(reExtracted.projectCharacters).toHaveLength(1)
-            expect(reExtracted.projectCharacters[0].getName()).toBe('Bohater Cyklu')
+            const reloadedVm = createProjectViewModel(reloadedInstance)
+            expect(reloadedVm.characters.value).toHaveLength(1)
+            expect(reloadedVm.characters.value[0].getName()).toBe('Bohater Cyklu')
         })
     })
 

@@ -7,7 +7,7 @@ This document is the **single source of truth** for AI agents operating in this 
 ## 1. Project Overview
 
 A desktop application for **creating, editing, and managing gamebook (paragraph) games**.
-Built on **Electron** with **TypeScript** domain logic, **plain JavaScript** view controllers, and **Tailwind CSS 4** styling. Features include: interactive branching storylines, scenes, paragraphs, choices, combat mechanics, NPC databases, player character sheets, items, traits (stats, skills, parameters, features), and a Cytoscape.js-powered story graph editor.
+Built on **Electron** with **TypeScript** domain logic, **Vue 3** (`<script setup lang="ts">`) single-file components bundled by **Vite**, and **Tailwind CSS 4** styling. Features include: interactive branching storylines, scenes, paragraphs, choices, combat mechanics, NPC databases, player character sheets, items, traits (stats, skills, parameters, features), in-app image processing, interactive playtesting, multi-format export (PDF, DOCX, HTML, ZIP), and a Cytoscape.js-powered story graph editor.
 
 ---
 
@@ -17,64 +17,55 @@ Built on **Electron** with **TypeScript** domain logic, **plain JavaScript** vie
 | --------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------- |
 | Desktop framework     | **Electron 41.5**                    | Multi-process (Chromium + Node.js). `contextIsolation: true`, `nodeIntegration: false`    |
 | Runtime               | **Node.js ≥20 <22, pnpm ≥9 <10**     | Enforced via `engines` in `package.json`. **Always use `pnpm`**, never `npm`              |
-| Domain logic language | **TypeScript 6+** (`strict`)         | Pure domain models and MVVM presentation logic, compiled by esbuild                       |
-| View controllers      | **Plain JavaScript (ES modules)**    | `View/*.js`, `View/ui/**/*.js` — ESM in browser, CommonJS on main process                 |
+| Domain & UI language  | **TypeScript 6+** (`strict`)         | Pure domain models, MVVM ViewModels, Services, Modules, and Vue 3 SFCs                    |
+| Frontend framework    | **Vue 3.5+** (`<script setup>`)      | Reactive Single-File Components in `Renderer/components/`                                 |
 | Main process          | **Plain JavaScript (CommonJS)**      | `main.js`, `main/**/*.js` — CommonJS `require()`                                          |
-| Bundler               | **esbuild 0.28+**                    | Bundles TS→ESM for the renderer. Config: `scripts/build-renderer.js`                      |
-| UI & Styling          | **HTML5 + Tailwind CSS 4.3+**        | `@tailwindcss/cli`, source `View/MainWindow.css` → `View/MainWindow.generated.css`        |
+| Bundler & Typecheck   | **Vite 5.4 + vue-tsc 3.3**           | Multi-page renderer build (`vite.config.ts`) + full SFC type-checking (`pnpm run typecheck`) |
+| UI & Styling          | **HTML5 + Tailwind CSS 4.3+**        | `@tailwindcss/cli`, source `Renderer/styles/main.css` → `Renderer/styles/main.generated.css` |
 | Graph visualization   | **Cytoscape.js 3.33+**               | Node-graph renderer with custom Web Components (`<paragraph-node>`, `<scene-node>`)       |
-| Rich text editor      | **TipTap 2.x**                       | Headings, dialog blocks, `@` entity mentions, custom text styles, Google Fonts catalog    |
-| Export & Publishing   | **docx 8.x + printToPDF**            | Structured DOCX documents, print-ready PDF via Chromium, standalone HTML                  |
-| Backup & Archive      | **JSZip 3.x**                        | Self-contained project zip export and instant restore                                     |
-| Image processing      | **HTML5 Canvas 2D**                  | Custom `ImageProcessor.ts`: crop, scale, rotate, flip, and color adjustment filters       |
-| Testing               | **Vitest 1.x + happy-dom 20+**       | Fast unit/integration tests. 76 test files, 821 tests. Coverage via `@vitest/coverage-v8` |
-| Linting               | **ESLint 8 + @typescript-eslint 7**  | Type-aware rules for `.ts`, standard `espree` for `.js`                                   |
+| Rich text editor      | **TipTap 3.x**                       | Headings, dialog blocks, `@` entity mentions, custom text styles, Google Fonts catalog    |
+| Export & Publishing   | **docx 9.x + printToPDF**            | Structured DOCX documents, print-ready PDF via Chromium, standalone HTML                  |
+| Backup & Archive      | **archiver 8 + adm-zip 0.6**         | Self-contained project zip export and instant restore                                     |
+| Image processing      | **HTML5 Canvas 2D**                  | Unified `Modules/ImageEditor/ImageProcessor.ts`: crop, scale, rotate, flip, color filters |
+| Testing               | **Vitest 1.x + happy-dom 20+ + Vue Test Utils** | Fast unit/integration tests (139 test files, 900+ tests) + Playwright E2E (`tests/e2e/`) |
+| Linting               | **ESLint 8 + @typescript-eslint 7**  | Type-aware rules for `.ts` (`no-explicit-any: error`), standard `espree` for `.js`        |
 | Formatting            | **Prettier 3**                       | No semicolons, single quotes, trailing commas `es5`, 100 char width, 4-space indent       |
 | Import ordering       | **eslint-plugin-simple-import-sort** | Auto-sorted imports and exports in all `.ts` / `.js` files                                |
 | Git hooks             | **Husky 9 + lint-staged 15**         | `pre-commit`: Prettier + ESLint fix. `pre-push`: license check + test suite               |
-| Localization (i18n)   | **i18next 26 + i18next-fs-backend**  | Three locales: `en` (canonical default), `pl`, `de`                                       |
+| Localization (i18n)   | **i18next 26 + useI18nViewModel**    | Reactive localization across `en` (canonical default), `pl`, `de` with automated parity tests |
 | License compliance    | **`scripts/check-licenses.js`**      | Allowlist: MIT, ISC, Apache-2.0, BSD-2/3, 0BSD, CC0-1.0, MPL-2.0, Python-2.0              |
 
 ---
 
 ## 3. Core Architecture & Design Patterns
 
-### 3.1. MVVM (Model–View–ViewModel)
+### 3.1. MVVM (Model–View–ViewModel) with Vue 3
 
 ```
-Model (pure TS)  ←→  ViewModel (TS)  ←→  View (HTML + JS controllers)
-                          ↑
-                     Services (TS)
+Model (pure TS)  ←→  ViewModel (Vue reactive composables + Core VMs)  ←→  Renderer (Vue 3 SFCs)
+                           ↑
+                      Services (pure TS, decoupled ports)
 ```
 
-- **Model (`Model/*.ts`)** — Pure domain classes. Private fields, public getters/setters. Each class has `toJSON()` and `static fromJSON()`. **No UI, no Electron imports.**
-- **ViewModel (`ViewModel/*.ts`)** — Presentation logic, selection state, search/filter, undo history. Instantiated in View JS, never in Model.
-- **View (`View/*.html`, `View/*.js`, `View/ui/*.js`)** — HTML views loaded by Electron BrowserWindows. Modular UI controllers in `View/ui/`.
-- **Services (`Services/*.ts`)** — Cross-cutting concerns (e.g. `ProjectManager` singleton).
+- **Model (`Model/*.ts`)** — Pure domain classes. Private fields, public getters/setters. Each class has `toJSON()` and `static fromJSON()`. **Zero UI, zero Electron, zero `Modules/` imports** (shared metadata types live in `Model/types/editorMetadata.ts`).
+- **ViewModel (`ViewModel/*.ts`, `ViewModel/mainWindow/*`)** — Presentation logic and reactive Vue 3 singletons (`useProjectViewModel`, `useWorkspaceViewModel`, `useDrawerViewModel`, `useInspectorViewModel`, `useModalCoordinator`, `useI18nViewModel`, `useProjectActionsViewModel`, `useQuickSearchViewModel`, `useValidationModalViewModel`, `useContextMenuViewModel`, `useGraphBridgeViewModel`).
+- **Renderer (`Renderer/`)** — HTML entries (`StartWindow.html`, `MainWindow.html`), Vue 3 mount points (`Renderer/entries/`), composables (`Renderer/composables/`), Tailwind styles (`Renderer/styles/`), and modular Vue 3 SFCs (`Renderer/components/`).
+- **Services (`Services/*.ts`)** — Pure TypeScript application services (`ProjectManager`, `ProjectPersistenceService`, `AutoSaveService`, `GraphValidationService`, `GamebookCompilerService`, `PlaytestEngineService`, `CombatSyncService`, `ItemExportService`, `RulesExportService`, `QuickSearchService`, `AssetHelperService`, `TemplateMergerService`, etc.). **Zero `ViewModel/` or `Renderer/` imports** — persistence contracts are injected via `Services/project/types.ts`.
 
-### 3.2. Modular View Controllers & Context Object Pattern
+### 3.2. Modular Vue 3 Presentation Layer (`Renderer/components/`)
 
-The View layer is split into focused controller modules in `View/ui/` subdirectories:
+| Subdirectory | Key Components & Responsibilities |
+| ------------ | --------------------------------- |
+| `start/`     | `StartApp.vue`, `CreateProjectModal.vue`, `LanguageDropdown.vue`, `RecentProjectsList.vue` — launcher window |
+| `layout/`    | `MainApp.vue`, `TopBar.vue` — main IDE shell, autosave lifecycle, global hotkeys, top toolbar |
+| `drawer/`    | `LeftIconRail.vue`, `LeftDrawer.vue`, `DrawerNarrativePanes.vue`, `DrawerWorldPanes.vue`, `DrawerSystemPanes.vue` — entity lists, search, filters, settings |
+| `canvas/`    | `CenterWorkspace.vue`, `StoryGraphWorkspace.vue`, `MarkdownEditorWorkspace.vue` — Cytoscape story graph & TipTap Markdown workspace |
+| `inspector/` | `RightInspectorSidebar.vue`, `InspectorHistoryBar.vue`, `paragraph/`, `choice/`, `combat/`, `item/`, `character/`, `traits/`, `world/` — entity property inspectors |
+| `assets/`    | `AssetManagerModal.vue`, `AssetPickerModal.vue`, `ImageEditorModal.vue`, `ImageEditorControls.vue` — media library, usage tracking, Canvas 2D editor |
+| `modals/`    | `ModalsHost.vue`, `HeroFolioModal.vue`, `NpcFolioModal.vue`, `ExportProjectModal.vue`, `PlaytestSimulatorModal.vue`, `QuickSearchModal.vue`, `ValidationReportModal.vue`, `UnsavedChangesModal.vue`, `HelpShortcutsModal.vue`, `CustomStyleModal.vue`, `DescriptionEmbedModal.vue`, `EntityLinkModal.vue`, `FontBrowserModal.vue`, `StyleEditorModal.vue` |
+| `common/`    | `WorkspacePopoversAndMenus.vue` — context menus & color picker popover |
 
-| Subdirectory    | Key Modules & Responsibilities                                                                                                                                                                                                                                    |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `assets/`       | Modular media subsystem (`common/`, `picker/`, `manager/`, `editor/`) with backward-compatible facades (`assetManagerModal.js`, `assetPicker.js`, `imageEditorModal.js`) — asset gallery, reference usage tracking, canvas cropping/scaling/filters, media picker |
-| `common/`       | `graphValidator.js`, `htmlTemplates.js`, `npcAvatars.js` — story graph validation adapter, XSS-safe HTML escaping, Tailwind badge builders, RPG archetype & custom portrait renderers                                                                             |
-| `detailsPanel/` | `detailsPanel.js`, `combatModule.js`, `choiceDetails.js`, `exitsModule.js`, `heroReadOnlyDetails.js`, `npcReadOnlyDetails.js`, `historyBar.js` — property inspectors & combat setup                                                                               |
-| `drawer/`       | `drawerLists.js`, `drawerSearch.js`, `filterPopover.js` — entity navigation, search, faceted filters                                                                                                                                                              |
-| `editor/`       | `mainEditor.js`, `editorToolbar.js`, `customStylesMenu.js`, `customStyleModal.js`, `fontBrowserModal.js`, `entityLinkModal.js`, `heroEditor.js`, `npcEditor.js` — TipTap rich text, fonts, custom styles                                                          |
-| `graph/`        | `storyGraphController.js`, `graphZoomControls.js`, `graphDropZone.js` — Cytoscape canvas coordinator, drag-and-drop                                                                                                                                               |
-| `modals/`       | `export/` (`exportModal.js`, `gamebookCompiler.js`), `hero/` (`heroModal.js`, `heroSaver.js`), `npc/` (`npcModal.js`, `npcCharacterSaver.js`), `playtest/` (`playtestModal.js`)                                                                                   |
-| `project/`      | `projectSaver.js`, `projectStateTracker.js`, `autoSaveService.js` — dirty state tracking, autosave, save orchestrator                                                                                                                                             |
-| `workspace/`    | `workspace.js`, `topBar.js`, `contextMenu.js`, `quickSearch.js` — layout resizers, ribbon toolbar, global palette                                                                                                                                                 |
-
-**All controllers receive a shared `appContext` object** (defined in `MainWindow.js`) which provides:
-
-- `vm` — the `MainWindowViewModel` instance
-- `projectData` — current project data state (tags, characters, paragraphs, etc.)
-- Helper methods: `selectEntity()`, `refreshActiveSection()`, bound render functions, etc.
-
-**Rule**: Never create new global state. Thread all shared state through `appContext`. New View controllers must accept `ctx` as their first parameter.
+**Rule**: Never create legacy global `appContext` or imperative DOM view controllers. Use reactive ViewModel composables from `ViewModel/` and reactive `useI18nViewModel()` for all UI text.
 
 ### 3.3. Modular Main Process Architecture
 
@@ -103,7 +94,7 @@ main.js (bootstrap)
 
 - `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`.
 - **IPC via `preload.js`**: exposes `window.electronAPI` using `contextBridge.exposeInMainWorld()`.
-- All file paths validated through `Utils/fs/fsSecurity.js` (path traversal protection) and `Utils/fs/pathSanitizer.js` (slug generation).
+- All file paths validated through `Utils/fs/fsSecurity.js` (path traversal protection) and `Utils/fs/pathSanitizerCjs.js` (CommonJS slug bridge for main process; `Utils/fs/pathSanitizer.ts` is the ESM counterpart for renderer).
 - Atomic writes via `atomicWriteJsonSync()` / `atomicWriteStringSync()` — write to temp file, then rename.
 - **Rule**: Never import `electron`, `fs`, `path`, or `child_process` in renderer-side code. Use only `window.electronAPI`.
 
@@ -122,25 +113,25 @@ The Graph subsystem is structured into modular subpackages:
 - **`types.ts`**: `IStoryGraphOptions` and drag state interfaces.
 - **`index.ts`**: Module facade re-exporting core, nodes, styles, and types for bundling.
 
-The graph subsystem is bundled by esbuild and consumed via `dist/Modules/Graph/index.js`.
+The graph subsystem is bundled by Vite and mounted via `Renderer/components/canvas/StoryGraphWorkspace.vue`.
 
 ### 3.7. Centralized SVG Icon System (`Utils/ui/icons.ts`)
 
-All UI icons are defined as inline SVG strings in `Utils/ui/icons.ts` with typed `IconName` keys. **Never add ad-hoc SVG icons in HTML** — always add new icons to this module and reference via the `icon()` function or the `ICONS` map.
+All UI icons are defined as inline SVG strings in `Utils/ui/icons.ts` with typed `IconName` keys. **Never add ad-hoc SVG icons in HTML** — always add new icons to this module and reference via `getIconSvg()` or `<app-icon name="...">`.
 
 ### 3.8. Toast Notification System (`Utils/ui/toast.ts`)
 
-Programmatic toast notifications with four severity levels: `success`, `warning`, `error`, `info`. Toast uses Tailwind classes and auto-creates a DOM container. Use `toast({ message, type, title?, duration? })`.
+Programmatic toast notifications with four severity levels: `success`, `warning`, `error`, `info`. Toast uses Tailwind classes and auto-creates a DOM container. Use `toast.success(...)`, `toast.warning(...)`, `toast.error(...)`, or `toast.info(...)`.
 
-### 3.9. Rich Markdown Editor Subsystem (`Modules/Editor/` & `View/ui/editor/`)
+### 3.9. Rich Markdown Editor Subsystem (`Modules/Editor/` & `Renderer/components/canvas/MarkdownEditorWorkspace.vue`)
 
 The application features a TipTap-powered Rich WYSIWYG Markdown Editor that seamlessly synchronizes with standard Markdown files and Gamebook Engine project metadata:
 
-- **`core/MarkdownEditor.ts`**: Core TipTap wrapper handling word/char stats, entity autocomplete via `@`, typography formatting, dialog blocks, and custom styled spans.
+- **`core/MarkdownEditor.ts`**: Core TipTap wrapper handling word/char stats, entity autocomplete via `@`, typography formatting, dialog blocks, and custom styled spans (always stored in `shallowRef` inside Vue components to preserve ProseMirror state identity).
 - **`services/EntitySyncService.ts`**: Scans document AST or markdown syntax `[Name](entity://type/id)` to auto-sync mentioned locations, characters, and tags with the active scene/paragraph/NPC.
 - **`styles/` (`CustomStylesService.ts` & `styleSanitizer.ts`)**: Pure services managing project-specific text styling rules (thoughts, spells, whisper) with CSS injection and validation against CSS injection/XSS.
 - **`fonts/` (`CustomFontsService.ts`, `fontCatalog.ts`, `fontStacks.ts`)**: Manages curated fantasy Google Fonts and offline fallback catalogs, dynamic `<link>` injection, and CSS font-stack fallbacks.
-- **UI Modularization (`View/ui/editor/`)**: Decomposed into focused ES modules: `editorToolbar.js`, `customStylesMenu.js`, `customStyleModal.js`, `fontBrowserModal.js`, and `mainEditor.js`. All UI elements utilize centralized SVG icons (`Utils/ui/icons.ts`) and full multilingual localization (`Locales/{pl,en,de}/translation.json`).
+- **Vue UI (`Renderer/components/`)**: `MarkdownEditorWorkspace.vue`, `CustomStyleModal.vue`, `FontBrowserModal.vue`, `EntityLinkModal.vue`, and `DescriptionEmbedModal.vue` — all using centralized SVG icons (`Utils/ui/icons.ts`) and reactive multilingual localization (`useI18nViewModel()`).
 
 ---
 
@@ -245,24 +236,13 @@ SilnikGierParagrafowych/
 │   └── ImageEditor/               # In-app image processing (HTML5 Canvas 2D)
 │       └── ImageProcessor.ts      # Crop, scale, rotate, flip, and color adjustment filters
 │
-├── View/                          # HTML views & JS controllers
-│   ├── StartWindow.html           # Start screen
-│   ├── MainWindow.html            # Main editor
-│   ├── MainWindow.js              # Main controller (creates appContext)
-│   ├── MainWindow.css             # Tailwind source CSS (custom properties, component styles)
-│   ├── MainWindow.generated.css   # Compiled Tailwind output (DO NOT EDIT)
-│   ├── mockData.js                # Mock project data for development
-│   ├── projectData.js             # Data loading (mock vs real)
-│   └── ui/                        # Modular view controllers organized by domain
-│       ├── assets/                # Modular media subsystem (common/, picker/, manager/, editor/)
-│       ├── common/                # Shared HTML templates, story graph validator adapter, avatar renderers
-│       ├── detailsPanel/          # Details panel, exits, history bar, combat setup
-│       ├── drawer/                # Entity lists, search, faceted filters
-│       ├── editor/                # Editor toolbar, custom styles, font browser, entity link
-│       ├── graph/                 # Cytoscape coordinator, zoom controls, drop zones
-│       ├── modals/                # Export modal, hero modal, NPC folio, playtest modal
-│       ├── project/               # Project saver, state tracker, autosave service
-│       └── workspace/             # Workspace tabs, top bar toolbar, quick search
+├── Renderer/                      # Vue 3 + Vite presentation layer
+│   ├── StartWindow.html           # Start screen HTML entry
+│   ├── MainWindow.html            # Main editor HTML entry
+│   ├── entries/                   # Vue app mount entrypoints (startWindow.ts, mainWindow.ts)
+│   ├── styles/                    # main.css (Tailwind source) & main.generated.css (compiled)
+│   ├── composables/               # Shared Vue composables (hotkeys, panel resizer, bootstrap)
+│   └── components/                # Modular Vue 3 SFCs (assets/, canvas/, common/, drawer/, inspector/, layout/, modals/, start/)
 │
 ├── Utils/                         # Shared utilities organized by function
 │   ├── index.ts                   # Barrel re-exporting TypeScript utilities
@@ -272,8 +252,8 @@ SilnikGierParagrafowych/
 │   │   └── assetUsageTracker.ts   # Scanning & refactoring asset references across project
 │   ├── fs/
 │   │   ├── fsSecurity.js          # Path traversal protection & atomic writes
-│   │   ├── pathSanitizer.js       # Slug generation (CommonJS, main process)
-│   │   └── pathSanitizer.ts       # Slug generation (TypeScript, renderer)
+│   │   ├── pathSanitizerCjs.js    # Slug generation (CommonJS bridge for main process)
+│   │   └── pathSanitizer.ts       # Slug generation (TypeScript ESM for renderer)
 │   ├── i18n/
 │   │   ├── i18n.js                # Backend i18n (initI18n(), Node.js)
 │   │   └── translate.ts           # Frontend i18n (t(), setLanguage(), getLanguage())
@@ -286,16 +266,17 @@ SilnikGierParagrafowych/
 ├── types/                         # Ambient TypeScript declarations
 │   ├── global.d.ts                # Window.electronAPI, IRecentProject
 │   ├── ipc.d.ts                   # IPC request/response interfaces
-│   ├── viewModules.d.ts           # Ambient module declarations for JS view controllers
-│   └── html.d.ts                  # HTML file module declaration (for esbuild text loader)
+│   ├── vue.d.ts                   # *.vue module declaration
+│   ├── assets.d.ts                # *.css, *.html module declarations
+│   └── cytoscape.d.ts             # Cytoscape ESM shim
 │
 ├── Locales/                       # i18n translation JSON files
 │   ├── en/translation.json        # English (canonical schema & default)
 │   ├── pl/translation.json        # Polish
 │   └── de/translation.json        # German
 │
+├── vite.config.ts                 # Vite multi-page bundler config (dist/renderer/)
 ├── scripts/                       # Build & CI scripts
-│   ├── build-renderer.js          # esbuild bundler (TS→ESM for renderer)
 │   └── check-licenses.js          # Dependency license compliance check
 │
 ├── __mocks__/                     # Test mocks
@@ -306,14 +287,16 @@ SilnikGierParagrafowych/
 │   ├── FRONTEND_ARCHITECTURE.md
 │   └── MAIN_PROCESS_ARCHITECTURE.md
 │
-└── tests/                         # Test suites (Vitest — 76 files, 821 tests)
+└── tests/                         # Test suites (Vitest — 139 files, 900+ tests + Playwright E2E)
     ├── Model/                     # Domain model tests
     ├── ViewModel/                 # ViewModel tests
-    ├── View/                      # View/UI controller tests
+    ├── Renderer/                  # Vue 3 SFC & renderer integration tests
     ├── IPC/                       # IPC handler & service integration tests
-    ├── Modules/                   # Feature modules tests (Editor, ImageProcessor, etc.)
-    ├── Services/                  # Application services tests (GraphValidator, etc.)
-    └── Utils/                     # Utility tests
+    ├── Modules/                   # Feature modules tests (Editor, Graph, ImageProcessor)
+    ├── Services/                  # Application services tests
+    ├── Utils/                     # Utility & i18n parity/coverage tests
+    ├── helpers/                   # Test factories (mockProjectFactory.ts)
+    └── e2e/                       # Playwright E2E specs & Page Objects
 ```
 
 ---
@@ -419,19 +402,11 @@ export class EntityName {
 Use `defaultIdGenerator(prefix?)` from `Utils/common/idGenerator.ts`. Format: `{prefix}_{timestamp}_{random7}`.
 For ViewModels that need testability, accept `IdGenerator` as a constructor dependency.
 
-### 5.6. View Controller Function Signatures
+### 5.6. Vue 3 Component & Reactivity Rules
 
-All View UI module functions that need shared state **must** accept `ctx` (the `appContext` object) as parameter:
-
-```javascript
-// Correct
-export function renderCharactersList(ctx) { ... }
-
-// Wrong — accessing globals
-export function renderCharactersList() {
-    const vm = window.vm  // NO!
-}
-```
+- Always use `<script setup lang="ts">` with explicit return types on functions.
+- Always use `useI18nViewModel()` for reactive UI translations inside `.vue` SFCs (never hardcode UI strings or use legacy `data-i18n`).
+- Never wrap arrays of domain class instances with private fields inside Vue `reactive()` — use `shallowReactive()` or `shallowRef()` (e.g., TipTap `MarkdownEditor` instances and `ITraitDraft`).
 
 ---
 
@@ -440,24 +415,22 @@ export function renderCharactersList() {
 ### 6.1. Start / Development
 
 ```bash
-pnpm start   # 1) tailwindcss build  2) tsc --noEmit  3) esbuild bundle  4) electron .
+pnpm start   # 1) tailwindcss build  2) vite build  3) vue-tsc --noEmit  4) electron .
 ```
 
 ### 6.2. Separate Dev Watchers (parallel terminals)
 
 ```bash
 pnpm run css:watch        # Tailwind CSS watcher
-pnpm run renderer:watch   # esbuild watcher for TS→ESM
+pnpm run renderer:watch   # Vite build --watch for Renderer Vue + TS
+pnpm run typecheck        # vue-tsc --noEmit across TS and Vue SFCs
 ```
 
-### 6.3. esbuild Configuration (`scripts/build-renderer.js`)
+### 6.3. Vite Configuration (`vite.config.ts`)
 
-- **Entry points**: `StartWindowViewModel.ts`, `MainWindowViewModel.ts`, `translate.ts`, `toast.ts`, `pathSanitizer.ts`, `icons.ts`, `Modules/Graph/index.ts`
-- **Output**: `dist/` directory, ESM format, ES2020 target, sourcemaps enabled
-- **Loaders**: `.json` → json, `.html` → text (for Web Component templates)
-- **Platform**: browser
-
-**Rule**: When adding a new TypeScript module that must run in the renderer, add its entry point to `build-renderer.js`.
+- **Entry points**: `Renderer/StartWindow.html`, `Renderer/MainWindow.html`
+- **Output**: `dist/renderer/` directory (relative base `./`, ES2020 target)
+- **Plugins**: `@vitejs/plugin-vue` with `<app-icon>`, `<paragraph-node>`, `<scene-node>` configured as custom elements.
 
 ---
 
@@ -584,14 +557,13 @@ const label = t('entity.npc')
 
 ## 9. Type Declarations (`types/`)
 
-| File               | Purpose                                                                            |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| `global.d.ts`      | Augments `Window` with `electronAPI` and defines `IRecentProject`                  |
-| `ipc.d.ts`         | IPC request/response interfaces (`IProjectData`, `ICreateEntityOptions`, etc.)     |
-| `viewModules.d.ts` | Ambient `declare module` declarations for JS view controllers (enables TS imports) |
-| `html.d.ts`        | Ambient module declaration for `.html` imports (esbuild text loader)               |
-
-**Rule**: When adding a new JS view controller module, add a `declare module '*/View/ui/yourModule.js'` block in `viewModules.d.ts` to expose typed exports.
+| File             | Purpose                                                                        |
+| ---------------- | ------------------------------------------------------------------------------ |
+| `global.d.ts`    | Augments `Window` with `electronAPI` and defines `IRecentProject`              |
+| `ipc.d.ts`       | IPC request/response interfaces (`IProjectData`, `ICreateEntityOptions`, etc.) |
+| `vue.d.ts`       | Module declaration for `*.vue` Single-File Components                          |
+| `assets.d.ts`    | Module declarations for `*.css` and `*.html` static asset imports              |
+| `cytoscape.d.ts` | ESM module declaration for `cytoscape/dist/cytoscape.esm.mjs`                  |
 
 ---
 
@@ -635,19 +607,19 @@ pnpm run test:coverage   # With V8 coverage report
 6. Add unit tests in `tests/Model/YourEntity.test.ts`.
 7. Export from ViewModel if used in the View layer.
 
-### Adding a New View Controller Module
+### Adding a New Vue 3 Component
 
-1. Create `View/ui/yourModule.js` as ES module.
-2. Export functions that accept `ctx` as first parameter.
-3. Add ambient `declare module` in `types/viewModules.d.ts`.
-4. Import and wire in `MainWindow.js`, adding to `appContext` if needed.
-5. Add tests in `tests/View/YourModule.test.ts`.
+1. Create a `.vue` SFC with `<script setup lang="ts">` inside the matching domain folder in `Renderer/components/`.
+2. Consume reactive state from `ViewModel/` composables and reactive translations via `useI18nViewModel()`.
+3. Preserve stable `#id` / `data-*` selectors expected by Playwright Page Objects in `tests/e2e/page-objects/`.
+4. Add unit/component tests in `tests/Renderer/` using `@vue/test-utils`.
+5. Run `pnpm run typecheck` (`vue-tsc --noEmit`) and `pnpm run test:run`.
 
-### Adding a New TypeScript Module for Renderer
+### Adding a New TypeScript Service or Module
 
-1. Create the module in `Modules/`, `Utils/`, or `Services/`.
-2. Add entry point in `scripts/build-renderer.js`.
-3. Import in View JS from `../dist/YourModule.js`.
+1. Create the module in `Modules/`, `Utils/`, or `Services/` (keep `Model/` and `Services/` decoupled from `ViewModel/` and `Renderer/`).
+2. Re-export public APIs from `Services/index.ts`, `Modules/*/index.ts`, or `Utils/index.ts`.
+3. Add unit tests in `tests/Services/`, `tests/Modules/`, or `tests/Utils/`.
 
 ### Adding a New IPC Channel
 
@@ -680,10 +652,10 @@ pnpm run test:coverage   # With V8 coverage report
 | Importing `electron` or `fs` in renderer code | Use `window.electronAPI` exclusively                           |
 | Using `npm` instead of `pnpm`                 | Always `pnpm install`, `pnpm run`, `pnpm test`                 |
 | Adding icons as inline SVG in HTML            | Add to `Utils/ui/icons.ts`, use `getIconSvg()` or `<app-icon>` |
-| Creating global variables in View JS          | Thread through `appContext` / `ctx` parameter                  |
-| Editing `MainWindow.generated.css`            | Edit `MainWindow.css` instead, then `pnpm run css:build`       |
+| Creating global variables in Renderer         | Use reactive ViewModel composables in `ViewModel/`             |
+| Editing `Renderer/styles/main.generated.css`  | Edit `Renderer/styles/main.css` instead, then `pnpm run css:build` |
 | Using `console.log` in production code        | Use `console.warn` or `console.error` only                     |
 | Forgetting Polish key backward compat         | Add fallback reads in `fromJSON()`: `json.name ?? json.nazwa`  |
 | Adding semicolons                             | Prettier removes them; project convention is no-semicolon      |
 | Using `npm install` for dependencies          | Use `pnpm add <package>` or `pnpm add -D <package>`            |
-| Not adding type declarations for JS modules   | Add `declare module` in `types/viewModules.d.ts`               |
+| Hardcoding UI strings in Vue templates        | Use `useI18nViewModel()` and add keys to `en`, `pl`, and `de`  |

@@ -10,29 +10,28 @@ describe('DescriptionTransclusionService', () => {
     const item1 = new Item(
         'sword_01',
         'Miecz Światła',
-        new Description(
-            'Lśniący miecz wykuty ze stali meteorytowej.',
-            'Magiczny miecz jednoręczny.'
-        )
+        new Description('Magiczny miecz jednoręczny.', 'Items/sword_01/desc.md')
     )
     const npc1 = new NPC(
         'npc_elrond',
         'Lord Elrond',
-        new Description(
-            'Dostojny elf o przenikliwym spojrzeniu i wiekowej mądrości.',
-            'Władca Rivendell.'
-        )
+        new Description('Władca Rivendell.', 'NPC/npc_elrond/desc.md')
     )
     const loc1 = new Location(
         'loc_crypt',
         'Krypta Królów',
-        new Description('Mroczna krypta pełna pradawnych sarkofagów.', 'Grobowiec dawnych królów.')
+        new Description('Grobowiec dawnych królów.', 'Locations/loc_crypt/desc.md')
     )
 
     const projectData = {
         items: [item1],
         characters: [npc1],
         locations: [loc1],
+        files: {
+            'Items/sword_01/desc.md': 'Lśniący miecz wykuty ze stali meteorytowej.',
+            'NPC/npc_elrond/desc.md': 'Dostojny elf o przenikliwym spojrzeniu i wiekowej mądrości.',
+            'Locations/loc_crypt/desc.md': 'Mroczna krypta pełna pradawnych sarkofagów.',
+        },
     }
 
     describe('extractEmbeds', () => {

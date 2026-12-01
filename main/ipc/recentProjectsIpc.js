@@ -1,3 +1,4 @@
+// @ts-check
 const { ipcMain } = require('electron')
 const RecentProjectsService = require('../services/RecentProjectsService')
 

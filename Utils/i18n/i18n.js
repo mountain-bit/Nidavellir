@@ -3,9 +3,10 @@ const fs = require('fs')
 const i18next = require('i18next')
 const FsBackend = require('i18next-fs-backend')
 const { atomicWriteJsonSync } = require('../fs/fsSecurity')
+const i18nConfig = require('./i18nConfig.json')
 
-const SUPPORTED_LOCALES = Object.freeze(['en', 'pl', 'de'])
-const FALLBACK_LOCALE = 'en'
+const SUPPORTED_LOCALES = Object.freeze([...i18nConfig.supportedLocales])
+const FALLBACK_LOCALE = i18nConfig.fallbackLocale
 
 let _app = null
 

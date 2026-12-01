@@ -18,7 +18,7 @@ describe('ItemExportService (Stage 4)', () => {
         sword = new Item(
             'it_sword',
             'Ognisty Miecz "Zguba"',
-            new Description('Pełna historia miecza wykutego w lawie.', 'Streszczenie miecza'),
+            new Description('Streszczenie miecza', 'Items/it_sword/desc.md'),
             [new Tag('tag_w', 'Broń', '#ef4444'), new Tag('tag_f', 'Ogień', '#f97316')],
             [
                 {
@@ -96,7 +96,11 @@ describe('ItemExportService (Stage 4)', () => {
 
     describe('exportToJSON', () => {
         it('exports items to clean structured JSON without usages by default', () => {
-            const jsonStr = ItemExportService.exportToJSON([sword, potion, key])
+            const jsonStr = ItemExportService.exportToJSON([sword, potion, key], {
+                filesCache: {
+                    'Items/it_sword/desc.md': 'Pełna historia miecza wykutego w lawie.',
+                },
+            })
             const parsed = JSON.parse(jsonStr)
 
             expect(Array.isArray(parsed)).toBe(true)
@@ -173,6 +177,9 @@ describe('ItemExportService (Stage 4)', () => {
                 projectTitle: 'Kroniki Ognia i Stali',
                 includeParagraphUsages: true,
                 paragraphs: [p1, p2],
+                filesCache: {
+                    'Items/it_sword/desc.md': 'Pełna historia miecza wykutego w lawie.',
+                },
             })
 
             expect(md).toContain('# Kroniki Ognia i Stali')
@@ -214,13 +221,13 @@ describe('ItemExportService (Stage 4)', () => {
         it('downloadFile triggers DOM element download without crashing', () => {
             const clickSpy = vi.fn()
             const origCreate = document.createElement.bind(document)
-            vi.spyOn(document, 'createElement').mockImplementation((tagName: string) => {
+            vi.spyOn(document, 'createElement').mockImplementation(((tagName: string) => {
                 const el = origCreate(tagName)
                 if (tagName === 'a') {
                     el.click = clickSpy
                 }
                 return el
-            })
+            }) as any)
 
             ItemExportService.downloadFile('test content', 'items.csv', 'text/csv')
             expect(clickSpy).toHaveBeenCalled()

@@ -18,13 +18,16 @@
     "include": [
         "Model/**/*.ts",
         "ViewModel/**/*.ts",
-        "View/**/*.ts",
+        "Renderer/**/*.ts",
+        "Renderer/**/*.vue",
         "Services/**/*.ts",
         "Utils/**/*.ts",
         "Modules/**/*.ts",
         "tests/**/*.ts",
         "types/**/*.d.ts",
-        "vitest.config.ts"
+        "vite.config.ts",
+        "vitest.config.ts",
+        "playwright.config.ts"
     ],
     "exclude": ["node_modules", "dist"]
 }

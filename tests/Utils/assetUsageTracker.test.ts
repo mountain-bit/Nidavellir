@@ -8,8 +8,8 @@ describe('assetUsageTracker', () => {
             id: 'hero_1',
             name: 'Artur',
             avatar: 'Assets/Images/artur_avatar.png',
-            getDescription: (): { getText: () => string } => ({
-                getText: (): string => 'Bohater z mieczem',
+            getDescription: (): { getSummary: () => string } => ({
+                getSummary: (): string => 'Bohater z mieczem',
             }),
         }
 
@@ -17,15 +17,15 @@ describe('assetUsageTracker', () => {
             id: 'npc_1',
             name: 'Gerd',
             avatar: 'Assets/Images/artur_avatar.png',
-            getDescription: (): { getText: () => string } => ({
-                getText: (): string => 'Kupiec w karczmie',
+            getDescription: (): { getSummary: () => string } => ({
+                getSummary: (): string => 'Kupiec w karczmie',
             }),
         }
 
         const mockParagraph = {
             id: 'p_1',
             title: 'Wstęp do lasu',
-            content: { text: 'Widzisz obrazek ![artur](Assets/Images/artur_avatar.png)' },
+            content: { summary: 'Widzisz obrazek ![artur](Assets/Images/artur_avatar.png)' },
         }
 
         const mockCtx = {
@@ -60,7 +60,7 @@ describe('assetUsageTracker', () => {
             },
         }
         const mockParagraph = {
-            content: { text: 'Foto: ![img](Assets/Images/old.png)' },
+            content: { summary: 'Foto: ![img](Assets/Images/old.png)' },
         }
         const mockCtx = {
             playerCharacter: mockHero,
@@ -83,7 +83,7 @@ describe('assetUsageTracker', () => {
         expect(count).toBeGreaterThanOrEqual(4)
         expect(mockHero.avatar).toBe('Assets/Images/new_name.png')
         expect(mockNpc.avatar).toBe('Assets/Images/new_name.png')
-        expect(mockParagraph.content.text).toContain('Assets/Images/new_name.png')
+        expect(mockParagraph.content.summary).toContain('Assets/Images/new_name.png')
         expect(mockCtx.files['doc.md']).toContain('Assets/Images/new_name.png')
         expect(dirtyCalled).toBe(true)
     })
@@ -93,7 +93,8 @@ describe('assetUsageTracker', () => {
             id: 'p_2',
             title: 'Las',
             content: {
-                text: 'Spójrz na ![art](Assets/Images/cat.png) oraz ![standalone](cat.png). Nie dotykaj słowa scatter.png ani bobcat.png ani Assets/Images/bobcat.png!',
+                summary:
+                    'Spójrz na ![art](Assets/Images/cat.png) oraz ![standalone](cat.png). Nie dotykaj słowa scatter.png ani bobcat.png ani Assets/Images/bobcat.png!',
             },
         }
 
@@ -101,7 +102,7 @@ describe('assetUsageTracker', () => {
             id: 'item_1',
             name: 'Koci amulet',
             description: {
-                text: 'Amulet przedstawiający cat.png w złocie.',
+                summary: 'Amulet przedstawiający cat.png w złocie.',
             },
         }
 
@@ -109,7 +110,7 @@ describe('assetUsageTracker', () => {
             id: 'loc_1',
             name: 'Kocia grota',
             description: {
-                text: 'Grota z malowidłem asset://project/Assets/Images/cat.png.',
+                summary: 'Grota z malowidłem asset://project/Assets/Images/cat.png.',
             },
         }
 
@@ -135,7 +136,7 @@ describe('assetUsageTracker', () => {
         )
 
         expect(count).toBe(4) // 2 in paragraph, 1 in item, 1 in location
-        const text = mockParagraph.content.text
+        const text = mockParagraph.content.summary
         expect(text).toContain('![art](Assets/Images/big_cat.png)')
         expect(text).toContain('![standalone](big_cat.png)')
         // CRITICAL: Ensure words containing "cat.png" were NOT corrupted into "big_cat.png"
@@ -147,8 +148,8 @@ describe('assetUsageTracker', () => {
         // CRITICAL: Ensure no double-replacement occurred (e.g. big_big_cat.png)
         expect(text).not.toContain('big_big_cat.png')
 
-        expect(mockItem.description.text).toBe('Amulet przedstawiający big_cat.png w złocie.')
-        expect(mockLocation.description.text).toBe(
+        expect(mockItem.description.summary).toBe('Amulet przedstawiający big_cat.png w złocie.')
+        expect(mockLocation.description.summary).toBe(
             'Grota z malowidłem asset://project/Assets/Images/big_cat.png.'
         )
     })

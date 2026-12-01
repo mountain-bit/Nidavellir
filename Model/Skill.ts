@@ -1,4 +1,6 @@
-import { Description } from './Description'
+import { Description, type IDescriptionJSON } from './Description'
+import type { ISkillJSON, RawJsonRecord } from './types/serialization'
+import { type IRuleValidationResult, validateNumericRuleValue } from './types/validation'
 
 export type SkillMode = 'direct' | 'stat_mod'
 
@@ -10,6 +12,8 @@ export class Skill {
     private value: string = ''
     private statName: string = ''
     private modifier: string = ''
+    private min: number | null = null
+    private max: number | null = null
 
     constructor(
         id: string = '',
@@ -18,7 +22,9 @@ export class Skill {
         mode: SkillMode = 'direct',
         value: string = '',
         statName: string = '',
-        modifier: string = ''
+        modifier: string = '',
+        min: number | null = null,
+        max: number | null = null
     ) {
         this.id = id
         this.name = name
@@ -27,6 +33,8 @@ export class Skill {
         this.value = value
         this.statName = statName
         this.modifier = modifier
+        this.min = typeof min === 'number' && !Number.isNaN(min) ? min : null
+        this.max = typeof max === 'number' && !Number.isNaN(max) ? max : null
     }
 
     public getId(): string {
@@ -89,34 +97,70 @@ export class Skill {
         this.modifier = modifier
     }
 
-    public static fromJSON(json: any): Skill {
+    public getMin(): number | null {
+        return this.min
+    }
+
+    public setMin(min: number | null): void {
+        this.min = typeof min === 'number' && !Number.isNaN(min) ? min : null
+    }
+
+    public getMax(): number | null {
+        return this.max
+    }
+
+    public setMax(max: number | null): void {
+        this.max = typeof max === 'number' && !Number.isNaN(max) ? max : null
+    }
+
+    public validateValue(val: string | number): IRuleValidationResult {
+        return validateNumericRuleValue(val, this.min, this.max)
+    }
+
+    public static fromJSON(json: ISkillJSON | RawJsonRecord | null | undefined): Skill {
         if (!json) return new Skill()
-        const name = json.name ?? ''
-        const descData = json.description
+        const name = typeof json.name === 'string' ? json.name : ''
+        const descData = json.description as IDescriptionJSON | null | undefined
         const mode: SkillMode = json.mode === 'stat_mod' ? 'stat_mod' : 'direct'
-        const value = json.value ?? ''
-        const statName = json.statName ?? ''
-        const modifier = json.modifier ?? ''
+        const value =
+            typeof json.value === 'number'
+                ? String(json.value)
+                : typeof json.value === 'string'
+                  ? json.value
+                  : ''
+        const statName = typeof json.statName === 'string' ? json.statName : ''
+        const modifier =
+            typeof json.modifier === 'number'
+                ? String(json.modifier)
+                : typeof json.modifier === 'string'
+                  ? json.modifier
+                  : ''
+        const min = typeof json.min === 'number' && !Number.isNaN(json.min) ? json.min : null
+        const max = typeof json.max === 'number' && !Number.isNaN(json.max) ? json.max : null
         return new Skill(
-            json.id || '',
+            typeof json.id === 'string' ? json.id : '',
             name,
             Description.fromJSON(descData),
             mode,
             value,
             statName,
-            modifier
+            modifier,
+            min,
+            max
         )
     }
 
-    public toJSON(): any {
+    public toJSON(): ISkillJSON {
         return {
             id: this.id,
             name: this.name,
-            description: this.description,
+            description: this.description.toJSON(),
             mode: this.mode,
             value: this.value,
             statName: this.statName,
             modifier: this.modifier,
+            min: this.min,
+            max: this.max,
             type: 'skill',
         }
     }

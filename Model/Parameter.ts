@@ -1,4 +1,6 @@
-import { Description } from './Description'
+import { Description, type IDescriptionJSON } from './Description'
+import type { IParameterJSON, RawJsonRecord } from './types/serialization'
+import { type IRuleValidationResult, validateNumericRuleValue } from './types/validation'
 
 export type ParameterMode = 'direct' | 'formula'
 
@@ -10,6 +12,8 @@ export class Parameter {
     private value: string | number = ''
     private formula: string = ''
     private calculatedValue: number | null = null
+    private min: number | null = null
+    private max: number | null = null
 
     constructor(
         id: string = '',
@@ -18,7 +22,9 @@ export class Parameter {
         mode: ParameterMode = 'direct',
         value: string | number = '',
         formula: string = '',
-        calculatedValue: number | null = null
+        calculatedValue: number | null = null,
+        min: number | null = null,
+        max: number | null = null
     ) {
         this.id = id
         this.name = name
@@ -27,6 +33,8 @@ export class Parameter {
         this.value = value
         this.formula = formula
         this.calculatedValue = calculatedValue
+        this.min = typeof min === 'number' && !Number.isNaN(min) ? min : null
+        this.max = typeof max === 'number' && !Number.isNaN(max) ? max : null
     }
 
     public getId(): string {
@@ -89,34 +97,61 @@ export class Parameter {
         this.calculatedValue = val
     }
 
-    public static fromJSON(json: any): Parameter {
+    public getMin(): number | null {
+        return this.min
+    }
+
+    public setMin(min: number | null): void {
+        this.min = typeof min === 'number' && !Number.isNaN(min) ? min : null
+    }
+
+    public getMax(): number | null {
+        return this.max
+    }
+
+    public setMax(max: number | null): void {
+        this.max = typeof max === 'number' && !Number.isNaN(max) ? max : null
+    }
+
+    public validateValue(val: string | number): IRuleValidationResult {
+        return validateNumericRuleValue(val, this.min, this.max)
+    }
+
+    public static fromJSON(json: IParameterJSON | RawJsonRecord | null | undefined): Parameter {
         if (!json) return new Parameter('', '', new Description(), 'direct', '', '', null)
-        const name = json.name ?? ''
-        const descData = json.description
+        const name = typeof json.name === 'string' ? json.name : ''
+        const descData = json.description as IDescriptionJSON | null | undefined
         const mode: ParameterMode = json.mode === 'formula' ? 'formula' : 'direct'
-        const val = json.value ?? ''
-        const formula = json.formula ?? ''
+        const val =
+            typeof json.value === 'number' || typeof json.value === 'string' ? json.value : ''
+        const formula = typeof json.formula === 'string' ? json.formula : ''
         const calcVal = typeof json.calculatedValue === 'number' ? json.calculatedValue : null
+        const min = typeof json.min === 'number' && !Number.isNaN(json.min) ? json.min : null
+        const max = typeof json.max === 'number' && !Number.isNaN(json.max) ? json.max : null
         return new Parameter(
-            json.id || '',
+            typeof json.id === 'string' ? json.id : '',
             name,
             Description.fromJSON(descData),
             mode,
             val,
             formula,
-            calcVal
+            calcVal,
+            min,
+            max
         )
     }
 
-    public toJSON(): any {
+    public toJSON(): IParameterJSON {
         return {
             id: this.id,
             name: this.name,
-            description: this.description,
+            description: this.description.toJSON(),
             mode: this.mode,
             value: this.value,
             formula: this.formula,
             calculatedValue: this.calculatedValue,
+            min: this.min,
+            max: this.max,
             type: 'parameter',
         }
     }

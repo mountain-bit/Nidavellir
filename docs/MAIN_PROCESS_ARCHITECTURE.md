@@ -51,7 +51,7 @@ graph TD
 
         subgraph SecurityLayer["Security & Utilities (Utils/)"]
             FSSecurity["Utils/fs/fsSecurity.js"]
-            PathSanitizer["Utils/fs/pathSanitizer.js"]
+            PathSanitizer["Utils/fs/pathSanitizerCjs.js"]
             I18n["Utils/i18n/i18n.js"]
             AssetConsts["Utils/assets/assetConstants.js"]
         end

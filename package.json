@@ -1,6 +1,6 @@
 {
-    "name": "silnikgierparagrafowych",
-    "version": "1.3.24",
+    "name": "nidavelir",
+    "version": "1.5.2",
     "packageManager": "pnpm@9.15.5",
     "engines": {
         "node": ">=20 <22",
@@ -8,14 +8,17 @@
     },
     "main": "main.js",
     "scripts": {
-        "start": "tailwindcss -i ./View/MainWindow.css -o ./View/MainWindow.generated.css --minify && node scripts/build-renderer.js && tsc --noEmit && electron .",
-        "build": "tailwindcss -i ./View/MainWindow.css -o ./View/MainWindow.generated.css --minify && node scripts/build-renderer.js && tsc --noEmit",
-        "renderer:watch": "node scripts/build-renderer.js --watch",
-        "css:build": "tailwindcss -i ./View/MainWindow.css -o ./View/MainWindow.generated.css --minify",
-        "css:watch": "tailwindcss -i ./View/MainWindow.css -o ./View/MainWindow.generated.css --watch",
+        "start": "pnpm run build && electron .",
+        "build": "pnpm run css:build && vite build && vue-tsc --noEmit",
+        "typecheck": "vue-tsc --noEmit",
+        "renderer:watch": "vite build --watch",
+        "css:build": "tailwindcss -i ./Renderer/styles/main.css -o ./Renderer/styles/main.generated.css --minify",
+        "css:watch": "tailwindcss -i ./Renderer/styles/main.css -o ./Renderer/styles/main.generated.css --watch",
         "test": "vitest",
         "test:run": "vitest run",
         "test:coverage": "vitest run --coverage",
+        "test:perf": "vitest run tests/Performance/",
+        "test:e2e": "playwright test",
         "license:check": "node scripts/check-licenses.js",
         "lint": "eslint \"**/*.{ts,js}\"",
         "lint:fix": "eslint \"**/*.{ts,js}\" --fix",
@@ -50,7 +53,7 @@
         "url": "https://github.com/mountain-bit/SilnikGierParagrafowych/issues"
     },
     "homepage": "https://github.com/mountain-bit/SilnikGierParagrafowych#readme",
-    "description": "Nidavelir — zaawansowane środowisko do tworzenia gier paragrafowych",
+    "description": "Nidavelir — środowisko do tworzenia gier paragrafowych",
     "dependencies": {
         "@tiptap/core": "^3.31.4",
         "@tiptap/extension-mention": "^3.31.4",
@@ -63,17 +66,20 @@
         "docx": "^9.11.0",
         "i18next": "^26.3.6",
         "i18next-fs-backend": "^2.6.7",
-        "tiptap-markdown": "^0.9.0"
+        "tiptap-markdown": "^0.9.0",
+        "vue": "^3.5.13"
     },
     "devDependencies": {
+        "@playwright/test": "^1.64.1",
         "@tailwindcss/cli": "^4.3.3",
         "@types/archiver": "^8.0.0",
         "@typescript-eslint/eslint-plugin": "^7.0.0",
         "@typescript-eslint/parser": "^7.0.0",
+        "@vitejs/plugin-vue": "^5.2.1",
         "@vitest/coverage-v8": "^1.0.0",
+        "@vue/test-utils": "^2.4.6",
         "electron": "41.5.0",
         "electron-builder": "^26.18.0",
-        "esbuild": "^0.28.2",
         "eslint": "^8.0.0",
         "eslint-config-prettier": "^9.0.0",
         "eslint-plugin-prettier": "^5.0.0",
@@ -84,11 +90,13 @@
         "prettier": "^3.0.0",
         "tailwindcss": "^4.3.3",
         "typescript": "^6.0.0",
-        "vitest": "^1.0.0"
+        "vite": "5.4.21",
+        "vitest": "^1.0.0",
+        "vue-tsc": "^3.3.14"
     },
     "build": {
         "appId": "com.mountainbit.nidavelir",
-        "productName": "Nidavelir",
+        "productName": "Nidavellir",
         "directories": {
             "output": "release-builds"
         },
@@ -96,7 +104,6 @@
             "main.js",
             "preload.js",
             "main/**/*",
-            "View/**/*",
             "Locales/**/*",
             "Utils/**/*",
             "dist/**/*",
@@ -121,7 +128,7 @@
             "allowToChangeInstallationDirectory": true,
             "createDesktopShortcut": true,
             "createStartMenuShortcut": true,
-            "shortcutName": "Nidavelir"
+            "shortcutName": "Nidavellir"
         }
     }
 }

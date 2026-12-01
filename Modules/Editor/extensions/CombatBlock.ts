@@ -125,14 +125,14 @@ export const CombatBlock = Node.create({
         return [
             {
                 tag: 'div[data-combat-block="true"]',
-                getAttrs: (dom: HTMLElement | string) => {
+                getAttrs: (dom: HTMLElement | string): false | { rawMarkdown: string } => {
                     if (typeof dom === 'string') return false
                     return { rawMarkdown: extractRawMarkdown(dom) }
                 },
             },
             {
                 tag: 'div.combat-block-card',
-                getAttrs: (dom: HTMLElement | string) => {
+                getAttrs: (dom: HTMLElement | string): false | { rawMarkdown: string } => {
                     if (typeof dom === 'string') return false
                     return { rawMarkdown: extractRawMarkdown(dom) }
                 },

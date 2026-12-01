@@ -4,7 +4,9 @@ node_modules
 # Build & Compilation Outputs
 dist
 coverage
-View/MainWindow.generated.css
+playwright-report
+test-results
+Renderer/styles/main.generated.css
 release-builds
 
 # Environment & Secrets

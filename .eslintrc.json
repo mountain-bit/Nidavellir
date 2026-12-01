@@ -1,7 +1,14 @@
 {
     "root": true,
-    "plugins": ["@typescript-eslint", "prettier", "simple-import-sort"],
-    "extends": ["eslint:recommended", "prettier"],
+    "plugins": [
+        "@typescript-eslint",
+        "prettier",
+        "simple-import-sort"
+    ],
+    "extends": [
+        "eslint:recommended",
+        "prettier"
+    ],
     "rules": {
         "prettier/prettier": "error",
         "simple-import-sort/imports": "error",
@@ -9,7 +16,10 @@
         "no-console": [
             "warn",
             {
-                "allow": ["warn", "error"]
+                "allow": [
+                    "warn",
+                    "error"
+                ]
             }
         ]
     },
@@ -18,20 +28,30 @@
         "browser": true,
         "es2020": true
     },
-    "ignorePatterns": ["dist/", "node_modules/"],
+    "ignorePatterns": [
+        "dist/",
+        "node_modules/",
+        "coverage/",
+        "playwright-report/",
+        "test-results/"
+    ],
     "overrides": [
         {
-            "files": ["**/*.ts"],
+            "files": [
+                "**/*.ts"
+            ],
             "parser": "@typescript-eslint/parser",
             "parserOptions": {
                 "ecmaVersion": 2020,
                 "sourceType": "module",
                 "project": "./tsconfig.json"
             },
-            "extends": ["plugin:@typescript-eslint/recommended"],
+            "extends": [
+                "plugin:@typescript-eslint/recommended"
+            ],
             "rules": {
                 "@typescript-eslint/explicit-function-return-type": "warn",
-                "@typescript-eslint/no-explicit-any": "warn",
+                "@typescript-eslint/no-explicit-any": "error",
                 "@typescript-eslint/no-unsafe-call": "off",
                 "@typescript-eslint/no-unsafe-assignment": "off",
                 "@typescript-eslint/no-unsafe-member-access": "off",
@@ -45,18 +65,34 @@
                     "warn",
                     {
                         "selector": "class",
-                        "format": ["PascalCase"]
+                        "format": [
+                            "PascalCase"
+                        ]
                     },
                     {
                         "selector": "interface",
-                        "format": ["PascalCase"],
-                        "prefix": ["I"]
+                        "format": [
+                            "PascalCase"
+                        ],
+                        "prefix": [
+                            "I"
+                        ]
                     }
                 ]
             }
         },
         {
-            "files": ["**/*.js"],
+            "files": [
+                "tests/**/*.ts"
+            ],
+            "rules": {
+                "@typescript-eslint/no-explicit-any": "warn"
+            }
+        },
+        {
+            "files": [
+                "**/*.js"
+            ],
             "parser": "espree",
             "parserOptions": {
                 "ecmaVersion": 2020,
@@ -64,7 +100,9 @@
             }
         },
         {
-            "files": ["View/**/*.js"],
+            "files": [
+                "Renderer/**/*.js"
+            ],
             "parser": "espree",
             "parserOptions": {
                 "ecmaVersion": 2020,

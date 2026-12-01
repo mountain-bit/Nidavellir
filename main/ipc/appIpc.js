@@ -1,3 +1,4 @@
+// @ts-check
 const { app, BrowserWindow, ipcMain } = require('electron')
 const os = require('os')
 const { getTranslations, setLocale, getLocale } = require('../../Utils/i18n/i18n')
@@ -51,6 +52,7 @@ function registerAppIpc() {
         const callerWin = BrowserWindow.fromWebContents(event.sender)
         const mainWin = createMainWindow()
         if (callerWin && !callerWin.isDestroyed() && callerWin !== mainWin) {
+            callerWin.forceClose = true
             callerWin.close()
         }
         return true
@@ -60,6 +62,7 @@ function registerAppIpc() {
         const callerWin = BrowserWindow.fromWebContents(event.sender)
         const startWin = createStartWindow()
         if (callerWin && !callerWin.isDestroyed() && callerWin !== startWin) {
+            callerWin.forceClose = true
             callerWin.close()
         }
         return true

@@ -1,3 +1,4 @@
+// @ts-check
 const { ipcMain } = require('electron')
 const ExportService = require('../services/ExportService')
 

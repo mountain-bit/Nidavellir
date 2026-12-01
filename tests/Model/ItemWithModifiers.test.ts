@@ -5,7 +5,7 @@ import { Inventory } from '../../Model/Inventory'
 import { type IItemModifier, Item } from '../../Model/Item'
 import { type IParagraphItemAction, Paragraph } from '../../Model/Paragraph'
 import { Tag } from '../../Model/Tag'
-import { MainWindowViewModel } from '../../ViewModel/MainWindowViewModel'
+import { MainWindowViewModel } from '../../ViewModel'
 
 describe('ItemWithModifiers - Domain Models & ViewModel (Stage 1)', () => {
     describe('Item Model', () => {
@@ -114,7 +114,7 @@ describe('ItemWithModifiers - Domain Models & ViewModel (Stage 1)', () => {
         })
 
         it('serializes and deserializes cleanly with full backward compatibility', () => {
-            const desc = new Description('Ostrze elfickie', 'Krótkie podsumowanie')
+            const desc = new Description('Krótkie podsumowanie')
             desc.setFilePath('Items/miecz/Description_Item_miecz.md')
             const tag = new Tag('tag_elf', 'Elfickie', '#10b981')
             const mod: IItemModifier = {
@@ -138,9 +138,9 @@ describe('ItemWithModifiers - Domain Models & ViewModel (Stage 1)', () => {
             const json = item.toJSON()
             expect(json.id).toBe('it_elf_sword')
             expect(json.name).toBe('Elficki Sztylet')
-            expect(json.category).toBe('weapon')
-            expect(json.slotSize).toBe(1)
-            expect(json.inStartingInventory).toBe(true)
+            expect(json.inventoryConfig.category).toBe('weapon')
+            expect(json.inventoryConfig.slotSize).toBe(1)
+            expect(json.inventoryConfig.inStartingInventory).toBe(true)
             expect(json.tags.length).toBe(1)
             expect(json.modifiers.length).toBe(1)
 
@@ -148,7 +148,7 @@ describe('ItemWithModifiers - Domain Models & ViewModel (Stage 1)', () => {
             const restored = Item.fromJSON(json)
             expect(restored.getId()).toBe('it_elf_sword')
             expect(restored.getName()).toBe('Elficki Sztylet')
-            expect(restored.getDescription().getText()).toBe('Ostrze elfickie')
+            expect(restored.getDescription().getSummary()).toBe('Krótkie podsumowanie')
             expect(restored.getDescription().getFilePath()).toBe(
                 'Items/miecz/Description_Item_miecz.md'
             )
@@ -337,6 +337,80 @@ describe('ItemWithModifiers - Domain Models & ViewModel (Stage 1)', () => {
 
             vm.selection.removeItemActionFromSelectedParagraph('it_relic')
             expect(paragraph.hasItemAction('it_relic')).toBe(false)
+        })
+    })
+
+    describe('Item Model Edge Cases & Setters', () => {
+        it('handles setters, base fields, boundary values and fallback defaults', () => {
+            const item = new Item('it_1', 'Miecz')
+            expect(item.hasId()).toBe(true)
+
+            item.setId('it_changed')
+            expect(item.getId()).toBe('it_changed')
+
+            item.setDescription(new Description('Ostre ostrze'))
+            expect(item.getDescription().getSummary()).toBe('Ostre ostrze')
+
+            const t1 = new Tag('t1', 'Broń')
+            item.setTags([t1])
+            expect(item.getTags()).toEqual([t1])
+
+            const mod1: IItemModifier = {
+                id: 'm1',
+                targetType: 'stat',
+                targetName: 'Siła',
+                value: 3,
+                operator: '+',
+            }
+            item.setModifiers([mod1])
+            expect(item.getModifiers()).toEqual([mod1])
+
+            item.setCategory('')
+            expect(item.getCategory()).toBe('misc')
+
+            item.setSlotSize(-5)
+            expect(item.getSlotSize()).toBe(1)
+
+            item.setWeight(-10)
+            expect(item.getWeight()).toBe(1)
+
+            item.setIsConsumable(true)
+            expect(item.isConsumable()).toBe(true)
+
+            item.setInStartingInventory(true)
+            expect(item.isInStartingInventory()).toBe(true)
+
+            item.setTargetInventoryId('inv_chest')
+            expect(item.getTargetInventoryId()).toBe('inv_chest')
+        })
+
+        it('handles boundary and legacy JSON inputs in Item.fromJSON', () => {
+            const nullItem = Item.fromJSON(null)
+            expect(nullItem.getId()).toBe('')
+            expect(nullItem.getName()).toBe('')
+
+            const legacyItem = Item.fromJSON({
+                id: 'leg_1',
+                nazwa: 'Topór Wojenny',
+                kategoria: 'weapon',
+                slotSize: 2,
+                weight: 4,
+                isConsumable: false,
+                inStartingInventory: true,
+                targetInventoryId: 'inv_pack',
+                modifiers: null,
+                tags: null,
+            })
+            expect(legacyItem.getId()).toBe('leg_1')
+            expect(legacyItem.getName()).toBe('Topór Wojenny')
+            expect(legacyItem.getCategory()).toBe('weapon')
+            expect(legacyItem.getSlotSize()).toBe(2)
+            expect(legacyItem.getWeight()).toBe(4)
+            expect(legacyItem.isConsumable()).toBe(false)
+            expect(legacyItem.isInStartingInventory()).toBe(true)
+            expect(legacyItem.getTargetInventoryId()).toBe('inv_pack')
+            expect(legacyItem.getModifiers()).toEqual([])
+            expect(legacyItem.getTags()).toEqual([])
         })
     })
 })

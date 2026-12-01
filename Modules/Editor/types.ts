@@ -1,6 +1,9 @@
 import type { Location } from '../../Model/Location'
 import type { NPC } from '../../Model/NPC'
 import type { Tag } from '../../Model/Tag'
+import type { ICustomTextStyle } from '../../Model/types/editorMetadata'
+
+export type { ICustomTextStyle }
 
 export type EntityType = 'location' | 'character' | 'trait' | 'tag' | 'item'
 
@@ -50,19 +53,6 @@ export interface ISyncProjectData {
     locations?: (Location | IProjectEntityCandidate)[]
     characters?: (NPC | IProjectEntityCandidate)[]
     tags?: (Tag | IProjectEntityCandidate)[]
-}
-
-export interface ICustomTextStyle {
-    id: string
-    name: string
-    color?: string
-    backgroundColor?: string
-    italic?: boolean
-    bold?: boolean
-    underline?: boolean
-    border?: boolean
-    fontFamily?: string
-    docxStyleName?: string
 }
 
 export interface IActiveFormatting {

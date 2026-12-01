@@ -68,7 +68,7 @@ describe('Paragraph Model', () => {
         const original = new Paragraph(
             'p_orig',
             'Dragon Lair',
-            new Description('Smell of sulfur...', 'Lair brief'),
+            new Description('Lair brief', 'Paragraphs/p_orig/desc.md'),
             [
                 new Choice(
                     'c_fight',
@@ -82,7 +82,7 @@ describe('Paragraph Model', () => {
             new Combat(
                 'combat_1',
                 'Dragon Fight',
-                new Description('You slew the dragon!', 'Victory')
+                new Description('Victory', 'Combats/combat_1/victory.md')
             ),
             [new Tag('t_boss', 'Boss Fight', '#990000')]
         )
@@ -97,12 +97,12 @@ describe('Paragraph Model', () => {
         expect(restored.getId()).toBe('p_orig')
         expect(restored.hasId()).toBe(true)
         expect(restored.getTitle()).toBe('Dragon Lair')
-        expect(restored.getContent().getText()).toBe('Smell of sulfur...')
+        expect(restored.getContent().getFilePath()).toBe('Paragraphs/p_orig/desc.md')
         expect(restored.getContent().getSummary()).toBe('Lair brief')
         expect(restored.getHasCombat()).toBe(true)
         expect(restored.getCombat().getId()).toBe('combat_1')
         expect(restored.getCombat().getName()).toBe('Dragon Fight')
-        expect(restored.getCombat().getVictoryDescription().getText()).toBe('You slew the dragon!')
+        expect(restored.getCombat().getVictoryDescription().getSummary()).toBe('Victory')
         expect(restored.getNumber()).toBe(99)
         expect(restored.getRandomizedNumber()).toBe(333)
         expect(restored.getIsNumberLocked()).toBe(true)
@@ -332,19 +332,23 @@ describe('Paragraph Model', () => {
         p.addTag(tag)
         p.addCharacter(char)
         p.addLocation(loc)
+        p.addItemAction({ id: 'act_start', itemId: 'it_1', action: 'give' })
         p.getContent().setSummary('Old summary')
-        p.getContent().setText('Old text')
+        p.getContent().setFilePath('Paragraphs/p_start/old.md')
         expect(p.getTags()).toHaveLength(1)
         expect(p.getCharacters()).toHaveLength(1)
         expect(p.getLocations()).toHaveLength(1)
+        expect(p.getItemActions()).toHaveLength(1)
 
         // Setting isStart = true strips them all
         p.setIsStart(true)
         expect(p.getTags()).toEqual([])
         expect(p.getCharacters()).toEqual([])
         expect(p.getLocations()).toEqual([])
+        expect(p.getLocation()).toBeNull()
+        expect(p.getItemActions()).toEqual([])
         expect(p.getContent().getSummary()).toBe('')
-        expect(p.getContent().getText()).toBe('')
+        expect(p.getContent().getFilePath()).toBe('')
 
         // Attempting to add tags, characters or locations to START node is ignored
         p.addTag(tag)
@@ -365,7 +369,7 @@ describe('Paragraph Model', () => {
             tags: [{ id: 't2', name: 'Magic' }],
             characters: [{ id: 'c2', name: 'Mage' }],
             locations: [{ id: 'l2', name: 'Tower' }],
-            content: { summary: 'Should be cleared', text: 'Should be cleared' },
+            content: { summary: 'Should be cleared', filePath: 'Paragraphs/start/desc.md' },
         }
         const restored = Paragraph.fromJSON(rawJsonWithData as unknown as Record<string, unknown>)
         expect(restored.getIsStart()).toBe(true)
@@ -373,7 +377,7 @@ describe('Paragraph Model', () => {
         expect(restored.getCharacters()).toEqual([])
         expect(restored.getLocations()).toEqual([])
         expect(restored.getContent().getSummary()).toBe('')
-        expect(restored.getContent().getText()).toBe('')
+        expect(restored.getContent().getFilePath()).toBe('')
     })
 
     it('manages isEnd flag and serializes it correctly with mutual exclusion', () => {
@@ -401,5 +405,68 @@ describe('Paragraph Model', () => {
         p.setIsEnd(true)
         expect(p.getIsStart()).toBe(false)
         expect(p.getIsEnd()).toBe(true)
+    })
+
+    it('covers boundary branches, setters, and fallback parsers', () => {
+        // Constructor with single Location object
+        const singleLoc = new Location('loc_single', 'Single Location')
+        const pWithLoc = new Paragraph(
+            'p_loc',
+            'With Single Loc',
+            new Description(),
+            [],
+            false,
+            new Combat('', ''),
+            [],
+            [],
+            singleLoc as any
+        )
+        expect(pWithLoc.getLocations()).toHaveLength(1)
+        expect(pWithLoc.getLocation()?.getId()).toBe('loc_single')
+
+        // setContent
+        const newDesc = new Description('Nowa zawartość')
+        pWithLoc.setContent(newDesc)
+        expect(pWithLoc.getContent().getSummary()).toBe('Nowa zawartość')
+
+        // Start node setters clearing entities
+        const startP = new Paragraph('start', 'Początek')
+        startP.setIsStart(true)
+        startP.setTags([new Tag('t1', 'Tag')])
+        startP.setCharacters([new NPC('npc1', 'NPC')])
+        startP.setLocations([singleLoc])
+        startP.setItemActions([{ itemId: 'i1', action: 'give' }])
+
+        expect(startP.getTags()).toEqual([])
+        expect(startP.getCharacters()).toEqual([])
+        expect(startP.getLocations()).toEqual([])
+        expect(startP.getItemActions()).toEqual([])
+        expect(startP.getCharacter('npc1')).toBeUndefined()
+
+        // getDisplayNumber for start node when not locked and randomized <= 0
+        expect(startP.getDisplayNumber()).toBe(1)
+
+        // fromJSON edge cases
+        const parsedEdge = Paragraph.fromJSON({
+            id: 'START', // should trigger isStart = true
+            name: 'Fallback Name', // tests json.name fallback
+            choices: [
+                { id: 'ch_dup', name: 'Wybór 1', targetParagraphId: 'p2' },
+                { id: 'ch_dup', name: 'Duplikat wyboru', targetParagraphId: 'p3' },
+            ],
+            location: { id: 'loc_fallback', name: 'Fallback Loc' },
+            itemActions: ['it_raw_string', { id: 'act_obj', itemId: 'it_obj', action: 'require' }],
+        })
+
+        expect(parsedEdge.getIsStart()).toBe(true)
+        expect(parsedEdge.getTitle()).toBe('Fallback Name')
+        expect(parsedEdge.getChoices()).toHaveLength(1)
+        expect(parsedEdge.getChoices()[0].getFromParagraphId()).toBe('START')
+
+        const parsedNonArrayItems = Paragraph.fromJSON({
+            id: 'p_non_array_items',
+            itemActions: 'not_an_array' as any,
+        })
+        expect(parsedNonArrayItems.getItemActions()).toEqual([])
     })
 })

@@ -1,3 +1,4 @@
+// @ts-check
 const { registerProjectIpc } = require('./projectIpc')
 const { registerEntityIpc } = require('./entityIpc')
 const { registerMarkdownIpc } = require('./markdownIpc')

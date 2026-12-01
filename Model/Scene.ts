@@ -1,20 +1,42 @@
-import { DEFAULT_SCENE_COLOR } from './constants'
+import {
+    DEFAULT_GRAPH_NODE_HEIGHT,
+    DEFAULT_GRAPH_NODE_WIDTH,
+    DEFAULT_SCENE_COLOR,
+} from './constants'
 import { Description } from './Description'
 import { Location } from './Location'
 import { NPC } from './NPC'
 import { Paragraph } from './Paragraph'
 import { Tag } from './Tag'
+import type { ISceneJSON, ISceneManifestJSON, RawJsonRecord } from './types/serialization'
 
 export const SCENE_MIN_WIDTH = 160
 export const SCENE_MIN_HEIGHT = 110
 export const SCENE_DEFAULT_WIDTH = 400
 export const SCENE_DEFAULT_HEIGHT = 280
 
+export interface ISceneProps {
+    id?: string
+    name?: string
+    description?: Description
+    paragraphs?: Paragraph[]
+    characters?: NPC[]
+    locations?: Location[] | Location | null
+    tags?: Tag[]
+    initialParagraphId?: string
+    position?: { x: number; y: number } | null
+    width?: number
+    height?: number
+    color?: string
+    isMovementLocked?: boolean
+}
+
 export class Scene {
     private id: string = ''
     private name: string = ''
     private description: Description = new Description()
     private paragraphs: Paragraph[] = []
+    private paragraphIdsFromManifest: string[] = []
     private characters: NPC[] = []
     private locations: Location[] = []
     private tags: Tag[] = []
@@ -59,6 +81,28 @@ export class Scene {
         this.height = height
         this.color = color
         this.isMovementLocked = isMovementLocked
+    }
+
+    public static create(props: ISceneProps = {}): Scene {
+        return new Scene(
+            props.id ?? '',
+            props.name ?? '',
+            props.description ?? new Description(),
+            props.paragraphs ?? [],
+            props.characters ?? [],
+            props.locations ?? [],
+            props.tags ?? [],
+            props.initialParagraphId ?? '',
+            props.position ?? null,
+            props.width ?? SCENE_DEFAULT_WIDTH,
+            props.height ?? SCENE_DEFAULT_HEIGHT,
+            props.color ?? DEFAULT_SCENE_COLOR,
+            props.isMovementLocked ?? true
+        )
+    }
+
+    public getParagraphIdsFromManifest(): string[] {
+        return [...this.paragraphIdsFromManifest]
     }
 
     public getId(): string {
@@ -304,8 +348,8 @@ export class Scene {
      */
     public intersectsParagraph(
         paragraph: Paragraph,
-        nodeWidth: number = 220,
-        nodeHeight: number = 80
+        nodeWidth: number = DEFAULT_GRAPH_NODE_WIDTH,
+        nodeHeight: number = DEFAULT_GRAPH_NODE_HEIGHT
     ): boolean {
         if (!this.position) return false
         const pPos = paragraph.getPosition()
@@ -326,52 +370,58 @@ export class Scene {
         return !noOverlap
     }
 
-    public static fromJSON(json: Record<string, unknown> | null | undefined): Scene {
+    public static fromJSON(
+        json: ISceneJSON | ISceneManifestJSON | RawJsonRecord | null | undefined
+    ): Scene {
         if (!json) return new Scene()
+        const raw = json as RawJsonRecord
 
-        const rawTags = Array.isArray(json.tags) ? json.tags : []
-        const tagsParsed = rawTags.map((t: unknown) => Tag.fromJSON(t as Record<string, unknown>))
+        const rawTags = Array.isArray(raw.tags) ? raw.tags : []
+        const tagsParsed = rawTags.map((t: unknown) => Tag.fromJSON(t as RawJsonRecord | string))
 
-        const name = typeof json.name === 'string' ? json.name : ''
-        const descData = json.description as Record<string, unknown> | undefined
-        const rawParagraphs = Array.isArray(json.paragraphs) ? json.paragraphs : []
-        const rawCharacters = Array.isArray(json.characters) ? json.characters : []
-        const rawLocations = Array.isArray(json.locations) ? json.locations : []
+        const name = typeof raw.name === 'string' ? raw.name : ''
+        const descData = raw.description as RawJsonRecord | undefined
+        const rawParagraphs = Array.isArray(raw.paragraphs) ? raw.paragraphs : []
+        const rawParagraphIds = Array.isArray(raw.paragraphIds)
+            ? raw.paragraphIds.filter((id): id is string => typeof id === 'string' && id !== '')
+            : []
+        const rawCharacters = Array.isArray(raw.characters) ? raw.characters : []
+        const rawLocations = Array.isArray(raw.locations) ? raw.locations : []
         let locationsParsed: Location[] = rawLocations.map((l: unknown) =>
-            Location.fromJSON(l as Record<string, unknown>)
+            Location.fromJSON(l as RawJsonRecord)
         )
         if (locationsParsed.length === 0) {
-            const locationData = json.location as Record<string, unknown> | undefined
+            const locationData = raw.location as RawJsonRecord | undefined
             if (locationData) {
                 locationsParsed = [Location.fromJSON(locationData)]
             }
         }
         const initialParagraphId =
-            typeof json.initialParagraphId === 'string' ? json.initialParagraphId : ''
+            typeof raw.initialParagraphId === 'string' ? raw.initialParagraphId : ''
 
         let position: { x: number; y: number } | null = null
-        const rawPos = json.position as Record<string, unknown> | undefined
+        const rawPos = raw.position as RawJsonRecord | undefined
         if (rawPos && typeof rawPos === 'object') {
             if (typeof rawPos.x === 'number' && typeof rawPos.y === 'number') {
                 position = { x: rawPos.x, y: rawPos.y }
             }
         }
 
-        const rawWidth = json.width
+        const rawWidth = raw.width
         const width = typeof rawWidth === 'number' ? rawWidth : SCENE_DEFAULT_WIDTH
-        const rawHeight = json.height
+        const rawHeight = raw.height
         const height = typeof rawHeight === 'number' ? rawHeight : SCENE_DEFAULT_HEIGHT
-        const rawColor = json.color
+        const rawColor = raw.color
         const color = typeof rawColor === 'string' && rawColor ? rawColor : DEFAULT_SCENE_COLOR
-        const rawLocked = json.isMovementLocked
+        const rawLocked = raw.isMovementLocked
         const isMovementLocked = typeof rawLocked === 'boolean' ? rawLocked : true
 
-        return new Scene(
-            typeof json.id === 'string' ? json.id : '',
+        const scene = new Scene(
+            typeof raw.id === 'string' ? raw.id : '',
             name,
             Description.fromJSON(descData),
-            rawParagraphs.map((p: unknown) => Paragraph.fromJSON(p as Record<string, unknown>)),
-            rawCharacters.map((c: unknown) => NPC.fromJSON(c as Record<string, unknown>)),
+            rawParagraphs.map((p: unknown) => Paragraph.fromJSON(p as RawJsonRecord)),
+            rawCharacters.map((c: unknown) => NPC.fromJSON(c as RawJsonRecord)),
             locationsParsed,
             tagsParsed,
             initialParagraphId,
@@ -381,14 +431,41 @@ export class Scene {
             color,
             isMovementLocked
         )
+        scene.paragraphIdsFromManifest = rawParagraphIds
+        return scene
     }
 
-    public toJSON(): Record<string, unknown> {
+    /**
+     * Normalized scene representation for project.json manifest — stores paragraphIds
+     * instead of duplicating entire serialized Paragraph trees on disk.
+     */
+    public toManifestJSON(): ISceneManifestJSON {
+        return {
+            id: this.id,
+            name: this.name,
+            description: this.description ? this.description.toJSON() : null,
+            paragraphIds: this.paragraphs.map(p => p.getId()).filter(Boolean),
+            characterIds: this.characters.map(c => c.getId()).filter(Boolean),
+            locationIds: this.locations.map(l => l.getId()).filter(Boolean),
+            characters: this.characters.map(c => c.toJSON()),
+            locations: this.locations.map(l => l.toJSON()),
+            tags: this.tags.map(t => t.toJSON()),
+            initialParagraphId: this.initialParagraphId,
+            position: this.position,
+            width: this.width,
+            height: this.height,
+            color: this.color,
+            isMovementLocked: this.isMovementLocked,
+        }
+    }
+
+    public toJSON(): ISceneJSON {
         return {
             id: this.id,
             name: this.name,
             description: this.description ? this.description.toJSON() : null,
             paragraphs: this.paragraphs.map(p => p.toJSON()),
+            paragraphIds: this.paragraphs.map(p => p.getId()).filter(Boolean),
             characters: this.characters.map(c => c.toJSON()),
             locations: this.locations.map(l => l.toJSON()),
             location: this.locations.length > 0 ? this.locations[0].toJSON() : null,
