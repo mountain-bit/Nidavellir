@@ -102,10 +102,14 @@ export function getEntityText(desc: unknown, filesCache?: Record<string, string>
     if (!desc) return ''
     if (typeof desc === 'string') return desc
     const d = desc as IDescriptionLike
-    const filePath =
-        typeof d.getFilePath === 'function' ? d.getFilePath() : d.filePath || d.textPath || ''
-    const fileText = lookupFileInCache(filesCache, filePath)
-    if (fileText) return fileText
+    if (filesCache) {
+        const filePath =
+            typeof d.getFilePath === 'function' ? d.getFilePath() : d.filePath || d.textPath || ''
+        if (filePath) {
+            const fileText = lookupFileInCache(filesCache, filePath)
+            if (fileText) return fileText
+        }
+    }
     if (typeof d.getSummary === 'function') {
         const summary = d.getSummary()
         if (summary) return summary
@@ -181,6 +185,7 @@ export function getAllProjectObjects(
         filesCache ?? ctx.files ?? (ctx.projectData?.files as Record<string, string> | undefined)
     const items: IQuickSearchCandidate[] = []
 
+    const paragraphLabel = resolveText('left_panel.paragraphs', 'Paragraf')
     const paragraphs = readList(ctx, 'projectParagraphs', () => proj?.getParagraphs() || [])
     for (const p of paragraphs) {
         if (!p) continue
@@ -212,11 +217,7 @@ export function getAllProjectObjects(
             description: desc,
             category: 'paragraphs',
             type: 'paragraph',
-            typeLabel: isStart
-                ? 'Węzeł START'
-                : isEnd
-                  ? 'Zakończenie (Koniec)'
-                  : resolveText('left_panel.paragraphs', 'Paragraf'),
+            typeLabel: isStart ? 'Węzeł START' : isEnd ? 'Zakończenie (Koniec)' : paragraphLabel,
             icon: isStart ? 'play' : isEnd ? 'flag' : 'paragraph',
             badgeColor: isStart
                 ? 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40'
@@ -231,6 +232,7 @@ export function getAllProjectObjects(
         })
     }
 
+    const sceneLabel = resolveText('left_panel.scenes', 'Scena')
     const scenes = readList(ctx, 'projectScenes', () => proj?.getScenes() || [])
     for (const s of scenes) {
         if (!s) continue
@@ -240,7 +242,7 @@ export function getAllProjectObjects(
             description: getEntityText(s.getDescription?.() ?? s.description, effectiveFiles),
             category: 'scenes',
             type: 'scene',
-            typeLabel: resolveText('left_panel.scenes', 'Scena'),
+            typeLabel: sceneLabel,
             icon: 'scene',
             badgeColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
             actionText: 'Przejdź na grafie',
@@ -248,6 +250,7 @@ export function getAllProjectObjects(
         })
     }
 
+    const characterLabel = resolveText('left_panel.characters', 'Postać (NPC)')
     const characters = readList(ctx, 'projectCharacters', () => proj?.getCharacters() || [])
     for (const c of characters) {
         if (!c) continue
@@ -257,7 +260,7 @@ export function getAllProjectObjects(
             description: getEntityText(c.getDescription?.() ?? c.description, effectiveFiles),
             category: 'characters',
             type: 'character',
-            typeLabel: resolveText('left_panel.characters', 'Postać (NPC)'),
+            typeLabel: characterLabel,
             icon: 'character',
             badgeColor: 'text-purple-400 bg-purple-500/10 border-purple-500/30',
             actionText: 'Otwórz szczegóły i opis',
@@ -265,6 +268,7 @@ export function getAllProjectObjects(
         })
     }
 
+    const templateLabel = resolveText('left_panel.templates', 'Szablon NPC')
     const templates = readList(ctx, 'projectTemplates', () => proj?.getTemplates() || [])
     for (const tpl of templates) {
         if (!tpl) continue
@@ -274,7 +278,7 @@ export function getAllProjectObjects(
             description: getEntityText(tpl.getDescription?.() ?? tpl.description, effectiveFiles),
             category: 'characters',
             type: 'template',
-            typeLabel: resolveText('left_panel.templates', 'Szablon NPC'),
+            typeLabel: templateLabel,
             icon: 'template',
             badgeColor: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/30',
             actionText: 'Otwórz szczegóły i opis',
@@ -282,6 +286,7 @@ export function getAllProjectObjects(
         })
     }
 
+    const locationLabel = resolveText('left_panel.locations', 'Lokacja')
     const locations = readList(ctx, 'projectLocations', () => proj?.getLocations() || [])
     for (const l of locations) {
         if (!l) continue
@@ -291,7 +296,7 @@ export function getAllProjectObjects(
             description: getEntityText(l.getDescription?.() ?? l.description, effectiveFiles),
             category: 'locations',
             type: 'location',
-            typeLabel: resolveText('left_panel.locations', 'Lokacja'),
+            typeLabel: locationLabel,
             icon: 'location',
             badgeColor: 'text-rose-400 bg-rose-500/10 border-rose-500/30',
             actionText: 'Otwórz szczegóły i opis',
