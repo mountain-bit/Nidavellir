@@ -32,9 +32,36 @@ const showTraitForm = ref<boolean>(false)
 const newTraitName = ref<string>('')
 const newTraitKind = ref<'stat' | 'parameter' | 'skill' | 'feature'>('stat')
 
-const hero = computed(() => projectVm.playerCharacter.value)
-const heroAvatar = computed(() => getAvatarById(hero.value.getAvatar() || 'warrior'))
+const hero = computed(() => {
+    void projectVm.revision.value
+    return projectVm.playerCharacter.value
+})
+const heroAvatar = computed(() => {
+    void projectVm.revision.value
+    return getAvatarById(hero.value.getAvatar() || 'warrior')
+})
+const heroName = computed<string>(() => {
+    void projectVm.revision.value
+    return hero.value.getName() || ''
+})
+const heroSummary = computed<string>(() => {
+    void projectVm.revision.value
+    return hero.value.getSummary() || ''
+})
+const heroTags = computed(() => {
+    void projectVm.revision.value
+    return hero.value.getTags()
+})
+const heroStats = computed(() => {
+    void projectVm.revision.value
+    return hero.value.getStats()
+})
+const heroParameters = computed(() => {
+    void projectVm.revision.value
+    return hero.value.getParameters()
+})
 const isHeroConfigured = computed<boolean>(() => {
+    void projectVm.revision.value
     const h = hero.value
     return Boolean(
         h.getName()?.trim() ||
@@ -46,6 +73,7 @@ const isHeroConfigured = computed<boolean>(() => {
     )
 })
 const heroCustomAvatarUrl = computed<string | null>(() => {
+    void projectVm.revision.value
     const raw = hero.value.getAvatar() || ''
     if (!isCustomAvatarPath(raw)) return null
     if (raw.startsWith('data:') || raw.startsWith('http') || raw.startsWith('file://')) {
@@ -922,7 +950,7 @@ function handleCreateTrait(): void {
                             <img
                                 v-if="heroCustomAvatarUrl"
                                 :src="heroCustomAvatarUrl"
-                                :alt="hero.getName()"
+                                :alt="heroName"
                                 class="w-10 h-10 rounded-lg object-cover border border-amber-500/40 shrink-0"
                             />
                             <div
@@ -937,7 +965,7 @@ function handleCreateTrait(): void {
                             ></div>
                             <div class="min-w-0 flex-1">
                                 <div class="font-semibold text-zinc-100 truncate">
-                                    {{ hero.getName() || t('common.unnamed_hero') }}
+                                    {{ heroName || t('common.unnamed_hero') }}
                                 </div>
                                 <div class="text-[10px] text-amber-400/90 uppercase tracking-wider">
                                     {{ t('hero.badge') }}
@@ -946,15 +974,15 @@ function handleCreateTrait(): void {
                         </div>
 
                         <p
-                            v-if="hero.getSummary()"
+                            v-if="heroSummary"
                             class="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed"
                         >
-                            {{ hero.getSummary() }}
+                            {{ heroSummary }}
                         </p>
 
-                        <div v-if="hero.getTags().length > 0" class="flex flex-wrap gap-1">
+                        <div v-if="heroTags.length > 0" class="flex flex-wrap gap-1">
                             <span
-                                v-for="tg in hero.getTags()"
+                                v-for="tg in heroTags"
                                 :key="tg.getId()"
                                 class="px-1.5 py-0.5 rounded text-[9px] font-medium text-white"
                                 :style="{ backgroundColor: tg.getColor() || '#4f46e5' }"
@@ -963,9 +991,9 @@ function handleCreateTrait(): void {
                             </span>
                         </div>
 
-                        <div v-if="hero.getStats().length > 0" class="flex flex-wrap gap-1 pt-0.5">
+                        <div v-if="heroStats.length > 0" class="flex flex-wrap gap-1 pt-0.5">
                             <span
-                                v-for="st in hero.getStats().slice(0, 6)"
+                                v-for="st in heroStats.slice(0, 6)"
                                 :key="st.getId()"
                                 class="px-1.5 py-0.5 rounded text-[10px] bg-[#22232a] text-blue-200 border border-[#32343d] font-mono"
                             >
@@ -974,9 +1002,9 @@ function handleCreateTrait(): void {
                         </div>
                     </div>
 
-                    <div v-if="hero.getParameters().length > 0" class="space-y-1">
+                    <div v-if="heroParameters.length > 0" class="space-y-1">
                         <div
-                            v-for="p in hero.getParameters()"
+                            v-for="p in heroParameters"
                             :key="p.getId()"
                             class="flex items-center justify-between px-2.5 py-1.5 rounded bg-[#18181b] border border-[#25262c] text-[11px]"
                         >

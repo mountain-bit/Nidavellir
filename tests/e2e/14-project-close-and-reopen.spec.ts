@@ -3,6 +3,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 
 import {
+    closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
     launchTestApp,
@@ -26,9 +27,7 @@ test.describe('E2E: Cykl zamykania i ponownego otwierania projektu (Close & Reop
     })
 
     test.afterEach(async () => {
-        if (app) {
-            await app.close().catch(() => {})
-        }
+        await closeTestApp(app)
         removeTempDir(tempDir)
     })
 

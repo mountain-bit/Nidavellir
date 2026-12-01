@@ -27,6 +27,7 @@ const name = ref<string>('')
 const summary = ref<string>('')
 const avatarId = ref<string>('bandit')
 const selectedTemplateId = ref<string>('')
+const appliedTemplates = ref<Array<{ id: string; name: string }>>([])
 const draftTags = shallowRef<Tag[]>([])
 const draft = shallowReactive<ITraitDraft>({
     stats: [],
@@ -161,12 +162,19 @@ function applyTemplateInstance(tpl: NPC_Template): void {
     if (!avatarId.value || avatarId.value === 'bandit') {
         avatarId.value = tpl.getAvatar?.() || avatarId.value
     }
+    if (!appliedTemplates.value.some(item => item.id === tpl.getId())) {
+        appliedTemplates.value = [
+            ...appliedTemplates.value,
+            { id: tpl.getId(), name: tpl.getName() },
+        ]
+    }
 }
 
 watch(
     () => modalCoordinator.isNpcModalOpen.value,
     open => {
         if (!open) return
+        appliedTemplates.value = []
         const opts = modalCoordinator.npcModalOptions.value
         const edit = opts.editEntity
         if (edit) {
@@ -319,29 +327,48 @@ function handleSave(): void {
                         </div>
                         <div
                             v-if="!isTemplateMode && projectVm.templates.value.length > 0"
-                            class="flex gap-2 pt-1"
+                            class="space-y-1.5 pt-1"
                         >
-                            <select
-                                v-model="selectedTemplateId"
-                                class="flex-1 bg-[#141517] border border-[#3f3f46] rounded px-2 py-1 text-white"
-                            >
-                                <option value="">{{ t('common.select_template_placeholder') }}</option>
-                                <option
-                                    v-for="tpl in projectVm.templates.value"
-                                    :key="tpl.getId()"
-                                    :value="tpl.getId()"
+                            <div class="flex gap-2">
+                                <select
+                                    id="npc-template-select"
+                                    v-model="selectedTemplateId"
+                                    class="flex-1 bg-[#141517] border border-[#3f3f46] rounded px-2 py-1 text-white"
                                 >
-                                    {{ tpl.getName() }}
-                                </option>
-                            </select>
-                            <button
-                                type="button"
-                                :disabled="!selectedTemplateId"
-                                class="px-3 py-1 rounded bg-[#2a2b32] hover:bg-[#34353e] cursor-pointer disabled:opacity-40"
-                                @click="applyTemplate"
+                                    <option value="">{{ t('common.select_template_placeholder') }}</option>
+                                    <option
+                                        v-for="tpl in projectVm.templates.value"
+                                        :key="tpl.getId()"
+                                        :value="tpl.getId()"
+                                    >
+                                        {{ tpl.getName() }}
+                                    </option>
+                                </select>
+                                <button
+                                    id="btn-apply-npc-template"
+                                    type="button"
+                                    :disabled="!selectedTemplateId"
+                                    class="px-3 py-1 rounded bg-[#2a2b32] hover:bg-[#34353e] cursor-pointer disabled:opacity-40"
+                                    @click="applyTemplate"
+                                >
+                                    {{ t('common.apply') }}
+                                </button>
+                            </div>
+                            <div
+                                v-if="appliedTemplates.length > 0"
+                                id="npc-applied-templates-list"
+                                class="flex flex-wrap gap-1.5"
                             >
-                                {{ t('common.apply') }}
-                            </button>
+                                <span
+                                    v-for="tpl in appliedTemplates"
+                                    :key="tpl.id"
+                                    :data-template-id="tpl.id"
+                                    class="npc-applied-template-chip inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-purple-950/70 border border-purple-500/40 text-purple-200 text-[11px] font-medium"
+                                >
+                                    <app-icon name="template" class="w-3 h-3 text-purple-400 shrink-0"></app-icon>
+                                    <span>{{ tpl.name }}</span>
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import {
+    closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
     launchTestApp,
@@ -24,9 +25,7 @@ test.describe('E2E: Eksport gry paragrafowej (Export Modal)', () => {
     })
 
     test.afterEach(async () => {
-        if (app) {
-            await app.close()
-        }
+        await closeTestApp(app)
         removeTempDir(tempDir)
     })
 
@@ -73,7 +72,7 @@ test.describe('E2E: Eksport gry paragrafowej (Export Modal)', () => {
         await expect(mainPage.exportSingleHeroIndicator()).toContainText(heroName)
 
         // 6. Weryfikacja i przełączanie formatów (PDF -> DOCX -> ZIP -> PDF)
-        await expect(mainPage.exportFormatCard('pdf')).toHaveClass(/border-blue-500/)
+        await expect(mainPage.exportFormatCard('pdf')).toHaveClass(/border-rose-500/)
         await expect(mainPage.exportBookSection()).toBeVisible()
         await expect(mainPage.exportZipSection()).toBeHidden()
 
@@ -85,13 +84,13 @@ test.describe('E2E: Eksport gry paragrafowej (Export Modal)', () => {
 
         // Przełączenie na ZIP (backup projektu)
         await mainPage.selectExportFormat('zip')
-        await expect(mainPage.exportFormatCard('zip')).toHaveClass(/border-blue-500/)
+        await expect(mainPage.exportFormatCard('zip')).toHaveClass(/border-amber-500/)
         await expect(mainPage.exportZipSection()).toBeVisible()
         await expect(mainPage.exportBookSection()).toBeHidden()
 
         // Powrót do PDF
         await mainPage.selectExportFormat('pdf')
-        await expect(mainPage.exportFormatCard('pdf')).toHaveClass(/border-blue-500/)
+        await expect(mainPage.exportFormatCard('pdf')).toHaveClass(/border-rose-500/)
         await expect(mainPage.exportBookSection()).toBeVisible()
         await expect(mainPage.exportZipSection()).toBeHidden()
 

@@ -591,6 +591,7 @@ function removeOutcome(out: CombatOutcome): void {
                                     class="w-6 h-6 rounded bg-zinc-800 p-0.5 border border-zinc-700/60 shrink-0 flex items-center justify-center text-amber-400"
                                     v-html="resolveAvatarSvg(opp.avatar)"
                                 ></div>
+                                <span class="sr-only">{{ opp.name }}</span>
                                 <input
                                     type="text"
                                     :value="opp.name"

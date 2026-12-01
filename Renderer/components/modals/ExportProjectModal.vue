@@ -41,7 +41,7 @@ const includeGlossary = ref<boolean>(false)
 const glossaryPlacement = ref<SectionPlacement>('end')
 
 // Conveniences
-const shuffleParagraphs = ref<boolean>(false)
+const shuffleParagraphs = ref<boolean>(true)
 const includeCover = ref<boolean>(true)
 const includeRules = ref<boolean>(true)
 const includeCharacterSheet = ref<boolean>(true)
@@ -116,6 +116,9 @@ const mergedFilesCache = computed<Record<string, string>>(() => ({
 const heroSelectionIndicator = computed<string>(() => {
     if (!includeCharacterSheet.value) return t('export.indicator_disabled')
     if (selectedHeroIds.value.length === 0) return t('export.indicator_no_selection')
+    if (availableHeroes.value.length === 1) {
+        return `(${availableHeroes.value[0].name})`
+    }
     return t('export.indicator_selected_count', {
         count: selectedHeroIds.value.length,
         total: availableHeroes.value.length,
@@ -811,7 +814,10 @@ async function handleExport(): Promise<void> {
                                             class="accent-blue-500"
                                         />
                                         <span>{{ t('export.character_sheet') }}</span>
-                                        <span class="text-[10px] text-zinc-400">
+                                        <span
+                                            id="export-single-hero-indicator"
+                                            class="text-[10px] text-zinc-400"
+                                        >
                                             {{ heroSelectionIndicator }}
                                         </span>
                                     </label>
@@ -884,7 +890,7 @@ async function handleExport(): Promise<void> {
                                 <div class="text-[10px] text-zinc-500">
                                     {{ t('export.stat_paragraphs') }}
                                 </div>
-                                <div class="text-sm font-bold text-zinc-100 mt-0.5">
+                                <div id="export-stat-count" class="text-sm font-bold text-zinc-100 mt-0.5">
                                     {{ bookStats.paragraphs }}
                                 </div>
                             </div>
@@ -892,7 +898,7 @@ async function handleExport(): Promise<void> {
                                 <div class="text-[10px] text-zinc-500">
                                     {{ t('export.stat_words') }}
                                 </div>
-                                <div class="text-sm font-bold text-zinc-100 mt-0.5">
+                                <div id="export-stat-words" class="text-sm font-bold text-zinc-100 mt-0.5">
                                     ~{{ bookStats.words }}
                                 </div>
                             </div>
@@ -900,7 +906,7 @@ async function handleExport(): Promise<void> {
                                 <div class="text-[10px] text-zinc-500">
                                     {{ t('export.stat_volume') }}
                                 </div>
-                                <div class="text-sm font-bold text-blue-300 mt-0.5">
+                                <div id="export-stat-pages" class="text-sm font-bold text-blue-300 mt-0.5">
                                     ~{{ bookStats.pages }} str.
                                 </div>
                             </div>

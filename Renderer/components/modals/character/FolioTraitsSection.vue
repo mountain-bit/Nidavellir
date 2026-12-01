@@ -372,10 +372,11 @@ function removeFeature(id: string): void {
             </p>
 
             <!-- Compact 2-column grid so Name & Value sit right next to each other -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div id="npc-stats-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div
                     v-for="s in draft.stats"
                     :key="s.getId()"
+                    :data-stat-name="s.getName()"
                     class="flex items-center gap-1.5 px-2 py-1.5 rounded-md bg-[#1b1c20] border transition-colors"
                     :class="
                         isStatValueInvalid(s)
@@ -383,7 +384,9 @@ function removeFeature(id: string): void {
                             : 'border-[#2e3037]'
                     "
                 >
+                    <span class="sr-only">{{ s.getName() }}</span>
                     <input
+                        data-stat-field="name"
                         type="text"
                         :value="s.getName()"
                         class="flex-1 min-w-0 bg-transparent text-zinc-100 font-medium focus:outline-none focus:bg-[#141517] rounded px-1 py-0.5 text-xs"
@@ -400,6 +403,7 @@ function removeFeature(id: string): void {
                     </span>
                     <select
                         v-if="getEffectiveStatKind(s) === 'list'"
+                        data-stat-field="value"
                         :value="String(s.getValue())"
                         class="w-28 bg-[#141517] border border-[#3f3f46] rounded px-1.5 py-0.5 text-white text-xs shrink-0"
                         @change="
@@ -417,6 +421,7 @@ function removeFeature(id: string): void {
                     </select>
                     <input
                         v-else
+                        data-stat-field="value"
                         type="text"
                         :value="s.getValue()"
                         class="w-20 bg-[#141517] border border-[#3f3f46] rounded px-2 py-0.5 text-center font-mono text-white text-xs shrink-0"
@@ -440,6 +445,7 @@ function removeFeature(id: string): void {
             <!-- Add custom stat -->
             <div class="flex items-center gap-1.5 pt-1.5 border-t border-[#26272e]">
                 <input
+                    id="npc-new-stat-name"
                     v-model="newStatName"
                     type="text"
                     :placeholder="t('left_panel.trait_name_placeholder')"
@@ -447,6 +453,7 @@ function removeFeature(id: string): void {
                     @keyup.enter="addStat"
                 />
                 <input
+                    id="npc-new-stat-value"
                     v-model="newStatVal"
                     type="text"
                     placeholder="10"
@@ -454,6 +461,7 @@ function removeFeature(id: string): void {
                     @keyup.enter="addStat"
                 />
                 <button
+                    id="btn-confirm-npc-stat"
                     type="button"
                     class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer shrink-0"
                     @click="addStat"
@@ -809,9 +817,12 @@ function removeFeature(id: string): void {
                 <div
                     v-for="ft in draft.features"
                     :key="ft.getId()"
+                    :data-feature-name="ft.getName()"
                     class="npc-attribute-row flex flex-wrap items-center gap-2 px-2.5 py-1.5 rounded-md bg-[#1b1c20] border border-[#2e3037]"
                 >
+                    <span class="sr-only">{{ ft.getName() }}</span>
                     <input
+                        data-attr-field="name"
                         type="text"
                         :value="ft.getName()"
                         class="w-40 sm:w-48 bg-transparent text-zinc-100 font-medium focus:outline-none focus:bg-[#141517] rounded px-1 py-0.5 text-xs"
@@ -823,6 +834,7 @@ function removeFeature(id: string): void {
 
                     <template v-if="getEffectiveFeatureKind(ft) === 'flag'">
                         <span
+                            data-feature-kind="flag"
                             class="px-2 py-0.5 rounded bg-purple-950/70 border border-purple-700/50 text-purple-200 text-[10px]"
                         >
                             {{ t('details.feature_type_flag') }}

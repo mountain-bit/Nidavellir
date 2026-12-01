@@ -59,6 +59,9 @@ describe('AssetManagerModal - rename and delete actions', () => {
 
         const deleteBtn = wrapper.find('#btn-asset-action-delete')
         await deleteBtn.trigger('click')
+        expect(wrapper.find('#asset-delete-dialog').exists()).toBe(true)
+        const confirmDeleteBtn = wrapper.find('#btn-confirm-asset-delete')
+        await confirmDeleteBtn.trigger('click')
         expect(deleteAsset).toHaveBeenCalled()
     })
 })

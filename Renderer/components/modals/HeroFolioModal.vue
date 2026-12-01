@@ -164,6 +164,9 @@ function removeTagFromDraft(tagId: string): void {
 function handleSave(): void {
     const hero =
         modalCoordinator.heroModalOptions.value.editEntity || projectVm.playerCharacter.value
+    if (!hero.hasId?.()) {
+        hero.setId?.(`hero_${Date.now()}`)
+    }
     hero.setName(name.value.trim() || t('common.default_hero_name'))
     hero.getDescription().setSummary(summary.value)
     hero.setAvatar?.(avatarId.value)
@@ -172,6 +175,7 @@ function handleSave(): void {
     hero.setSkills(draft.skills.map(sk => Skill.fromJSON(sk.toJSON())))
     hero.setFeatures(draft.features.map(ft => Feature.fromJSON(ft.toJSON())))
     hero.setTags?.([...draftTags.value])
+    projectVm.setPlayerCharacter(hero)
     registerNewGlobalTraits()
     markProjectDirty(projectVm)
     projectVm.notifyMutated()

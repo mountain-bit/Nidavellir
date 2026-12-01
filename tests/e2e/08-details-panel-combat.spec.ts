@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 
 import {
+    closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
     launchTestApp,
@@ -26,9 +27,7 @@ test.describe('E2E: Panel właściwości, moduł walki i przeciwnicy', () => {
     })
 
     test.afterEach(async () => {
-        if (app) {
-            await app.close()
-        }
+        await closeTestApp(app)
         removeTempDir(tempDir)
     })
 
@@ -64,7 +63,7 @@ test.describe('E2E: Panel właściwości, moduł walki i przeciwnicy', () => {
 
         // 3. Aktywacja modułu walki w prawym panelu właściwości
         await mainPage.toggleCombat()
-        await expect(mainPage.combatToggleBtn()).toHaveAttribute('aria-pressed', 'true')
+        await expect(mainPage.combatToggleBtn()).toBeChecked()
 
         // 4. Dodanie przeciwnika (stworzonego NPC) do listy wrogów w starciu
         await mainPage.addCombatOpponent(npcName)

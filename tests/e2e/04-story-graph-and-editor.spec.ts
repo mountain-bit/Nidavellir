@@ -1,6 +1,11 @@
 import { ElectronApplication, expect, test } from '@playwright/test'
 
-import { createTempProjectDir, launchTestApp, removeTempDir } from './helpers/electronApp'
+import {
+    closeTestApp,
+    createTempProjectDir,
+    launchTestApp,
+    removeTempDir,
+} from './helpers/electronApp'
 import { MainWindowPage, StartWindowPage } from './page-objects'
 
 test.describe('E2E: Graf fabuły i narzędzia obszaru roboczego (Cytoscape, Zoom, QuickSearch)', () => {
@@ -16,9 +21,7 @@ test.describe('E2E: Graf fabuły i narzędzia obszaru roboczego (Cytoscape, Zoom
     })
 
     test.afterEach(async () => {
-        if (app) {
-            await app.close()
-        }
+        await closeTestApp(app)
         removeTempDir(tempDir)
     })
 
