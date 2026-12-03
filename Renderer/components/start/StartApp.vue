@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue'
 
+import { version as appVersion } from '../../../package.json'
 import { useI18nViewModel } from '../../../ViewModel/useI18nViewModel'
 import {
     type IStartWindowReactiveViewModel,
@@ -114,7 +115,7 @@ onBeforeUnmount(() => {
             <div class="mt-auto flex items-center justify-between text-xs text-zinc-500">
                 <div>
                     <span>{{ t('start_window.version') }}</span>
-                    <span id="app-version"> 1.3.25</span>
+                    <span id="app-version"> {{ appVersion }}</span>
                 </div>
 
                 <LanguageDropdown
