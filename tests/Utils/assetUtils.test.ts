@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import {
     getAssetCategory,
-    isAllowedAudioExtension,
     isAllowedImageExtension,
     isCustomAvatarPath,
     toAssetUrl,
@@ -94,15 +93,9 @@ describe('assetUtils', () => {
             expect(getAssetCategory('svg')).toBe('image')
         })
 
-        it('identifies audio files and extensions', () => {
-            expect(getAssetCategory('Assets/Audio/theme.mp3')).toBe('audio')
-            expect(getAssetCategory('sfx.ogg')).toBe('audio')
-            expect(getAssetCategory('music.wav?v=456')).toBe('audio')
-            expect(getAssetCategory('flac')).toBe('audio')
-        })
-
-        it('returns unknown for other extensions or invalid inputs', () => {
+        it('returns unknown for non-image extensions or invalid inputs', () => {
             expect(getAssetCategory('document.pdf')).toBe('unknown')
+            expect(getAssetCategory('theme.mp3')).toBe('unknown')
             expect(getAssetCategory('script.js')).toBe('unknown')
             expect(getAssetCategory('')).toBe('unknown')
             expect(getAssetCategory(null as unknown as string)).toBe('unknown')
@@ -110,14 +103,10 @@ describe('assetUtils', () => {
     })
 
     describe('extension helpers', () => {
-        it('identifies valid image and audio extensions', () => {
+        it('identifies valid image extensions', () => {
             expect(isAllowedImageExtension('png')).toBe(true)
             expect(isAllowedImageExtension('.jpg')).toBe(true)
             expect(isAllowedImageExtension('mp3')).toBe(false)
-
-            expect(isAllowedAudioExtension('mp3')).toBe(true)
-            expect(isAllowedAudioExtension('.wav')).toBe(true)
-            expect(isAllowedAudioExtension('png')).toBe(false)
         })
     })
 

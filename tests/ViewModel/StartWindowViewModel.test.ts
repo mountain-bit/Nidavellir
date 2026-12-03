@@ -4,6 +4,7 @@ import '../../Utils/ui/icons'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { version as packageVersion } from '../../package.json'
 import StartApp from '../../Renderer/components/start/StartApp.vue'
 import { ProjectManager } from '../../Services/project/ProjectManager'
 import { initTranslationsWithLocale, t } from '../../Utils/i18n/translate'
@@ -82,6 +83,13 @@ describe('StartApp.vue + useStartWindowViewModel (Vue 3 MVVM Integration)', () =
 
         const inputEl = document.getElementById('np-name') as HTMLInputElement
         expect(inputEl.placeholder).toBe(t('start_window.np_name_placeholder'))
+    })
+
+    it('wyświetla aktualną wersję aplikacji z package.json', async () => {
+        await mountStartWindow()
+
+        const versionEl = document.getElementById('app-version')
+        expect(versionEl?.textContent?.trim()).toBe(packageVersion)
     })
 
     it('wywołuje window.electronAPI.closeApp po kliknięciu btn-close-app', async () => {
