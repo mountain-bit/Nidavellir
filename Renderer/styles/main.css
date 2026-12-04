@@ -198,12 +198,14 @@ body.is-resizing .resizer-line {
     flex-shrink: 0;
     z-index: 30;
     gap: 8px;
+    overflow: hidden;
 }
 
 .topbar-group {
     display: flex;
     align-items: center;
     gap: 4px;
+    flex-shrink: 0;
 }
 
 .topbar-divider {
@@ -234,6 +236,7 @@ body.is-resizing .resizer-line {
     white-space: nowrap;
     text-decoration: none;
     line-height: 1;
+    flex-shrink: 0;
 }
 
 .topbar-btn:hover {

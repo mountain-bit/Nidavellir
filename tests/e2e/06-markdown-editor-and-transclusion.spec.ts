@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 
 import {
+    attachTestScreenshot,
     closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
@@ -68,6 +69,7 @@ test.describe('E2E: Edytor tekstu Markdown i przełączanie widoków', () => {
 
         // Wprowadzenie nowej treści do edytora ProseMirror
         await mainPage.typeIntoEditor(narrativeText)
+        await attachTestScreenshot(rawWindow, '08-edytor-markdown')
 
         // 4. Weryfikacja stanu projektu jako niezapisany (dirty)
         await expect(mainPage.dirtyIndicator()).toBeVisible()

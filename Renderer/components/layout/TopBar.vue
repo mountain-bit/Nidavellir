@@ -78,11 +78,11 @@ function handleOpenRules(): void {
     >
         <!-- LEWA STRONA: Brand, Projekt & Operacje na Plikach -->
         <div class="flex items-center gap-1.5 min-w-0">
-            <div class="flex items-center gap-2 pr-2 py-0.5 border-r border-[#333338] shrink-0">
-                <span class="text-blue-500 font-bold text-sm tracking-wider">§</span>
+            <div class="flex items-center gap-2 pr-2 py-0.5 border-r border-[#333338] min-w-0 shrink">
+                <span class="text-blue-500 font-bold text-sm tracking-wider shrink-0">§</span>
                 <span
                     id="project-name-display"
-                    class="text-zinc-200 font-semibold truncate max-w-[140px] md:max-w-[200px]"
+                    class="text-zinc-200 font-semibold truncate min-w-0 max-w-[96px] lg:max-w-[130px] 2xl:max-w-[200px]"
                     :title="displayProjectName"
                     >{{ displayProjectName }}</span
                 >
@@ -94,7 +94,7 @@ function handleOpenRules(): void {
                 ></span>
             </div>
 
-            <div class="topbar-group">
+            <div class="topbar-group shrink-0">
                 <button
                     class="topbar-btn"
                     type="button"
@@ -103,7 +103,7 @@ function handleOpenRules(): void {
                     @click="handleSave"
                 >
                     <app-icon name="save" class="w-3.5 h-3.5 text-blue-400"></app-icon>
-                    <span class="hidden sm:inline">{{
+                    <span class="hidden lg:inline">{{
                         t('topbar.buttons.save') || 'Zapisz'
                     }}</span>
                 </button>
@@ -112,11 +112,13 @@ function handleOpenRules(): void {
                     class="topbar-btn"
                     type="button"
                     data-action="open-project"
-                    :title="t('topbar.buttons.open_project') || 'Otwórz projekt (Ctrl+O)'"
+                    :title="
+                        t('topbar.buttons.open_project_tooltip') || 'Otwórz projekt (Ctrl+O)'
+                    "
                     @click="handleOpenProject"
                 >
                     <app-icon name="open" class="w-3.5 h-3.5 text-zinc-400"></app-icon>
-                    <span class="hidden md:inline">{{
+                    <span class="hidden xl:inline">{{
                         t('topbar.buttons.open_project') || 'Otwórz'
                     }}</span>
                 </button>
@@ -132,7 +134,7 @@ function handleOpenRules(): void {
                     @click="handleRestoreProject"
                 >
                     <app-icon name="import" class="w-3.5 h-3.5 text-amber-400"></app-icon>
-                    <span class="hidden md:inline">{{
+                    <span class="hidden xl:inline">{{
                         t('topbar.buttons.restore_project') || 'Przywróć'
                     }}</span>
                 </button>
@@ -141,19 +143,19 @@ function handleOpenRules(): void {
                     class="topbar-btn"
                     type="button"
                     data-action="close-project"
-                    :title="t('topbar.buttons.close_project') || 'Zamknij projekt'"
+                    :title="t('topbar.buttons.close_project_tooltip') || 'Zamknij projekt'"
                     @click="handleCloseProject"
                 >
                     <app-icon name="close" class="w-3.5 h-3.5 text-zinc-400"></app-icon>
-                    <span class="hidden md:inline">{{
+                    <span class="hidden xl:inline">{{
                         t('topbar.buttons.close_project') || 'Zamknij'
                     }}</span>
                 </button>
             </div>
 
-            <div class="topbar-divider"></div>
+            <div class="topbar-divider shrink-0"></div>
 
-            <div class="topbar-group">
+            <div class="topbar-group shrink-0">
                 <button
                     class="topbar-btn topbar-btn-icon-only"
                     type="button"
@@ -180,7 +182,9 @@ function handleOpenRules(): void {
                     @click="workspaceVm.setMainViewMode('graph')"
                 >
                     <app-icon name="graph" class="w-3.5 h-3.5"></app-icon>
-                    <span>{{ t('topbar.buttons.view_graph') || 'Graf historii' }}</span>
+                    <span class="hidden min-[960px]:inline">{{
+                        t('topbar.buttons.view_graph') || 'Graf historii'
+                    }}</span>
                 </button>
                 <button
                     class="topbar-segmented-btn"
@@ -193,7 +197,9 @@ function handleOpenRules(): void {
                     @click="workspaceVm.setMainViewMode('markdown')"
                 >
                     <app-icon name="markdown" class="w-3.5 h-3.5"></app-icon>
-                    <span>{{ t('topbar.buttons.view_editor') || 'Edytor tekstu' }}</span>
+                    <span class="hidden min-[960px]:inline">{{
+                        t('topbar.buttons.view_editor') || 'Edytor tekstu'
+                    }}</span>
                 </button>
             </div>
 
@@ -206,7 +212,7 @@ function handleOpenRules(): void {
                     @click="validationVm.runValidation(true)"
                 >
                     <app-icon name="check" class="w-3.5 h-3.5 text-emerald-400"></app-icon>
-                    <span class="hidden sm:inline">{{
+                    <span class="hidden 2xl:inline">{{
                         t('topbar.buttons.validate_graph') || 'Waliduj graf'
                     }}</span>
                     <span
@@ -243,7 +249,7 @@ function handleOpenRules(): void {
                     @click="handleOpenRules"
                 >
                     <app-icon name="book" class="w-3.5 h-3.5 text-amber-400"></app-icon>
-                    <span class="hidden md:inline">{{
+                    <span class="hidden 2xl:inline">{{
                         t('topbar.buttons.game_rules') || 'Zasady gry'
                     }}</span>
                 </button>
@@ -256,7 +262,7 @@ function handleOpenRules(): void {
                     @click="modalCoordinator.openPlaytest()"
                 >
                     <app-icon name="play" class="w-3.5 h-3.5 text-emerald-400"></app-icon>
-                    <span class="hidden lg:inline">{{
+                    <span class="hidden xl:inline">{{
                         t('topbar.buttons.playtest') || 'Testuj grę'
                     }}</span>
                 </button>
@@ -298,7 +304,7 @@ function handleOpenRules(): void {
                 @click="modalCoordinator.openExportModal()"
             >
                 <app-icon name="export" class="w-3.5 h-3.5 text-white"></app-icon>
-                <span class="hidden sm:inline">{{
+                <span class="hidden lg:inline">{{
                     t('topbar.buttons.export') || 'Eksportuj'
                 }}</span>
             </button>

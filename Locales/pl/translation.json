@@ -705,8 +705,10 @@
         "buttons": {
             "save": "Zapisz",
             "save_as": "Zapisz jako...",
-            "close_project": "Zamknij projekt",
-            "open_project": "Otwórz projekt",
+            "close_project": "Zamknij",
+            "close_project_tooltip": "Zamknij projekt",
+            "open_project": "Otwórz",
+            "open_project_tooltip": "Otwórz projekt (Ctrl+O)",
             "restore_project": "Przywróć",
             "restore_project_tooltip": "Przywróć projekt z archiwum ZIP",
             "new_file": "Nowy plik",

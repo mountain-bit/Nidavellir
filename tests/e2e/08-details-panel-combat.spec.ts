@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 
 import {
+    attachTestScreenshot,
     closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
@@ -78,6 +79,7 @@ test.describe('E2E: Panel właściwości, moduł walki i przeciwnicy', () => {
             hasText: outcomeParagraphTitle,
         })
         await expect(newParagraphNode).toBeVisible()
+        await attachTestScreenshot(rawWindow, '10-panel-szczegolow-walka')
 
         // 6. Weryfikacja flagi niespójności projektu (dirty)
         await expect(mainPage.dirtyIndicator()).toBeVisible()

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import {
+    attachTestScreenshot,
     closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
@@ -114,6 +115,7 @@ test.describe('E2E: Eksport gry paragrafowej (Export Modal)', () => {
 
         // 9. Weryfikacja minipodglądu live
         await expect(mainPage.exportMiniPreview()).toBeVisible()
+        await attachTestScreenshot(rawWindow, '16-modal-eksportu-pdf')
 
         // 10. Zamknięcie modalu przyciskiem Anuluj
         await mainPage.closeExportModal(false)

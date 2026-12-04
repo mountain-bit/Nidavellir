@@ -1,6 +1,6 @@
 import { ElectronApplication, expect, test } from '@playwright/test'
 
-import { closeTestApp, launchTestApp } from './helpers/electronApp'
+import { attachTestScreenshot, closeTestApp, launchTestApp } from './helpers/electronApp'
 import { StartWindowPage } from './page-objects'
 
 test.describe('E2E: Ekran startowy (StartWindow)', () => {
@@ -25,6 +25,7 @@ test.describe('E2E: Ekran startowy (StartWindow)', () => {
         await expect(startPage.openProjectBtn()).toBeVisible()
         await expect(startPage.restoreProjectBtn()).toBeVisible()
         await expect(startPage.closeAppBtn()).toBeVisible()
+        await attachTestScreenshot(startPage.page, '01-okno-startowe')
     })
 
     test('otwiera i zamyka modal tworzenia nowego projektu', async () => {
@@ -41,6 +42,7 @@ test.describe('E2E: Ekran startowy (StartWindow)', () => {
         // Wpisanie nazwy
         await startPage.projectNameInput().fill('Przygoda Testowa')
         await expect(startPage.projectNameInput()).toHaveValue('Przygoda Testowa')
+        await attachTestScreenshot(startPage.page, '02-modal-nowego-projektu')
 
         // Zamknięcie modala krzyżykiem
         await startPage.closeNewProjectModalBtn().click()
@@ -55,5 +57,6 @@ test.describe('E2E: Ekran startowy (StartWindow)', () => {
 
         await expect(startPage.langPlBtn()).toBeVisible()
         await expect(startPage.langEnBtn()).toBeVisible()
+        await attachTestScreenshot(startPage.page, '03-menu-jezyka')
     })
 })

@@ -3,6 +3,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 
 import {
+    attachTestScreenshot,
     closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
@@ -107,6 +108,7 @@ test.describe('E2E: Menedżer zasobów graficznych (Asset Manager)', () => {
         await expect(mainPage.assetDetailContent()).toBeVisible()
         await expect(mainPage.assetDetailName()).toHaveText(mapFile)
         await expect(mainPage.assetDetailPath()).toContainText(mapRelativePath)
+        await attachTestScreenshot(rawWindow, '17-menedzer-zasobow')
 
         // 8. Zmiana nazwy zasobu (Rename dialog)
         const newMapBaseName = 'legendary_map'

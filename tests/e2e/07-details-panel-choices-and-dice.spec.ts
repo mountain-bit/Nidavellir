@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 
 import {
+    attachTestScreenshot,
     closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
@@ -77,6 +78,7 @@ test.describe('E2E: Panel właściwości, wybory paragrafów i testy kości', ()
         await expect(mainPage.choiceDiceStatInput()).toHaveValue('Mądrość')
         await expect(mainPage.choiceDiceDescInput()).toHaveValue('Test odczytania inskrypcji')
         await expect(mainPage.choiceDiceBranchesList()).toBeVisible()
+        await attachTestScreenshot(rawWindow, '09-panel-szczegolow-wybory-i-kosci')
 
         // 7. Weryfikacja flagi niespójności / zmian (dirty)
         await expect(mainPage.dirtyIndicator()).toBeVisible()

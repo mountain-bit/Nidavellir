@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 
 import {
+    attachTestScreenshot,
     closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
@@ -70,6 +71,7 @@ test.describe('E2E: Graf fabuły, węzły paragrafów i sceny', () => {
         // 4. Utworzenie nowej sceny w lewej szufladzie
         await drawerPage.createScene(sceneName)
         await expect(drawerPage.scenesListContainer()).toContainText(sceneName)
+        await attachTestScreenshot(rawWindow, '07-graf-wezly-i-sceny')
 
         // 5. Zapisanie projektu i asercja persystencji grafu i scen na dysku
         await mainPage.saveProject()

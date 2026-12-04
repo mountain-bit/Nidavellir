@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import {
+    attachTestScreenshot,
     closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
@@ -69,6 +70,7 @@ test.describe('E2E: Symulator rozgrywki (Playtest)', () => {
         // 3. Wykonanie pierwszego wyboru prowadzącego do Pieczary Goblinów
         await mainPage.choosePlaytestOption(0)
         await expect(mainPage.playtestParagraphBadge()).toContainText(middleNodeTitle)
+        await attachTestScreenshot(rawWindow, '14-symulator-playtest')
 
         // 4. Test cofnięcia kroku (Step Back)
         await mainPage.stepBackPlaytest()
@@ -81,6 +83,7 @@ test.describe('E2E: Symulator rozgrywki (Playtest)', () => {
         await mainPage.choosePlaytestOption(0)
         await expect(mainPage.playtestParagraphBadge()).toContainText(finaleNodeTitle)
         await expect(mainPage.playtestChoicesContainer()).toContainText('Koniec ścieżki fabularnej')
+        await attachTestScreenshot(rawWindow, '15-symulator-playtest-final')
 
         // 6. Test restartu rozgrywki
         await mainPage.restartPlaytest()

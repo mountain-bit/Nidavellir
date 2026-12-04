@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 
 import {
+    attachTestScreenshot,
     closeTestApp,
     createTempProjectDir,
     launchTestApp,
@@ -47,10 +48,12 @@ test.describe('E2E: Zarządzanie światem RPG (Szuflada, Tagi, Karta Bohatera)',
 
         // 2. Otwarcie kreatora Bohatera i zapisanie karty postaci
         await drawerPage.openHeroModal()
+        await attachTestScreenshot(rawWindow, '04-kreator-bohatera')
         await heroModalPage.configureAndSaveHero(heroName)
 
         // Sprawdzamy podgląd karty bohatera w szufladzie
         await expect(drawerPage.heroCardPreview()).toContainText(heroName)
+        await attachTestScreenshot(rawWindow, '05-karta-bohatera-szuflada')
 
         // 3. Zapisanie projektu i asercja danych na fizycznym dysku
         await mainPage.saveProject()

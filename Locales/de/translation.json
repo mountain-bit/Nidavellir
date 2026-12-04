@@ -705,8 +705,10 @@
         "buttons": {
             "save": "Speichern",
             "save_as": "Speichern unter...",
-            "close_project": "Projekt schließen",
-            "open_project": "Projekt öffnen",
+            "close_project": "Schließen",
+            "close_project_tooltip": "Projekt schließen",
+            "open_project": "Öffnen",
+            "open_project_tooltip": "Projekt öffnen (Ctrl+O)",
             "restore_project": "Wiederherstellen",
             "restore_project_tooltip": "Projekt aus ZIP-Archiv wiederherstellen",
             "new_file": "Neue Datei",

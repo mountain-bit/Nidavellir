@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 
 import {
+    attachTestScreenshot,
     closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
@@ -47,6 +48,7 @@ test.describe('E2E: Walidacja grafu fabuły i rozwiązywanie niespójności', ()
         await mainPage.openValidationReport()
         await expect(mainPage.validationSummaryText()).not.toHaveText('')
         await expect(mainPage.validationIssuesContainer()).toBeVisible()
+        await attachTestScreenshot(rawWindow, '12-walidacja-grafu-uwagi')
 
         // 2. Weryfikacja przycisku nawigacji "Pokaż" i przejście do węzła źródłowego
         const gotoBtn = mainPage.validationGotoBtns().first()
@@ -77,6 +79,7 @@ test.describe('E2E: Walidacja grafu fabuły i rozwiązywanie niespójności', ()
         await expect(mainPage.validationIssuesContainer()).toContainText(
             /w 100% poprawny|100% valid/i
         )
+        await attachTestScreenshot(rawWindow, '13-walidacja-grafu-poprawny')
 
         // 6. Zamknięcie raportu walidacji
         await mainPage.closeValidationReport()

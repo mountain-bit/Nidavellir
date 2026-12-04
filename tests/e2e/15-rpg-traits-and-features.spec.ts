@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 
 import {
+    attachTestScreenshot,
     closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
@@ -130,6 +131,7 @@ test.describe('E2E: Konfiguracja cech RPG, min/max, przymioty (flaga/wartość/l
         await mainPage.featureAddOptionBtn().click()
         await expect(mainPage.featureOptionsList()).toContainText('Elf')
         await expect(mainPage.featureOptionsList()).toContainText('Krasnolud')
+        await attachTestScreenshot(rawWindow, '18-cechy-rpg-lista-opcji')
 
         // 2.7 Konfiguracja przymiotu 3: Wartość tekstowa (wartość przypisywana per postać/NPC)
         await drawerPage.selectTraitItem(featureValueName)

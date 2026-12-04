@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 
 import {
+    attachTestScreenshot,
     closeTestApp,
     createTempProjectDir,
     ITestAppInstance,
@@ -70,6 +71,7 @@ test.describe('E2E: Szablony NPC, statystyki i dziedziczenie cech', () => {
 
         const statsSection = drawerPage.npcModal().locator('#npc-stats-list')
         await expect(statsSection).toContainText(statName)
+        await attachTestScreenshot(rawWindow, '11-modal-npc-z-szablonem')
 
         // 6. Zapis nowej postaci bazującej na szablonie
         await drawerPage.npcSaveBtn().click()

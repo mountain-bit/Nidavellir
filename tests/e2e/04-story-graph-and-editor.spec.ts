@@ -1,6 +1,7 @@
 import { ElectronApplication, expect, test } from '@playwright/test'
 
 import {
+    attachTestScreenshot,
     closeTestApp,
     createTempProjectDir,
     launchTestApp,
@@ -56,6 +57,7 @@ test.describe('E2E: Graf fabuły i narzędzia obszaru roboczego (Cytoscape, Zoom
         await mainPage.openQuickSearch()
         await mainPage.quickSearchInput().fill('Start')
         await expect(mainPage.quickSearchResults()).toBeVisible()
+        await attachTestScreenshot(rawWindow, '06-graf-fabuly-quicksearch')
 
         // Zamknięcie wyszukiwarki klawiszem Escape
         await mainPage.closeQuickSearch()

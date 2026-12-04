@@ -1,4 +1,4 @@
-import { _electron as electron, ElectronApplication, Page } from '@playwright/test'
+import { _electron as electron, ElectronApplication, Page, test } from '@playwright/test'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
@@ -10,6 +10,28 @@ export interface ITestAppInstance {
 }
 
 const appUserDataMap = new WeakMap<ElectronApplication, string>()
+const SCREENSHOTS_DIR = path.resolve(__dirname, '../../../test-results/screenshots')
+
+/**
+ * Zapisuje zrzut ekranu z testu E2E do katalogu test-results/screenshots
+ * oraz dołącza go jako załącznik do raportu HTML Playwrighta.
+ */
+export async function attachTestScreenshot(page: Page, name: string): Promise<string> {
+    fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true })
+    const safeName = name
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9-_]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+    const filePath = path.join(SCREENSHOTS_DIR, `${safeName}.png`)
+    await page.screenshot({ path: filePath })
+    await test.info().attach(name, {
+        path: filePath,
+        contentType: 'image/png',
+    })
+    return filePath
+}
 
 /**
  * Uruchamia aplikację Electron w środowisku testowym Playwright
