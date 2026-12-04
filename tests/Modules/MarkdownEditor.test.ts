@@ -555,6 +555,129 @@ describe('MarkdownEditor', () => {
         editor.destroy()
     })
 
+    it('allows editing mention text inline without losing the entity link (e.g. Wrota świtu -> Wrota)', () => {
+        const wrotaEntities: IEntityMentionItem[] = [
+            { id: 'loc_wrota', name: 'Wrota świtu', type: 'location' },
+        ]
+        const editor = new MarkdownEditor({
+            element: container,
+            initialContent: '',
+            getProjectEntities: (): IEntityMentionItem[] => wrotaEntities,
+        })
+
+        editor.insertEntity(wrotaEntities[0])
+        expect(editor.getMarkdown()).toContain('[Wrota świtu](entity://location/loc_wrota)')
+
+        // Inline mention renders as clean inline link span without badge icon
+        const mentionEl = container.querySelector('.entity-mention-link') as HTMLElement | null
+        expect(mentionEl).not.toBeNull()
+        expect(mentionEl?.querySelector('.entity-badge-icon')).toBeNull()
+        expect(mentionEl?.getAttribute('title')).toContain('Wrota świtu')
+
+        // Delete " świtu" from inside the mention text (positions: "Wrota" is 1..6, " świtu" is 6..12)
+        const raw = editor.getRawEditor()!
+        raw.commands.deleteRange({ from: 6, to: 12 })
+
+        const mdAfterEdit = editor.getMarkdown()
+        expect(mdAfterEdit).toContain('[Wrota](entity://location/loc_wrota)')
+        expect(mdAfterEdit).not.toContain('Wrota świtu')
+
+        // Canonical entity name is still preserved in tooltip and extracted entities reference loc_wrota
+        const updatedMentionEl = container.querySelector(
+            '.entity-mention-link'
+        ) as HTMLElement | null
+        expect(updatedMentionEl?.textContent).toBe('Wrota')
+        expect(updatedMentionEl?.getAttribute('data-entity-id')).toBe('loc_wrota')
+        expect(updatedMentionEl?.getAttribute('title')).toContain('Wrota świtu')
+
+        const extracted = editor.getExtractedEntities()
+        expect(extracted.locations).toEqual([{ id: 'loc_wrota', name: 'Wrota' }])
+
+        editor.destroy()
+    })
+
+    it('keeps mention link when editing word ending or start (e.g. Weronika -> Weronice) while keeping punctuation outside', () => {
+        const entities: IEntityMentionItem[] = [
+            { id: 'char_weronika', name: 'Weronika', type: 'character' },
+        ]
+        const editor = new MarkdownEditor({
+            element: container,
+            initialContent: '',
+            getProjectEntities: (): IEntityMentionItem[] => entities,
+        })
+
+        editor.insertEntity(entities[0])
+        expect(editor.getMarkdown()).toContain('[Weronika](entity://character/char_weronika)')
+
+        const raw = editor.getRawEditor()!
+        const view = raw.view
+
+        // Delete "ka" at the end of "Weronika" (positions 1..9 -> delete 7..9 leaves "Weroni")
+        raw.commands.deleteRange({ from: 7, to: 9 })
+        expect(editor.getMarkdown()).toContain('[Weroni](entity://character/char_weronika)')
+
+        // Type "c" and "e" at the end boundary (pos 7, then pos 8) via handleTextInput
+        const triggerTextInput = (from: number, to: number, text: string): void => {
+            let handled = false
+            const deflt = (): typeof view.state.tr => view.state.tr.insertText(text, from, to)
+            view.someProp('handleTextInput', fn => {
+                if (fn(view, from, to, text, deflt)) {
+                    handled = true
+                    return true
+                }
+                return false
+            })
+            if (!handled) {
+                view.dispatch(deflt())
+            }
+        }
+
+        triggerTextInput(7, 7, 'c')
+        triggerTextInput(8, 8, 'e')
+        expect(editor.getMarkdown()).toContain('[Weronice](entity://character/char_weronika)')
+
+        // Typing punctuation at the end boundary must stay outside the link
+        triggerTextInput(9, 9, ',')
+        expect(editor.getMarkdown()).toContain('[Weronice](entity://character/char_weronika),')
+
+        // Replacing the first letter ("W" -> "w") must stay inside the link
+        raw.commands.deleteRange({ from: 1, to: 2 })
+        triggerTextInput(1, 1, 'w')
+        expect(editor.getMarkdown()).toContain('[weronice](entity://character/char_weronika),')
+
+        editor.destroy()
+    })
+
+    it('invokes onEntityDoubleClick when double-clicking a mention link', () => {
+        const wrotaEntities: IEntityMentionItem[] = [
+            { id: 'loc_wrota', name: 'Wrota świtu', type: 'location' },
+        ]
+        const doubleClicked: IEntityMentionItem[] = []
+        const editor = new MarkdownEditor({
+            element: container,
+            initialContent: 'Przed tobą [Wrota](entity://location/loc_wrota) stoją otworem.',
+            getProjectEntities: (): IEntityMentionItem[] => wrotaEntities,
+            onEntityDoubleClick: (entity): void => {
+                doubleClicked.push(entity)
+            },
+        })
+
+        const mentionEl = container.querySelector('.entity-mention-link') as HTMLElement | null
+        expect(mentionEl).not.toBeNull()
+
+        const dblEvent = new MouseEvent('dblclick', { bubbles: true, cancelable: true })
+        mentionEl!.dispatchEvent(dblEvent)
+
+        expect(dblEvent.defaultPrevented).toBe(true)
+        expect(doubleClicked).toHaveLength(1)
+        expect(doubleClicked[0].id).toBe('loc_wrota')
+        expect(doubleClicked[0].type).toBe('location')
+        expect(doubleClicked[0].label).toBe('Wrota')
+        expect(doubleClicked[0].name).toBe('Wrota świtu')
+
+        editor.destroy()
+    })
+
     it('safely handles editor methods after destroy without throwing', () => {
         const editor = new MarkdownEditor({
             element: container,

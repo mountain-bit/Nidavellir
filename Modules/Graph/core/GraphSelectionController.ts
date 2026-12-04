@@ -332,6 +332,7 @@ export class GraphSelectionController {
                 target.closest('.scene-node') ||
                 target.closest('.scene-resize-handle') ||
                 target.closest('.scene-node-lock-btn') ||
+                target.closest('.graph-edge-marker') ||
                 target.closest('button, input, textarea, select'))
         ) {
             return

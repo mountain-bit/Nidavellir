@@ -9,6 +9,7 @@ export interface ICytoscapeElementCollection {
 
 export interface ICytoscapeNodeOrEdge {
     position: (pos?: { x: number; y: number }) => { x: number; y: number }
+    midpoint?: () => { x: number; y: number }
     data: (key?: string, val?: unknown) => unknown
     length?: number
     nonempty?: () => boolean

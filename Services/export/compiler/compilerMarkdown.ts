@@ -79,6 +79,12 @@ export function formatInlineMarkdown(
             return `<span class="gamebook-entity gamebook-entity-paragraph">${escapeHtml(label)}</span>`
         }
 
+        // 1b. Fallback for unresolved choice link: entity://choice/choiceId
+        const chMatch = url.match(/^entity:\/\/choice\/([^/?#]+)$/)
+        if (chMatch) {
+            return `<span class="gamebook-entity gamebook-entity-paragraph">${escapeHtml(label)}</span>`
+        }
+
         // 2. Entity link: entity://(location|character|npc|item|tag|trait)/id
         const eMatch = url.match(/^entity:\/\/(location|character|npc|item|tag|trait)\/([^/?#]+)$/)
         if (eMatch) {

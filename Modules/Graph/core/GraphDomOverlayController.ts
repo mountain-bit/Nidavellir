@@ -6,6 +6,7 @@ import { GRAPH_THEME, preventChoiceLineCrossings } from '../styles/StoryGraphSty
 import type { IStoryGraphOptions } from '../types'
 import type { ICytoscapeInstance } from './CytoscapeProvider'
 import { calculateDefaultNodePosition } from './GraphEdgeController'
+import { renderEdgeLabelMarkers } from './GraphEdgeLabelController'
 import {
     syncParagraphSceneAssignments,
     updateParagraphNodeColorsInDom,
@@ -306,4 +307,6 @@ export function renderCustomGraphNodes(
         attachParagraphNodeInteractions(host, p, pos, parentScene, nodeEl)
         host.nodesLayer.appendChild(nodeEl)
     })
+
+    renderEdgeLabelMarkers(host.nodesLayer, host.getCy(), paragraphs, host.options)
 }

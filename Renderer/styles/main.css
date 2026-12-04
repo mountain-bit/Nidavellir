@@ -1217,7 +1217,7 @@ scene-node.is-drag-target,
     padding-bottom: 0.25rem;
 }
 
-.entity-mention-badge {
+.entity-mention-badge:not(.entity-mention-link) {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
@@ -1236,9 +1236,60 @@ scene-node.is-drag-target,
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-.entity-mention-badge:hover {
+.entity-mention-badge:not(.entity-mention-link):hover {
     filter: brightness(1.1);
     transform: translateY(-0.5px);
+}
+
+/* Inline @mention links: colored bold text blending naturally with prose */
+.entity-mention-link {
+    display: inline;
+    padding: 0;
+    margin: 0;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: inherit;
+    line-height: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: text;
+    transition: color 0.15s ease-in-out, filter 0.15s ease-in-out;
+}
+
+.entity-mention-link:hover {
+    filter: brightness(1.18);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+}
+
+.entity-mention-link.entity-badge-location {
+    color: #7eb8e6 !important;
+}
+
+.entity-mention-link.entity-badge-character {
+    color: #dfb47c !important;
+}
+
+.entity-mention-link.entity-badge-trait,
+.entity-mention-link.entity-badge-tag {
+    color: #c29ee0 !important;
+}
+
+.entity-mention-link.entity-badge-item {
+    color: #7dc99a !important;
+}
+
+.entity-mention-link.entity-badge-paragraph,
+.entity-mention-link.entity-badge-scene {
+    color: #93c5fd !important;
+}
+
+.entity-mention-link.entity-badge-choice {
+    color: #f59e6b !important;
 }
 
 .entity-badge-icon {
@@ -1278,48 +1329,48 @@ scene-node.is-drag-target,
     -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7.5 4.27 9 5.15'/%3E%3Cpath d='M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z'/%3E%3Cpath d='m3.3 7 8.7 5 8.7-5'/%3E%3Cpath d='M12 22V12'/%3E%3C/svg%3E");
 }
 
-/* Location Badge: muted cool slate */
-.entity-badge-location {
+/* Location Badge (description embeds): muted cool slate */
+.entity-badge-location:not(.entity-mention-link) {
     background-color: rgba(74, 98, 122, 0.22) !important;
     color: #8ba2b8 !important;
     border: 1px solid rgba(120, 145, 170, 0.3) !important;
 }
-.entity-badge-location:hover {
+.entity-badge-location:not(.entity-mention-link):hover {
     background-color: rgba(74, 98, 122, 0.32) !important;
     border-color: rgba(120, 145, 170, 0.5) !important;
 }
 
-/* Character Badge: muted sandstone */
-.entity-badge-character {
+/* Character Badge (description embeds): muted sandstone */
+.entity-badge-character:not(.entity-mention-link) {
     background-color: rgba(130, 105, 75, 0.22) !important;
     color: #bfa787 !important;
     border: 1px solid rgba(180, 150, 115, 0.3) !important;
 }
-.entity-badge-character:hover {
+.entity-badge-character:not(.entity-mention-link):hover {
     background-color: rgba(130, 105, 75, 0.32) !important;
     border-color: rgba(180, 150, 115, 0.5) !important;
 }
 
-/* Trait / Tag Badge: muted heather / plum */
-.entity-badge-trait,
-.entity-badge-tag {
+/* Trait / Tag Badge (description embeds): muted heather / plum */
+.entity-badge-trait:not(.entity-mention-link),
+.entity-badge-tag:not(.entity-mention-link) {
     background-color: rgba(105, 85, 120, 0.22) !important;
     color: #ab9bb5 !important;
     border: 1px solid rgba(155, 130, 175, 0.3) !important;
 }
-.entity-badge-trait:hover,
-.entity-badge-tag:hover {
+.entity-badge-trait:not(.entity-mention-link):hover,
+.entity-badge-tag:not(.entity-mention-link):hover {
     background-color: rgba(105, 85, 120, 0.32) !important;
     border-color: rgba(155, 130, 175, 0.5) !important;
 }
 
-/* Item Badge: muted sage / forest */
-.entity-badge-item {
+/* Item Badge (description embeds): muted sage / forest */
+.entity-badge-item:not(.entity-mention-link) {
     background-color: rgba(65, 95, 75, 0.22) !important;
     color: #87a890 !important;
     border: 1px solid rgba(115, 150, 125, 0.3) !important;
 }
-.entity-badge-item:hover {
+.entity-badge-item:not(.entity-mention-link):hover {
     background-color: rgba(65, 95, 75, 0.32) !important;
     border-color: rgba(115, 150, 125, 0.5) !important;
 }
@@ -1362,6 +1413,125 @@ paragraph-node.is-selected .paragraph-node,
         0 0 0 2px #3b82f6,
         0 8px 24px rgba(0, 0, 0, 0.7) !important;
 }
+
+/* Graph Edge Label Dot & Hover Tooltip Frame */
+.graph-edge-marker {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 12px;
+    height: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 8;
+}
+
+.graph-edge-marker.is-open {
+    z-index: 50;
+}
+
+.graph-edge-dot {
+    position: relative;
+    pointer-events: auto;
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border-radius: 9999px;
+    background-color: #7e93a8;
+    border: 2px solid #141517;
+    box-shadow: 0 0 0 1px rgba(126, 147, 168, 0.55);
+    cursor: pointer;
+    outline: none;
+    transition:
+        transform 0.14s ease,
+        background-color 0.14s ease,
+        box-shadow 0.14s ease;
+}
+
+.graph-edge-dot::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 9999px;
+}
+
+.graph-edge-marker.is-open .graph-edge-dot,
+.graph-edge-dot:hover {
+    transform: scale(1.25);
+    background-color: #a5c0db;
+    box-shadow: 0 0 0 2px rgba(143, 168, 194, 0.65);
+}
+
+.graph-edge-marker.has-condition .graph-edge-dot {
+    background-color: #b5996f;
+    box-shadow: 0 0 0 1px rgba(181, 153, 111, 0.6);
+}
+
+.graph-edge-marker.has-condition.is-open .graph-edge-dot,
+.graph-edge-marker.has-condition .graph-edge-dot:hover {
+    background-color: #d6b98c;
+    box-shadow: 0 0 0 2px rgba(214, 185, 140, 0.65);
+}
+
+.graph-edge-marker.combat-outcome .graph-edge-dot {
+    background-color: #d97706;
+    box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.65);
+}
+
+.graph-edge-marker.combat-outcome.is-open .graph-edge-dot,
+.graph-edge-marker.combat-outcome .graph-edge-dot:hover {
+    background-color: #fbbf24;
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.7);
+}
+
+.graph-edge-tooltip {
+    display: none;
+    pointer-events: none;
+    position: absolute;
+    bottom: calc(100% - 2px);
+    left: 50%;
+    transform: translateX(-50%) scale(var(--graph-tooltip-scale, 1));
+    transform-origin: bottom center;
+    padding-bottom: 8px;
+    z-index: 51;
+}
+
+.graph-edge-marker.is-open .graph-edge-tooltip {
+    display: block;
+    pointer-events: auto;
+}
+
+.graph-edge-tooltip-content {
+    background-color: #141517;
+    color: #e4e4e7;
+    border: 1px solid #3f3f46;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 11px;
+    line-height: 1.4;
+    min-width: 48px;
+    max-width: 240px;
+    width: max-content;
+    max-height: 160px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+    cursor: pointer;
+    user-select: text;
+}
+
+.graph-edge-marker.has-condition .graph-edge-tooltip-content {
+    border-color: #78664b;
+}
+
+.graph-edge-marker.combat-outcome .graph-edge-tooltip-content {
+    background-color: #2a1a08;
+    color: #fef3c7;
+    border-color: #d97706;
+}
+
 
 
 

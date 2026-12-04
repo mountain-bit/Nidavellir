@@ -69,6 +69,7 @@ export type {
 }
 
 export type SectionPlacement = 'start' | 'end'
+export type InlineChoiceDisplayMode = 'text_and_number' | 'number_only'
 
 export interface IExportCompileOptions {
     title?: string
@@ -95,6 +96,7 @@ export interface IExportCompileOptions {
     glossaryPlacement?: SectionPlacement
     paragraphSeparator?: 'ornament' | 'page-break' | 'line' | 'space' | 'page'
     separatorType?: ExportSeparatorType
+    inlineChoiceFormat?: InlineChoiceDisplayMode
     includeAssetsInZip?: boolean
     projectPath?: string
 }
@@ -364,7 +366,8 @@ interface INormalizedRawParagraph {
 function processParagraphs(
     paragraphs: unknown[],
     shuffle: boolean = false,
-    ctx: ICompilerContext | null = null
+    ctx: ICompilerContext | null = null,
+    inlineChoiceFormat: InlineChoiceDisplayMode = 'text_and_number'
 ): ICompiledParagraphData[] {
     if (!paragraphs || paragraphs.length === 0) return []
 
@@ -593,13 +596,193 @@ function processParagraphs(
             }
         })
 
+        // 5b. Rozpoznaj przeskoki oznaczone inline w treści .md ([tekst](entity://choice/id),
+        // [tekst](entity://choice/id:branchKey) dla testów rzutem kością, lub [tekst](entity://paragraph/id)):
+        // podczas eksportu wstawiamy numer docelowego paragrafu i pomijamy automatyczny wpis tego przeskoku pod paragrafem.
+        const inlinedChoiceIds = new Set<string>()
+        const inlinedBranchesByChoice = new Map<string, Set<number>>()
+
+        const formatResolvedTargetLink = (
+            rawLabel: string,
+            targetParagraphId: string,
+            targetNumber: number | null
+        ): string => {
+            if (inlineChoiceFormat === 'number_only') {
+                if (targetParagraphId && targetNumber !== null) {
+                    return `[§ ${targetNumber}](entity://paragraph/${targetParagraphId})`
+                }
+                if (targetNumber !== null) {
+                    return `§ ${targetNumber}`
+                }
+                return rawLabel
+            }
+            if (targetParagraphId) {
+                return `[${rawLabel}](entity://paragraph/${targetParagraphId})`
+            }
+            if (targetNumber !== null) {
+                return `${rawLabel} (→ § ${targetNumber})`
+            }
+            return rawLabel
+        }
+
+        let compiledText = (p.text || '').replace(
+            /\[([^\]]+)\]\(entity:\/\/choice\/([^/?#)]+)\)/g,
+            (fullMatch, rawLabel: string, rawChoiceId: string) => {
+                let decodedId = rawChoiceId.trim()
+                try {
+                    decodedId = decodeURIComponent(decodedId)
+                } catch {
+                    // zachowaj surowe ID
+                }
+
+                // Obsługa wariantu z konkretną gałęzią rzutu kością: choiceId:branchKey
+                const colonIdx = decodedId.indexOf(':')
+                const baseChoiceId = colonIdx >= 0 ? decodedId.slice(0, colonIdx) : decodedId
+                const branchKey = colonIdx >= 0 ? decodedId.slice(colonIdx + 1) : null
+
+                const matchedChoice =
+                    resolvedChoices.find(c => c.id === decodedId) ||
+                    resolvedChoices.find(c => c.id === baseChoiceId)
+                if (!matchedChoice) {
+                    return fullMatch
+                }
+
+                if (branchKey !== null && matchedChoice.diceCheck?.branches?.length) {
+                    const branches = matchedChoice.diceCheck.branches
+                    const branchIdx = branches.findIndex(
+                        (b, idx) =>
+                            (b.id && b.id === branchKey) ||
+                            String(idx) === branchKey ||
+                            b.targetParagraphId === branchKey
+                    )
+                    if (branchIdx >= 0) {
+                        const branch = branches[branchIdx]
+                        let set = inlinedBranchesByChoice.get(matchedChoice.id)
+                        if (!set) {
+                            set = new Set<number>()
+                            inlinedBranchesByChoice.set(matchedChoice.id, set)
+                        }
+                        set.add(branchIdx)
+                        return formatResolvedTargetLink(
+                            rawLabel,
+                            branch.targetParagraphId,
+                            branch.targetNumber
+                        )
+                    }
+                }
+
+                inlinedChoiceIds.add(matchedChoice.id)
+                return formatResolvedTargetLink(
+                    rawLabel,
+                    matchedChoice.targetParagraphId,
+                    matchedChoice.targetNumber
+                )
+            }
+        )
+
+        // Sprawdź również bezpośrednie linki do paragrafu poza blokiem walki
+        const combatBlockRegex =
+            /(?:<!--\s*COMBAT_START\s*-->|\{\{combat:start\}\})[\s\S]*?(?:<!--\s*COMBAT_END\s*-->|\{\{combat:end\}\})/gi
+        const textOutsideCombat = (p.text || '').replace(combatBlockRegex, '')
+        const paragraphLinkRegex = /\[[^\]]+\]\(entity:\/\/paragraph\/([^/?#)]+)\)/g
+        let pLinkMatch: RegExpExecArray | null
+        const matchedDirectParagraphTargets = new Set<string>()
+        while ((pLinkMatch = paragraphLinkRegex.exec(textOutsideCombat)) !== null) {
+            let targetId = pLinkMatch[1].trim()
+            try {
+                targetId = decodeURIComponent(targetId)
+            } catch {
+                // zachowaj surowe ID
+            }
+            const matchingChoice = resolvedChoices.find(
+                c => c.targetParagraphId === targetId && !inlinedChoiceIds.has(c.id)
+            )
+            if (matchingChoice) {
+                inlinedChoiceIds.add(matchingChoice.id)
+                matchedDirectParagraphTargets.add(targetId)
+            } else {
+                // Sprawdź również gałęzie rzutów kością kierujące na ten paragraf
+                for (const ch of resolvedChoices) {
+                    if (inlinedChoiceIds.has(ch.id) || !ch.diceCheck?.branches?.length) continue
+                    const branchIdx = ch.diceCheck.branches.findIndex(
+                        (b, idx) =>
+                            b.targetParagraphId === targetId &&
+                            !inlinedBranchesByChoice.get(ch.id)?.has(idx)
+                    )
+                    if (branchIdx >= 0) {
+                        let set = inlinedBranchesByChoice.get(ch.id)
+                        if (!set) {
+                            set = new Set<number>()
+                            inlinedBranchesByChoice.set(ch.id, set)
+                        }
+                        set.add(branchIdx)
+                        matchedDirectParagraphTargets.add(targetId)
+                        break
+                    }
+                }
+            }
+        }
+
+        if (inlineChoiceFormat === 'number_only' && matchedDirectParagraphTargets.size > 0) {
+            const combatBlocks: string[] = []
+            const maskedText = compiledText.replace(combatBlockRegex, block => {
+                const idx = combatBlocks.length
+                combatBlocks.push(block)
+                return `___COMBAT_MASK_${idx}___`
+            })
+            const updatedMasked = maskedText.replace(
+                /\[([^\]]+)\]\(entity:\/\/paragraph\/([^/?#)]+)\)/g,
+                (fullMatch, _rawLabel: string, rawTargetId: string) => {
+                    let targetId = rawTargetId.trim()
+                    try {
+                        targetId = decodeURIComponent(targetId)
+                    } catch {
+                        // zachowaj surowe ID
+                    }
+                    if (!matchedDirectParagraphTargets.has(targetId)) return fullMatch
+                    const targetNum = idToNewNumber.get(targetId)
+                    return targetNum !== undefined
+                        ? `[§ ${targetNum}](entity://paragraph/${targetId})`
+                        : fullMatch
+                }
+            )
+            compiledText = updatedMasked.replace(
+                /___COMBAT_MASK_(\d+)___/g,
+                (_m, idxStr: string) => combatBlocks[parseInt(idxStr, 10)] ?? ''
+            )
+        }
+
+        const remainingChoices: ICompiledChoiceData[] = []
+        for (const ch of resolvedChoices) {
+            if (inlinedChoiceIds.has(ch.id)) continue
+            const inlinedBranches = inlinedBranchesByChoice.get(ch.id)
+            if (inlinedBranches && ch.diceCheck?.branches?.length) {
+                const remainingBranches = ch.diceCheck.branches.filter(
+                    (_b, idx) => !inlinedBranches.has(idx)
+                )
+                if (remainingBranches.length === 0) {
+                    // Wszystkie gałęzie rzutu kością zostały już oznaczone inline
+                    continue
+                }
+                remainingChoices.push({
+                    ...ch,
+                    diceCheck: {
+                        ...ch.diceCheck,
+                        branches: remainingBranches,
+                    },
+                })
+                continue
+            }
+            remainingChoices.push(ch)
+        }
+
         return {
             id: p.id,
             title: p.title,
             displayNumber: myDisplayNumber,
             filePath: p.filePath,
-            text: p.text,
-            choices: resolvedChoices,
+            text: compiledText,
+            choices: remainingChoices,
         }
     })
 
@@ -684,7 +867,14 @@ export function compileGamebook(
 
     // 1. Process paragraphs and numbering (keeping start node = §1!)
     const shouldShuffle = Boolean(options.antiSpoiler ?? options.shuffleParagraphs ?? false)
-    const compiledParagraphs = processParagraphs(rawParagraphs, shouldShuffle, ctx)
+    const inlineChoiceFormat: InlineChoiceDisplayMode =
+        options.inlineChoiceFormat || 'text_and_number'
+    const compiledParagraphs = processParagraphs(
+        rawParagraphs,
+        shouldShuffle,
+        ctx,
+        inlineChoiceFormat
+    )
 
     // 2. Entity sections: Locations, NPCs, Items, Glossary
     const startSections: ICompiledBookSection[] = []

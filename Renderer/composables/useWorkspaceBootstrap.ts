@@ -57,7 +57,8 @@ export async function bootstrapMainWorkspace(
                             projectInstance,
                             openRes.path || cur,
                             projectVm,
-                            workspaceVm
+                            workspaceVm,
+                            openRes.files || {}
                         )
                         graphBridge.renderGraph(true)
                         projectLoaded = true

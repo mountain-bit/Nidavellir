@@ -49,7 +49,8 @@ describe('ChoiceInspector - header & target updates', () => {
             props: { item: workspaceVm.selectedItem.value! },
         })
 
-        const titleInput = wrapper.find('input[type="text"]')
+        const titleInput = wrapper.find('textarea#details-choice-name-input')
+        expect(titleInput.exists()).toBe(true)
         await titleInput.setValue('Ucieknij')
         expect(choice.getName()).toBe('Ucieknij')
 

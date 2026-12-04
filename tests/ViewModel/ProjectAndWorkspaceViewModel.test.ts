@@ -14,6 +14,7 @@ import { Stat } from '../../Model/Stat'
 import { Tag } from '../../Model/Tag'
 import { ProjectManager } from '../../Services/project/ProjectManager'
 import { ProjectPersistenceService } from '../../Services/project/ProjectPersistenceService'
+import { applyLoadedProjectToViewModels } from '../../ViewModel/useProjectActionsViewModel'
 import { createProjectViewModel, resetProjectViewModel } from '../../ViewModel/useProjectViewModel'
 import {
     createWorkspaceViewModel,
@@ -149,5 +150,26 @@ describe('Unified MVVM State: Project.toSavePayload, useProjectViewModel & Proje
         expect(projectVm.projectPath.value).toBe('C:/InnaGra')
         expect(projectVm.projectName.value).toBe('Inna Gra')
         expect(workspaceVm.filesCache).toEqual({})
+    })
+
+    it('applyLoadedProjectToViewModels zachowuje wczytane pliki Markdown w filesCache', () => {
+        const projectVm = createProjectViewModel()
+        const workspaceVm = createWorkspaceViewModel()
+        const loadedProject = new Project('gra_md', 'Opowieści')
+
+        applyLoadedProjectToViewModels(
+            loadedProject,
+            'C:/Gry/Opowiesci/project.json',
+            projectVm,
+            workspaceVm,
+            {
+                './Paragraphs/p_start/Description_Paragraph_Start.md': '# Start\n\nTreść z dysku',
+            }
+        )
+
+        expect(projectVm.projectPath.value).toBe('C:/Gry/Opowiesci')
+        expect(
+            workspaceVm.getFileContent('Paragraphs/p_start/Description_Paragraph_Start.md')
+        ).toBe('# Start\n\nTreść z dysku')
     })
 })

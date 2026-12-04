@@ -110,6 +110,7 @@ export class MarkdownEditor {
                     breaks: true,
                 }),
                 EntityMention.configure({
+                    getEntities,
                     suggestion: createEntitySuggestionConfig(getEntities),
                 }),
             ],
@@ -120,6 +121,43 @@ export class MarkdownEditor {
                 attributes: {
                     class: 'gamebook-prose prose prose-invert max-w-none focus:outline-none min-h-[200px] text-sm leading-relaxed text-[#e4e4e7] p-6 font-sans',
                     spellcheck: 'false',
+                },
+                handleTextInput: (view, from, to, text): boolean => {
+                    // Tylko znaki słowne (litery/cyfry, w tym polskie znaki) rozszerzają wzmiankę na jej granicy;
+                    // spacje i znaki interpunkcyjne pozostają poza linkiem.
+                    if (!/^[\p{L}\p{N}]+$/u.test(text)) {
+                        return false
+                    }
+
+                    const { state } = view
+                    const mentionType = state.schema.marks.mention
+                    if (!mentionType) return false
+
+                    const $from = state.doc.resolve(from)
+                    const $to = state.doc.resolve(to)
+
+                    // Jeśli kursor jest już wewnątrz wzmianki, ProseMirror sam zachowa znacznik
+                    if (from === to && $from.marks().some(m => m.type === mentionType)) {
+                        return false
+                    }
+
+                    // Szukaj przylegającego znacznika wzmianki (koniec słowa, zaznaczona końcówka lub początek słowa)
+                    const adjacentMark =
+                        $from.nodeBefore?.marks.find(m => m.type === mentionType) ||
+                        (from < to
+                            ? $from.nodeAfter?.marks.find(m => m.type === mentionType)
+                            : undefined) ||
+                        $to.nodeAfter?.marks.find(m => m.type === mentionType)
+
+                    if (!adjacentMark) {
+                        return false
+                    }
+
+                    const baseMarks = $from.marks().filter(m => m.type !== mentionType)
+                    const nextMarks = adjacentMark.addToSet(baseMarks)
+                    const tr = state.tr.replaceWith(from, to, state.schema.text(text, nextMarks))
+                    view.dispatch(tr)
+                    return true
                 },
                 handleClick: (_view, pos, event): boolean => {
                     const mouseEvent = event as MouseEvent
@@ -157,13 +195,22 @@ export class MarkdownEditor {
                         return true
                     }
 
-                    const badge = target?.closest?.('.entity-mention-badge') as HTMLElement
+                    const badge = target?.closest?.(
+                        '.entity-mention-link, .entity-mention-badge:not(.description-embed-badge)'
+                    ) as HTMLElement
                     if (badge && this.options.onEntityClick) {
-                        const id = badge.getAttribute('data-entity-id') || ''
+                        const id =
+                            badge.getAttribute('data-entity-id') ||
+                            badge.getAttribute('data-id') ||
+                            ''
                         const type = (badge.getAttribute('data-entity-type') ||
+                            badge.getAttribute('data-type') ||
                             'location') as IEntityMentionItem['type']
                         const label =
-                            badge.getAttribute('data-label') || badge.textContent?.trim() || id
+                            badge.textContent?.trim() ||
+                            badge.getAttribute('data-label') ||
+                            badge.getAttribute('data-entity-name') ||
+                            id
                         const rect =
                             typeof badge.getBoundingClientRect === 'function'
                                 ? badge.getBoundingClientRect()
@@ -174,7 +221,7 @@ export class MarkdownEditor {
                                 : undefined
                         this.options.onEntityClick({
                             id,
-                            name: label,
+                            name: badge.getAttribute('data-entity-name') || label,
                             type,
                             label,
                             pos,
@@ -184,6 +231,55 @@ export class MarkdownEditor {
                         return true
                     }
                     return false
+                },
+                handleDOMEvents: {
+                    dblclick: (view, event): boolean => {
+                        const mouseEvent = event as MouseEvent
+                        const target = mouseEvent.target as HTMLElement
+                        const mentionEl = target?.closest?.(
+                            '.entity-mention-link, .entity-mention-badge:not(.description-embed-badge)'
+                        ) as HTMLElement
+                        if (mentionEl && this.options.onEntityDoubleClick) {
+                            const id =
+                                mentionEl.getAttribute('data-entity-id') ||
+                                mentionEl.getAttribute('data-id') ||
+                                ''
+                            const type = (mentionEl.getAttribute('data-entity-type') ||
+                                mentionEl.getAttribute('data-type') ||
+                                'location') as IEntityMentionItem['type']
+                            const label =
+                                mentionEl.textContent?.trim() ||
+                                mentionEl.getAttribute('data-label') ||
+                                mentionEl.getAttribute('data-entity-name') ||
+                                id
+                            let pos: number | undefined
+                            try {
+                                pos = view.posAtDOM(mentionEl, 0)
+                            } catch {
+                                pos = undefined
+                            }
+                            const rect =
+                                typeof mentionEl.getBoundingClientRect === 'function'
+                                    ? mentionEl.getBoundingClientRect()
+                                    : undefined
+                            const clientPoint =
+                                mouseEvent.clientX !== undefined
+                                    ? { x: mouseEvent.clientX, y: mouseEvent.clientY }
+                                    : undefined
+                            mouseEvent.preventDefault()
+                            this.options.onEntityDoubleClick({
+                                id,
+                                name: mentionEl.getAttribute('data-entity-name') || label,
+                                type,
+                                label,
+                                pos,
+                                rect,
+                                clientPoint,
+                            })
+                            return true
+                        }
+                        return false
+                    },
                 },
             },
             onUpdate: ({ editor }): void => {
@@ -321,32 +417,47 @@ export class MarkdownEditor {
         this.editor
             .chain()
             .focus()
-            .insertContent({
-                type: 'mention',
-                attrs: {
-                    id: item.id,
-                    label,
-                    type: item.type,
+            .insertContent([
+                {
+                    type: 'text',
+                    text: label,
+                    marks: [
+                        {
+                            type: 'mention',
+                            attrs: {
+                                id: item.id,
+                                type: item.type,
+                                entityName: item.name,
+                            },
+                        },
+                    ],
                 },
-            })
-            .insertContent(' ')
+                { type: 'text', text: ' ' },
+            ])
             .run()
     }
 
     public linkSelectionToEntity(item: IEntityMentionItem, customLabel?: string): boolean {
         if (!this.isReady() || !this.editor) return false
-        const label = customLabel?.trim() || this.getSelectedText().trim() || item.name
+        const selectedText = this.getSelectedText().trim()
+        const label = customLabel?.trim() || selectedText || item.name
         return (
             this.editor
                 .chain()
                 .focus()
                 .insertContent({
-                    type: 'mention',
-                    attrs: {
-                        id: item.id,
-                        label,
-                        type: item.type,
-                    },
+                    type: 'text',
+                    text: label,
+                    marks: [
+                        {
+                            type: 'mention',
+                            attrs: {
+                                id: item.id,
+                                type: item.type,
+                                entityName: item.name,
+                            },
+                        },
+                    ],
                 })
                 .run() ?? false
         )
@@ -358,35 +469,129 @@ export class MarkdownEditor {
         newLabel: string
     ): boolean {
         if (!this.isReady() || !this.editor) return false
-        const targetPos = this.findMentionPos(pos)
-        if (targetPos === null) return false
+        const range = this.findMentionMarkRange(pos)
+        if (!range) return false
+        const label = newLabel?.trim() || item.name
         return (
             this.editor
                 .chain()
                 .focus()
-                .setNodeSelection(targetPos)
-                .insertContent({
-                    type: 'mention',
-                    attrs: {
-                        id: item.id,
-                        label: newLabel?.trim() || item.name,
-                        type: item.type,
-                    },
-                })
+                .insertContentAt(
+                    { from: range.from, to: range.to },
+                    {
+                        type: 'text',
+                        text: label,
+                        marks: [
+                            {
+                                type: 'mention',
+                                attrs: {
+                                    id: item.id,
+                                    type: item.type,
+                                    entityName: item.name,
+                                },
+                            },
+                        ],
+                    }
+                )
                 .run() ?? false
         )
     }
 
     public unlinkEntityMention(pos: number, fallbackText?: string): boolean {
         if (!this.isReady() || !this.editor) return false
-        const targetPos = this.findMentionPos(pos)
-        if (targetPos === null) return false
-        const node = this.editor.state.doc.nodeAt(targetPos)
-        const text = fallbackText ?? node?.attrs?.label ?? node?.attrs?.id ?? ''
+        const range = this.findMentionMarkRange(pos)
+        if (!range) return false
+        const text = fallbackText ?? range.text
         return (
-            this.editor.chain().focus().setNodeSelection(targetPos).insertContent(text).run() ??
-            false
+            this.editor
+                .chain()
+                .focus()
+                .setTextSelection({ from: range.from, to: range.to })
+                .unsetMark('mention')
+                .insertContentAt({ from: range.from, to: range.to }, text)
+                .run() ?? false
         )
+    }
+
+    /**
+     * Wyszukuje pełny zakres (from..to) markera wzmianki (`mention`) w pobliżu podanej pozycji w dokumencie.
+     */
+    private findMentionMarkRange(pos: number): { from: number; to: number; text: string } | null {
+        if (!this.isReady() || !this.editor) return null
+        const doc = this.editor.state.doc
+        const mentionType = this.editor.schema.marks.mention
+        if (!mentionType) return null
+
+        const docSize = doc.content.size
+        const clampedPos = Math.max(0, Math.min(pos, docSize))
+
+        let matchedRange: { from: number; to: number; text: string } | null = null
+
+        doc.descendants((node, nodePos) => {
+            if (matchedRange) return false
+            if (!node.isText || !node.marks?.length) return true
+            const mark = node.marks.find(m => m.type === mentionType)
+            if (!mark) return true
+
+            const start = nodePos
+            const end = nodePos + node.nodeSize
+            if (clampedPos >= start && clampedPos <= end) {
+                // Rozszerz zakres na sąsiadujące węzły tekstowe z tym samym markerem wzmianki
+                let rangeFrom = start
+                let rangeTo = end
+                let fullText = node.text || ''
+
+                const $start = doc.resolve(start)
+                const parent = $start.parent
+                const parentStart = $start.start()
+                let offset = 0
+                const segments: Array<{
+                    from: number
+                    to: number
+                    text: string
+                    matches: boolean
+                }> = []
+                parent.forEach(child => {
+                    const childFrom = parentStart + offset
+                    const childTo = childFrom + child.nodeSize
+                    const childMark = child.isText
+                        ? child.marks.find(
+                              m =>
+                                  m.type === mentionType &&
+                                  m.attrs.id === mark.attrs.id &&
+                                  m.attrs.type === mark.attrs.type
+                          )
+                        : undefined
+                    segments.push({
+                        from: childFrom,
+                        to: childTo,
+                        text: child.text || '',
+                        matches: Boolean(childMark),
+                    })
+                    offset += child.nodeSize
+                })
+
+                const idx = segments.findIndex(s => s.from === start && s.to === end)
+                if (idx >= 0) {
+                    let left = idx
+                    while (left > 0 && segments[left - 1].matches) left--
+                    let right = idx
+                    while (right < segments.length - 1 && segments[right + 1].matches) right++
+                    rangeFrom = segments[left].from
+                    rangeTo = segments[right].to
+                    fullText = segments
+                        .slice(left, right + 1)
+                        .map(s => s.text)
+                        .join('')
+                }
+
+                matchedRange = { from: rangeFrom, to: rangeTo, text: fullText }
+                return false
+            }
+            return true
+        })
+
+        return matchedRange
     }
 
     /**
@@ -412,10 +617,6 @@ export class MarkdownEditor {
             return $pos.pos - $pos.nodeBefore.nodeSize
         }
         return null
-    }
-
-    private findMentionPos(pos: number): number | null {
-        return this.findNodePos(pos, 'mention')
     }
 
     // Formatting Toolbar Helpers

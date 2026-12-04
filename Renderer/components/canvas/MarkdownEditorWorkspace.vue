@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 
 import { MarkdownEditor } from '../../../Modules/Editor'
 import type { IActiveFormatting, IEntityMentionItem } from '../../../Modules/Editor/types'
+import { normalizeRelativeFilePath } from '../../../Utils/fs/pathSanitizer'
 import { toast } from '../../../Utils/ui/toast'
 import {
     markProjectDirty,
@@ -11,7 +12,11 @@ import {
     useProjectViewModel,
     useWorkspaceViewModel,
 } from '../../../ViewModel'
-import { useEditorModalsState } from '../../composables/useEditorModalsState'
+import type { IHistoryItem, IIdentifiableEntity } from '../../../ViewModel/mainWindow/types'
+import {
+    type IEntityLinkChoiceOption,
+    useEditorModalsState,
+} from '../../composables/useEditorModalsState'
 
 const { t } = useI18nViewModel()
 const projectVm = useProjectViewModel()
@@ -34,8 +39,96 @@ const wordCount = computed<number>(() => {
 })
 const charCount = computed<number>(() => currentMarkdown.value.length)
 
+const activeParagraph = computed(() => {
+    const file = activeFile.value
+    if (!file) return null
+    const normalizedActive = (normalizeRelativeFilePath(file) || file).toLowerCase()
+    return (
+        projectVm.paragraphs.value.find(p => {
+            const fp = p.getContent?.()?.getFilePath?.() || ''
+            if (!fp) return false
+            const normalizedFp = (normalizeRelativeFilePath(fp) || fp).toLowerCase()
+            return (
+                normalizedFp === normalizedActive ||
+                normalizedFp.endsWith(`/${normalizedActive}`) ||
+                normalizedActive.endsWith(`/${normalizedFp}`)
+            )
+        }) ?? null
+    )
+})
+
+function formatDiceBranchConditionLabel(branch: {
+    mode?: string
+    min: number
+    max: number
+    operator?: string
+    threshold?: number
+    compareToStat?: string
+    description?: string
+}): string {
+    const cond =
+        branch.mode === 'comparison'
+            ? `Wynik ${branch.operator || '>='} ${branch.compareToStat || String(branch.threshold ?? branch.min)}`
+            : `Wynik ${branch.min}–${branch.max}`
+    return branch.description ? `${cond} (${branch.description})` : cond
+}
+
+const activeParagraphChoices = computed<IEntityLinkChoiceOption[]>(() => {
+    const paragraph = activeParagraph.value
+    if (!paragraph) return []
+    const resolveTargetTitle = (targetId: string): string | undefined => {
+        if (!targetId) return undefined
+        const targetP = projectVm.paragraphs.value.find(p => p.getId() === targetId)
+        return targetP ? targetP.getTitle() || targetP.getId() : targetId
+    }
+
+    const result: IEntityLinkChoiceOption[] = []
+    for (const ch of paragraph.getChoices()) {
+        const choiceId = ch.getId()
+        const diceCheck = ch.getDiceCheck?.()
+        const branches = diceCheck?.branches || []
+        const branchTargetIds = new Set<string>()
+
+        if (branches.length > 0) {
+            const baseChoiceName = ch.getName() || ch.getTitle() || choiceId
+            branches.forEach((branch, idx) => {
+                if (!branch.targetParagraphId) return
+                branchTargetIds.add(branch.targetParagraphId)
+                const branchKey = branch.id || String(idx)
+                const branchCond = formatDiceBranchConditionLabel(branch)
+                result.push({
+                    id: `${choiceId}:${branchKey}`,
+                    name: `${baseChoiceName} — ${branchCond}`,
+                    targetTitle: resolveTargetTitle(branch.targetParagraphId),
+                })
+            })
+        }
+
+        const directTargetId = ch.getToParagraphId()
+        if (branches.length === 0 || (directTargetId && !branchTargetIds.has(directTargetId))) {
+            const targetTitle = resolveTargetTitle(directTargetId)
+            const choiceName = ch.getName() || ch.getTitle() || targetTitle || choiceId
+            result.push({
+                id: choiceId,
+                name: choiceName,
+                targetTitle,
+            })
+        }
+    }
+
+    return result
+})
+
 function getProjectMentionEntities(): IEntityMentionItem[] {
     const out: IEntityMentionItem[] = []
+    activeParagraphChoices.value.forEach(ch =>
+        out.push({
+            id: ch.id,
+            name: ch.name,
+            type: 'choice',
+            description: ch.targetTitle,
+        })
+    )
     projectVm.characters.value.forEach(c =>
         out.push({ id: c.getId(), name: c.getName(), type: 'character' })
     )
@@ -76,12 +169,129 @@ watch(activeFile, () => {
     syncEditorContentFromActiveFile()
 })
 
+function openMentionInInspector(mention: IEntityMentionItem): void {
+    const targetId = (mention.id || '').trim()
+    const targetName = (mention.name || mention.label || '').trim().toLowerCase()
+    const rawType = String(mention.type || '').toLowerCase()
+
+    const findMatch = <T extends { getId: () => string; getName?: () => string; getTitle?: () => string }>(
+        list: T[]
+    ): T | undefined => {
+        if (targetId) {
+            const byId = list.find(e => e.getId() === targetId)
+            if (byId) return byId
+        }
+        if (targetName) {
+            return list.find(e => {
+                const name = (e.getName?.() ?? e.getTitle?.() ?? '').trim().toLowerCase()
+                return name === targetName
+            })
+        }
+        return undefined
+    }
+
+    let resolvedEntity: IIdentifiableEntity | undefined
+    let resolvedParent: IIdentifiableEntity | undefined
+    let inspectorType: IHistoryItem['type'] | null = null
+
+    if (rawType === 'choice') {
+        const baseChoiceId = targetId.includes(':') ? targetId.slice(0, targetId.indexOf(':')) : targetId
+        const searchParagraphs = activeParagraph.value
+            ? [
+                  activeParagraph.value,
+                  ...projectVm.paragraphs.value.filter(p => p !== activeParagraph.value),
+              ]
+            : projectVm.paragraphs.value
+        for (const p of searchParagraphs) {
+            const matchedChoice =
+                p.getChoices().find(c => c.getId() === baseChoiceId) || findMatch(p.getChoices())
+            if (matchedChoice) {
+                resolvedEntity = matchedChoice as unknown as IIdentifiableEntity
+                resolvedParent = p as unknown as IIdentifiableEntity
+                inspectorType = 'choice'
+                break
+            }
+        }
+    } else if (rawType === 'location') {
+        resolvedEntity = findMatch(projectVm.locations.value) as IIdentifiableEntity | undefined
+        inspectorType = 'location'
+    } else if (rawType === 'character' || rawType === 'npc') {
+        const npc = findMatch(projectVm.characters.value)
+        if (npc) {
+            resolvedEntity = npc as IIdentifiableEntity
+            inspectorType = 'character'
+        } else {
+            const tpl = findMatch(projectVm.templates.value)
+            if (tpl) {
+                resolvedEntity = tpl as IIdentifiableEntity
+                inspectorType = 'template'
+            } else {
+                const hero = findMatch(projectVm.playerCharacters.value)
+                if (hero) {
+                    resolvedEntity = hero as IIdentifiableEntity
+                    inspectorType = 'hero'
+                }
+            }
+        }
+    } else if (rawType === 'item') {
+        resolvedEntity = findMatch(projectVm.items.value) as IIdentifiableEntity | undefined
+        inspectorType = 'item'
+    } else if (rawType === 'tag') {
+        resolvedEntity = findMatch(projectVm.tags.value) as IIdentifiableEntity | undefined
+        inspectorType = 'tag'
+    } else if (
+        rawType === 'trait' ||
+        rawType === 'stat' ||
+        rawType === 'skill' ||
+        rawType === 'parameter' ||
+        rawType === 'feature'
+    ) {
+        const stat = findMatch(projectVm.stats.value)
+        if (stat) {
+            resolvedEntity = stat as IIdentifiableEntity
+            inspectorType = 'stat'
+        } else {
+            const skill = findMatch(projectVm.skills.value)
+            if (skill) {
+                resolvedEntity = skill as IIdentifiableEntity
+                inspectorType = 'skill'
+            } else {
+                const param = findMatch(projectVm.parameters.value)
+                if (param) {
+                    resolvedEntity = param as IIdentifiableEntity
+                    inspectorType = 'parameter'
+                } else {
+                    const feat = findMatch(projectVm.features.value)
+                    if (feat) {
+                        resolvedEntity = feat as IIdentifiableEntity
+                        inspectorType = 'feature'
+                    }
+                }
+            }
+        }
+    } else if (rawType === 'paragraph') {
+        resolvedEntity = findMatch(projectVm.paragraphs.value) as IIdentifiableEntity | undefined
+        inspectorType = 'paragraph'
+    } else if (rawType === 'scene') {
+        resolvedEntity = findMatch(projectVm.scenes.value) as IIdentifiableEntity | undefined
+        inspectorType = 'scene'
+    }
+
+    if (resolvedEntity && inspectorType) {
+        workspaceVm.coreVm.layout.setRightSidebarCollapsed(false)
+        workspaceVm.coreVm.selection.selectElement(resolvedEntity, inspectorType, resolvedParent)
+    }
+}
+
 onMounted(() => {
     if (!editorMountRef.value) return
     const instance = new MarkdownEditor({
         element: editorMountRef.value,
         initialContent: activeFile.value ? (workspaceVm.getFileContent(activeFile.value) ?? '') : '',
         getProjectEntities: getProjectMentionEntities,
+        onEntityDoubleClick: mention => {
+            openMentionInInspector(mention)
+        },
         onUpdate: markdown => {
             currentMarkdown.value = markdown
             if (activeFile.value) {
@@ -108,17 +318,31 @@ function toggleCmd(fn: () => void): void {
     fn()
 }
 
-function openEntityLink(): void {
-    editorModals.openEntityLinkModal(payload => {
-        editorInstance.value?.insertEntity(
-            {
+function openEntityLink(initialCategory: 'all' | 'choice' = 'all'): void {
+    const selectedText = editorInstance.value?.getSelectedText().trim() || ''
+    editorModals.openEntityLinkModal(
+        payload => {
+            const item: IEntityMentionItem = {
                 id: payload.id,
                 name: payload.name,
                 type: payload.type,
-            },
-            payload.label
-        )
-    })
+            }
+            if (selectedText) {
+                editorInstance.value?.linkSelectionToEntity(item, payload.label)
+            } else {
+                editorInstance.value?.insertEntity(item, payload.label)
+            }
+        },
+        {
+            initialCategory,
+            initialLabel: selectedText,
+            choices: activeParagraphChoices.value,
+        }
+    )
+}
+
+function openChoiceLink(): void {
+    openEntityLink('choice')
 }
 
 function openEmbedModal(): void {
@@ -273,9 +497,19 @@ function copyMarkdownToClipboard(): void {
                     id="btn-editor-entity-link"
                     type="button"
                     class="px-2 py-1 rounded bg-[#2a2b32] hover:bg-[#34353e] text-xs cursor-pointer"
-                    @click="openEntityLink"
+                    @click="openEntityLink('all')"
                 >
                     @ Encja
+                </button>
+                <button
+                    v-if="activeParagraphChoices.length > 0"
+                    id="btn-editor-choice-link"
+                    type="button"
+                    class="px-2 py-1 rounded bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 border border-orange-500/30 text-xs cursor-pointer"
+                    title="Oznacz zaznaczony tekst jako przeskok (podczas eksportu doda numer paragrafu i pominie domyślny wpis)"
+                    @click="openChoiceLink"
+                >
+                    ↳ Przeskok
                 </button>
                 <button
                     id="btn-editor-embed-desc"

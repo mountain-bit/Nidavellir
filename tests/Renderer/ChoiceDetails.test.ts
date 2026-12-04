@@ -44,8 +44,8 @@ describe('RightInspectorSidebar - ChoiceInspector integration', () => {
 
         const wrapper = mount(RightInspectorSidebar, mountOptions)
 
-        const input = wrapper.find('input[type="text"]')
-        expect((input.element as HTMLInputElement).value).toBe('Otwórz wrota')
+        const input = wrapper.find('textarea#details-choice-name-input')
+        expect((input.element as HTMLTextAreaElement).value).toBe('Otwórz wrota')
         expect(wrapper.text()).toContain('Sala')
     })
 })

@@ -268,6 +268,12 @@ export class MentionSuggestionRenderer {
                     typeLabel,
                     badgeClass: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
                 }
+            case 'choice':
+                return {
+                    icon: getIconSvg('connection', 'w-3.5 h-3.5 text-orange-400 shrink-0'),
+                    typeLabel: 'PRZESKOK',
+                    badgeClass: 'bg-orange-500/10 text-orange-300 border-orange-500/30',
+                }
             default:
                 return {
                     icon: getIconSvg('connection', 'w-3.5 h-3.5 text-zinc-400 shrink-0'),

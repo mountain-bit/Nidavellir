@@ -5,7 +5,8 @@ import type { ICustomTextStyle } from '../../Model/types/editorMetadata'
 
 export type { ICustomTextStyle }
 
-export type EntityType = 'location' | 'character' | 'trait' | 'tag' | 'item'
+export type EntityType =
+    'location' | 'character' | 'trait' | 'tag' | 'item' | 'choice' | 'paragraph'
 
 export interface IEntityMentionItem {
     id: string
@@ -84,6 +85,7 @@ export interface IMarkdownEditorOptions {
     getCustomStyles?: () => ICustomTextStyle[]
     onUpdate?: (markdown: string, entities: IDocumentEntities) => void
     onEntityClick?: (entity: IEntityMentionItem) => void
+    onEntityDoubleClick?: (entity: IEntityMentionItem) => void
     onDescriptionEmbedClick?: (embed: IDescriptionEmbedAttrs) => void
     onSelectionUpdate?: (activeStates: IActiveFormatting) => void
 }

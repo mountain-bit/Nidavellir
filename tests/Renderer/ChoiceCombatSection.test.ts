@@ -55,8 +55,8 @@ describe('ChoiceInspector - combat outcome section', () => {
             },
         })
 
-        const titleInput = wrapper.find('input[type="text"]')
-        expect((titleInput.element as HTMLInputElement).value).toBe('Wygrana')
+        const titleInput = wrapper.find('textarea#details-choice-name-input')
+        expect((titleInput.element as HTMLTextAreaElement).value).toBe('Wygrana')
         expect(wrapper.text()).toContain('Arena')
     })
 })

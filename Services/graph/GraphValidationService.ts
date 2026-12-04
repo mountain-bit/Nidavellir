@@ -66,6 +66,18 @@ export interface IGraphValidationInput {
     characters?: unknown[]
 }
 
+export interface IGraphDiceBranchLike {
+    id?: string
+    targetParagraphId?: string
+    targetId?: string
+    toParagraphId?: string
+    description?: string
+}
+
+export interface IGraphDiceCheckLike {
+    branches?: IGraphDiceBranchLike[]
+}
+
 export interface IGraphTransitionLike {
     getId?: () => string
     id?: string
@@ -79,7 +91,10 @@ export interface IGraphTransitionLike {
     targetParagraphId?: string
     getTargetId?: () => string
     targetId?: string
+    getDiceCheck?: () => IGraphDiceCheckLike | null
+    diceCheck?: IGraphDiceCheckLike | null
     isCombatOutcome?: boolean
+    isDiceBranch?: boolean
 }
 
 /**
@@ -200,13 +215,44 @@ export class GraphValidationService {
         if (!item || typeof item !== 'object') return []
         const rec = item as Record<string, unknown>
 
-        let rawChoices: IGraphTransitionLike[] = []
+        let sourceChoices: IGraphTransitionLike[] = []
         if (typeof rec.getChoices === 'function') {
             const res = (rec.getChoices as () => unknown)()
-            rawChoices = Array.isArray(res) ? [...(res as IGraphTransitionLike[])] : []
+            sourceChoices = Array.isArray(res) ? [...(res as IGraphTransitionLike[])] : []
         } else if (Array.isArray(rec.choices)) {
-            rawChoices = [...(rec.choices as IGraphTransitionLike[])]
+            sourceChoices = [...(rec.choices as IGraphTransitionLike[])]
         }
+
+        const rawChoices: IGraphTransitionLike[] = []
+        sourceChoices.forEach((ch, idx) => {
+            const dc =
+                ch && typeof ch.getDiceCheck === 'function' ? ch.getDiceCheck() : ch?.diceCheck
+            const branches = dc && Array.isArray(dc.branches) ? dc.branches : []
+
+            if (branches.length > 0) {
+                const chId = EntityAccessor.getId(ch) || `choice_${idx}`
+                const chTitle = this.resolveChoiceTitle(ch)
+                branches.forEach((br, bIdx) => {
+                    const branchTargetId = String(
+                        br?.targetParagraphId || br?.targetId || br?.toParagraphId || ''
+                    )
+                    const branchDesc =
+                        typeof br?.description === 'string' ? br.description.trim() : ''
+                    const branchLabel = branchDesc ? `${chTitle} (${branchDesc})` : chTitle
+                    rawChoices.push({
+                        id: `${chId}__dice_${br?.id || bIdx}`,
+                        name: branchLabel,
+                        title: branchLabel,
+                        targetParagraphId: branchTargetId,
+                        toParagraphId: branchTargetId,
+                        targetId: branchTargetId,
+                        isDiceBranch: true,
+                    })
+                })
+            } else {
+                rawChoices.push(ch)
+            }
+        })
 
         if (this.hasCombatEnabled(item)) {
             const combat = (

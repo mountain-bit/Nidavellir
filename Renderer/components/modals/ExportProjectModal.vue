@@ -8,6 +8,7 @@ import {
     getAvailablePlayerCharacters,
     getStyleById,
     type IExportStyleConfig,
+    type InlineChoiceDisplayMode,
     type SectionPlacement,
 } from '../../../Services'
 import { toast } from '../../../Utils/ui/toast'
@@ -42,6 +43,7 @@ const glossaryPlacement = ref<SectionPlacement>('end')
 
 // Conveniences
 const shuffleParagraphs = ref<boolean>(true)
+const inlineChoiceFormat = ref<InlineChoiceDisplayMode>('text_and_number')
 const includeCover = ref<boolean>(true)
 const includeRules = ref<boolean>(true)
 const includeCharacterSheet = ref<boolean>(true)
@@ -229,6 +231,7 @@ const compiledPreview = computed(() => {
             includeCharacterSheet: includeCharacterSheet.value,
             selectedHeroIds: selectedHeroIds.value,
             antiSpoiler: shuffleParagraphs.value,
+            inlineChoiceFormat: inlineChoiceFormat.value,
             includeLocations: includeLocations.value,
             locationsPlacement: locationsPlacement.value,
             includeNpcs: includeNpcs.value,
@@ -798,6 +801,43 @@ async function handleExport(): Promise<void> {
                                 />
                                 <span>{{ t('export.rules_page') }}</span>
                             </label>
+
+                            <!-- Inline Marked Choices Display Format -->
+                            <div class="pt-2 border-t border-[#25262c] space-y-1.5">
+                                <div class="text-[11px] font-medium text-zinc-300">
+                                    Przeskoki oznaczone w treści (.md)
+                                </div>
+                                <div class="flex flex-col gap-1.5 text-[11px] text-zinc-300">
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input
+                                            id="export-opt-inline-choice-full"
+                                            v-model="inlineChoiceFormat"
+                                            type="radio"
+                                            name="inline-choice-format"
+                                            value="text_and_number"
+                                            class="accent-blue-500"
+                                        />
+                                        <span>
+                                            Cały tekst przeskoku + numer
+                                            <span class="text-zinc-500">(np. otwórz drzwi (→ § 14))</span>
+                                        </span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input
+                                            id="export-opt-inline-choice-number"
+                                            v-model="inlineChoiceFormat"
+                                            type="radio"
+                                            name="inline-choice-format"
+                                            value="number_only"
+                                            class="accent-blue-500"
+                                        />
+                                        <span>
+                                            Tylko numer następnego paragrafu
+                                            <span class="text-zinc-500">(np. § 14)</span>
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
 
                             <!-- Multi-Hero Character Sheet Selector -->
                             <div

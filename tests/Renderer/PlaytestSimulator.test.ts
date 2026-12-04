@@ -70,4 +70,20 @@ describe('PlaytestEngine & PlaytestSimulatorModal', () => {
         await choiceBtn!.trigger('click')
         expect(wrapper.text()).toContain('Dziedziniec')
     })
+
+    it('renders entity mentions, custom style spans, underline, and inline code without leaking raw span tags', () => {
+        const md =
+            'Spotykasz [Weronikę](entity://character/char__1) przy <span data-custom-style="s1">Wrotach</span>, a w ręku ma `kod_1` i <u>klucz</u>. <span class="entity-mention-link" data-entity-id="loc_1" data-entity-type="location">Zamek</span>'
+        const html = formatPlaytestMarkdown(md)
+
+        expect(html).not.toContain('&lt;span')
+        expect(html).not.toContain('&lt;/span')
+        expect(html).not.toContain('&lt;u&gt;')
+        expect(html).toContain('Weronikę')
+        expect(html).toContain('data-custom-style="s1"')
+        expect(html).toContain('<code')
+        expect(html).toContain('kod_1')
+        expect(html).toContain('<u>klucz</u>')
+        expect(html).toContain('data-entity-id="loc_1"')
+    })
 })

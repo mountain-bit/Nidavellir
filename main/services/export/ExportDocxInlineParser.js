@@ -173,6 +173,20 @@ function parseInlineMarkdownToRuns(text, options = {}, paragraphMap = {}) {
                 continue
             }
 
+            const chMatch = rawUrl.match(/^entity:\/\/choice\/([^/?#]+)$/)
+            if (chMatch) {
+                runs.push(
+                    new TextRun({
+                        text: rawLabel,
+                        style: 'GamebookChoiceLink',
+                        bold: true,
+                        italics: true,
+                        color: accentColor,
+                    })
+                )
+                continue
+            }
+
             const eMatch = rawUrl.match(
                 /^entity:\/\/(location|character|npc|item|tag|trait)\/([^/?#]+)$/
             )

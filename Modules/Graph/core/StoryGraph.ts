@@ -23,6 +23,7 @@ import {
     startSocketConnectionDrag,
     updateCytoscapeEdgeGeometry,
 } from './GraphEdgeController'
+import { updateEdgeLabelMarkerPositions } from './GraphEdgeLabelController'
 import {
     applyItemDropOnParagraph,
     applyItemDropOnScene,
@@ -276,7 +277,9 @@ export class StoryGraph {
     }
 
     public updateEdgeGeometry(paragraphs?: Paragraph[]): void {
-        updateCytoscapeEdgeGeometry(this.cy, paragraphs || this.options.getParagraphs())
+        const paras = paragraphs || this.options.getParagraphs()
+        updateCytoscapeEdgeGeometry(this.cy, paras)
+        updateEdgeLabelMarkerPositions(this.cy, this.nodesLayer, paras)
     }
 
     public focusOnElement(elementId: string, animate: boolean = true): void {

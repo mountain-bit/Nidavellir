@@ -7,6 +7,7 @@ import { Skill, type SkillMode } from '../../../../Model/Skill'
 import { Stat } from '../../../../Model/Stat'
 import { evaluateParameterFormulaDetailed } from '../../../../Services/character/FormulaEvaluatorService'
 import { useI18nViewModel, useProjectViewModel } from '../../../../ViewModel'
+import TraitPickerDropdown, { type ITraitPickerOption } from './TraitPickerDropdown.vue'
 
 const { t } = useI18nViewModel()
 const projectVm = useProjectViewModel()
@@ -77,6 +78,70 @@ const suggestedFeatures = computed<Feature[]>(() => {
     const existing = new Set(props.draft.features.map(ft => ft.getName().trim().toLowerCase()))
     return projectVm.features.value.filter(ft => !existing.has(ft.getName().trim().toLowerCase()))
 })
+
+const statPickerOptions = computed<ITraitPickerOption[]>(() =>
+    suggestedStats.value.map(s => ({
+        id: s.getId(),
+        name: s.getName(),
+        badge:
+            s.getStatKind() === 'list'
+                ? t('details.feature_type_list')
+                : getStatRangeHint(s) || undefined,
+    }))
+)
+
+const parameterPickerOptions = computed<ITraitPickerOption[]>(() =>
+    suggestedParameters.value.map(p => ({
+        id: p.getId(),
+        name: p.getName(),
+        badge:
+            p.getMode() === 'formula' ? t('details.mode_formula') : t('details.mode_direct'),
+    }))
+)
+
+const skillPickerOptions = computed<ITraitPickerOption[]>(() =>
+    suggestedSkills.value.map(sk => ({
+        id: sk.getId(),
+        name: sk.getName(),
+        badge:
+            sk.getMode() === 'stat_mod'
+                ? sk.getStatName() || t('details.mode_stat_mod')
+                : t('details.mode_direct'),
+    }))
+)
+
+const featurePickerOptions = computed<ITraitPickerOption[]>(() =>
+    suggestedFeatures.value.map(ft => ({
+        id: ft.getId(),
+        name: ft.getName(),
+        badge:
+            ft.getFeatureKind() === 'list'
+                ? t('details.feature_type_list')
+                : ft.getFeatureKind() === 'value'
+                  ? t('details.feature_type_value')
+                  : t('details.feature_type_flag'),
+    }))
+)
+
+function selectStatById(id: string): void {
+    const def = suggestedStats.value.find(s => s.getId() === id)
+    if (def) addStatFromProject(def)
+}
+
+function selectParameterById(id: string): void {
+    const def = suggestedParameters.value.find(p => p.getId() === id)
+    if (def) addParameterFromProject(def)
+}
+
+function selectSkillById(id: string): void {
+    const def = suggestedSkills.value.find(sk => sk.getId() === id)
+    if (def) addSkillFromProject(def)
+}
+
+function selectFeatureById(id: string): void {
+    const def = suggestedFeatures.value.find(ft => ft.getId() === id)
+    if (def) addFeatureFromProject(def)
+}
 
 const availableCharacterStatNames = computed<string[]>(() => {
     void rev.value
@@ -345,11 +410,17 @@ function removeFeature(id: string): void {
     <div class="space-y-4 text-xs">
         <!-- STATS SECTION (2-column compact grid + project suggestion chips) -->
         <div class="p-3 rounded-lg bg-[#141517] border border-[#2e3037] space-y-2.5">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
                 <span class="font-semibold text-amber-300 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
                     <app-icon name="stat" class="w-3.5 h-3.5"></app-icon>
                     <span>{{ t('hero.stats_title') }} ({{ draft.stats.length }})</span>
                 </span>
+                <TraitPickerDropdown
+                    picker-id="stat-list-picker"
+                    :items="statPickerOptions"
+                    accent-class="text-amber-200 border-amber-700/50 hover:border-amber-400"
+                    @select="selectStatById"
+                />
             </div>
 
             <!-- Project Stat Suggestions -->
@@ -473,9 +544,17 @@ function removeFeature(id: string): void {
 
         <!-- PARAMETERS SECTION (Project chips + full inline editing + live formula preview) -->
         <div class="p-3 rounded-lg bg-[#141517] border border-[#2e3037] space-y-2.5">
-            <div class="font-semibold text-rose-300 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
-                <app-icon name="heart" class="w-3.5 h-3.5"></app-icon>
-                <span>{{ t('hero.vitals_title') }} ({{ draft.parameters.length }})</span>
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold text-rose-300 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                    <app-icon name="heart" class="w-3.5 h-3.5"></app-icon>
+                    <span>{{ t('hero.vitals_title') }} ({{ draft.parameters.length }})</span>
+                </span>
+                <TraitPickerDropdown
+                    picker-id="parameter-list-picker"
+                    :items="parameterPickerOptions"
+                    accent-class="text-rose-200 border-rose-700/50 hover:border-rose-400"
+                    @select="selectParameterById"
+                />
             </div>
 
             <!-- Project Parameter Suggestions -->
@@ -617,9 +696,17 @@ function removeFeature(id: string): void {
 
         <!-- SKILLS SECTION (Project chips + stat linking + direct/stat_mod inline edit) -->
         <div class="p-3 rounded-lg bg-[#141517] border border-[#2e3037] space-y-2.5">
-            <div class="font-semibold text-blue-300 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
-                <app-icon name="skill" class="w-3.5 h-3.5"></app-icon>
-                <span>{{ t('hero.skills_title') }} ({{ draft.skills.length }})</span>
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold text-blue-300 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                    <app-icon name="skill" class="w-3.5 h-3.5"></app-icon>
+                    <span>{{ t('hero.skills_title') }} ({{ draft.skills.length }})</span>
+                </span>
+                <TraitPickerDropdown
+                    picker-id="skill-list-picker"
+                    :items="skillPickerOptions"
+                    accent-class="text-blue-200 border-blue-700/50 hover:border-blue-400"
+                    @select="selectSkillById"
+                />
             </div>
 
             <!-- Project Skill Suggestions -->
@@ -789,9 +876,17 @@ function removeFeature(id: string): void {
 
         <!-- FEATURES SECTION (Project chips + flag/value/list rendering & editing) -->
         <div class="p-3 rounded-lg bg-[#141517] border border-[#2e3037] space-y-2.5">
-            <div class="font-semibold text-purple-300 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
-                <app-icon name="feature" class="w-3.5 h-3.5"></app-icon>
-                <span>{{ t('details.features') }} ({{ draft.features.length }})</span>
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold text-purple-300 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                    <app-icon name="feature" class="w-3.5 h-3.5"></app-icon>
+                    <span>{{ t('details.features') }} ({{ draft.features.length }})</span>
+                </span>
+                <TraitPickerDropdown
+                    picker-id="feature-list-picker"
+                    :items="featurePickerOptions"
+                    accent-class="text-purple-200 border-purple-700/50 hover:border-purple-400"
+                    @select="selectFeatureById"
+                />
             </div>
 
             <!-- Project Feature Suggestions -->

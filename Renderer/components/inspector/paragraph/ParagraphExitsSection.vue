@@ -38,6 +38,28 @@ const availableTargets = computed<Paragraph[]>(() => {
 })
 
 function resolveTargetLabel(choice: Choice): string {
+    const dc = choice.getDiceCheck?.()
+    if (dc && Array.isArray(dc.branches) && dc.branches.length > 0) {
+        const branchLabels: string[] = []
+        const seen = new Set<string>()
+        for (const br of dc.branches) {
+            const tid = br?.targetParagraphId || ''
+            if (!tid || seen.has(tid)) continue
+            seen.add(tid)
+            const target = projectVm.paragraphs.value.find(p => p.getId() === tid)
+            if (target) {
+                const num = target.getDisplayNumber?.() || target.getNumber?.()
+                const title = target.getTitle?.() || target.getId?.() || ''
+                branchLabels.push(num ? `#${num} ${title}` : title)
+            } else {
+                branchLabels.push(tid)
+            }
+        }
+        if (branchLabels.length > 0) {
+            return branchLabels.join(' / ')
+        }
+    }
+
     const targetId = choice.getToParagraphId?.()
     const target = targetId
         ? projectVm.paragraphs.value.find(p => p.getId() === targetId)

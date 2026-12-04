@@ -302,4 +302,87 @@ describe('GraphValidationService (Services/GraphValidationService.ts)', () => {
             expect(deadEnd?.description).toContain('walkę')
         })
     })
+
+    describe('Dice Check Branches Transitions & Validation', () => {
+        it('treats dice check branches as valid graph transitions and marks targets reachable', () => {
+            const pStart = new Paragraph('pStart', 'Przepaść')
+            pStart.setIsStart(true)
+            const pFail = new Paragraph('pFail', 'Upadek')
+            pFail.setIsEnd(true)
+            const pSuccess = new Paragraph('pSuccess', 'Druga strona')
+            pSuccess.setIsEnd(true)
+
+            const diceChoice = new Choice('c_jump', 'Przeskocz', 'pStart', '')
+            diceChoice.setDiceCheck({
+                dice: '2k6',
+                branches: [
+                    {
+                        id: 'br_fail',
+                        mode: 'range',
+                        min: 2,
+                        max: 6,
+                        targetParagraphId: 'pFail',
+                        description: 'Porażka',
+                    },
+                    {
+                        id: 'br_ok',
+                        mode: 'range',
+                        min: 7,
+                        max: 12,
+                        targetParagraphId: 'pSuccess',
+                        description: 'Sukces',
+                    },
+                ],
+            })
+            pStart.setChoices([diceChoice])
+
+            const report = GraphValidationService.validateStoryGraph([pStart, pFail, pSuccess])
+            expect(report.isValid).toBe(true)
+            expect(report.errorCount).toBe(0)
+            expect(report.issues.some(i => i.code === 'BROKEN_LINK')).toBe(false)
+            expect(report.issues.some(i => i.code === 'ORPHAN_NODE')).toBe(false)
+            expect(report.issues.some(i => i.code === 'UNREACHABLE_ISLAND')).toBe(false)
+        })
+
+        it('reports BROKEN_LINK when a dice check branch points to a missing or empty target', () => {
+            const pStart = new Paragraph('pStart', 'Przepaść')
+            pStart.setIsStart(true)
+            const pSuccess = new Paragraph('pSuccess', 'Druga strona')
+            pSuccess.setIsEnd(true)
+
+            const diceChoice = new Choice('c_jump', 'Przeskocz', 'pStart', '')
+            diceChoice.setDiceCheck({
+                dice: '1k6',
+                branches: [
+                    {
+                        id: 'br_missing',
+                        mode: 'comparison',
+                        min: 1,
+                        max: 6,
+                        operator: '<=',
+                        threshold: 3,
+                        targetParagraphId: '',
+                        description: 'Porażka',
+                    },
+                    {
+                        id: 'br_ok',
+                        mode: 'comparison',
+                        min: 1,
+                        max: 6,
+                        operator: '>=',
+                        threshold: 4,
+                        targetParagraphId: 'pSuccess',
+                        description: 'Sukces',
+                    },
+                ],
+            })
+            pStart.setChoices([diceChoice])
+
+            const report = GraphValidationService.validateStoryGraph([pStart, pSuccess])
+            expect(report.isValid).toBe(false)
+            const broken = report.issues.filter(i => i.code === 'BROKEN_LINK')
+            expect(broken).toHaveLength(1)
+            expect(broken[0].description).toContain('Porażka')
+        })
+    })
 })

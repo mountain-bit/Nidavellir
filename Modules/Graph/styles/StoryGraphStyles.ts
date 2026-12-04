@@ -151,18 +151,7 @@ export function getStoryGraphStylesheet(
                 'control-point-weights': '0.5',
                 'source-endpoint': 'data(sourceEndpoint)',
                 'target-endpoint': 'data(targetEndpoint)',
-                label: 'data(label)',
-                color: GRAPH_THEME.colors.edgeLabel,
-                'font-size': '10px',
-                'text-rotation': 'autorotate',
-                'text-margin-y': -8,
-                'text-background-color': GRAPH_THEME.colors.edgeLabelBg,
-                'text-background-opacity': 0.9,
-                'text-background-padding': '3px 6px',
-                'text-background-shape': 'roundrectangle',
-                'text-border-color': '#27272a',
-                'text-border-width': 1,
-                'text-border-opacity': 0.8,
+                label: '',
             },
         },
         {
@@ -180,9 +169,15 @@ export function getStoryGraphStylesheet(
                 'target-arrow-color': '#d97706',
                 'line-style': 'solid',
                 width: 2.5,
-                color: '#fef3c7',
-                'text-background-color': '#2a1a08',
-                'text-border-color': '#d97706',
+            },
+        },
+        {
+            selector: 'edge.dice-branch',
+            style: {
+                'line-color': '#a855f7',
+                'target-arrow-color': '#a855f7',
+                'line-style': 'dashed',
+                width: 2.2,
             },
         },
         {
@@ -216,7 +211,9 @@ export function reorderChoicesToPreventCrossings(
     if (!choices || choices.length <= 1) return false
 
     const choiceWithTarget = choices.map((choice, originalIndex) => {
-        const targetId = choice.getToParagraphId()
+        const dc = typeof choice.getDiceCheck === 'function' ? choice.getDiceCheck() : null
+        const firstBranchTarget = dc?.branches?.find(b => b?.targetParagraphId)?.targetParagraphId
+        const targetId = firstBranchTarget || choice.getToParagraphId()
         const targetP = paragraphs.find(p => p.getId() === targetId)
         const pos = targetP?.getPosition ? targetP.getPosition() : null
         return {
@@ -258,7 +255,11 @@ export function preventChoiceLineCrossings(
         const relevantParents = paragraphs.filter(p => {
             if (p.getId() === movedParagraphId) return true
             const choices = p.getChoices ? p.getChoices() : []
-            return choices.some(c => c.getToParagraphId() === movedParagraphId)
+            return choices.some(c => {
+                if (c.getToParagraphId() === movedParagraphId) return true
+                const dc = typeof c.getDiceCheck === 'function' ? c.getDiceCheck() : null
+                return Boolean(dc?.branches?.some(b => b?.targetParagraphId === movedParagraphId))
+            })
         })
 
         for (const parent of relevantParents) {

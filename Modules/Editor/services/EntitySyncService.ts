@@ -4,8 +4,22 @@ import { Paragraph } from '../../../Model/Paragraph'
 import { Tag } from '../../../Model/Tag'
 import { IDocumentEntities, IProjectEntityCandidate, ISyncProjectData } from '../types'
 
+interface ITipTapMark {
+    type?: { name?: string }
+    attrs?: {
+        id?: string
+        label?: string
+        entityName?: string
+        name?: string
+        type?: string
+        [key: string]: unknown
+    }
+}
+
 interface ITipTapDocNode {
     type?: { name?: string }
+    text?: string
+    marks?: ITipTapMark[]
     attrs?: { id?: string; label?: string; name?: string; type?: string; [key: string]: unknown }
 }
 
@@ -133,6 +147,22 @@ export class EntitySyncService {
             typeof tipTap.state.doc.descendants === 'function'
         ) {
             tipTap.state.doc.descendants((node: ITipTapDocNode) => {
+                if (node.marks && Array.isArray(node.marks)) {
+                    for (const mark of node.marks) {
+                        if (mark.type?.name === 'mention' && mark.attrs) {
+                            const id = String(mark.attrs.id || '').trim()
+                            const label = String(
+                                node.text || mark.attrs.label || mark.attrs.entityName || id
+                            ).trim()
+                            const type = String(mark.attrs.type || 'location').toLowerCase()
+
+                            if (type === 'location') registerEntity(locationsMap, id, label)
+                            else if (type === 'character') registerEntity(charactersMap, id, label)
+                            else if (type === 'tag') registerEntity(tagsMap, id, label)
+                            else if (type === 'trait') registerEntity(traitsMap, id, label)
+                        }
+                    }
+                }
                 if (node.type && node.type.name === 'mention' && node.attrs) {
                     const id = String(node.attrs.id || '').trim()
                     const label = String(node.attrs.label || id).trim()

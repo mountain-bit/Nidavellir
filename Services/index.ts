@@ -24,6 +24,7 @@ export {
     type ICompiledParagraphData,
     type ICompilerContext,
     type IExportCompileOptions,
+    type InlineChoiceDisplayMode,
     type IParsedCombatBlock,
     type IParsedCombatOutcome,
     markdownToHtml,

@@ -1,12 +1,12 @@
-import { mergeAttributes } from '@tiptap/core'
-import Mention, { MentionOptions } from '@tiptap/extension-mention'
-import { SuggestionOptions } from '@tiptap/suggestion'
+import { Mark, mergeAttributes } from '@tiptap/core'
+import Suggestion, { SuggestionOptions } from '@tiptap/suggestion'
 
 import { t } from '../../../Utils/i18n/translate'
 import { IEntityMentionItem } from '../types'
 import { ISuggestionProps, MentionSuggestionRenderer } from '../ui/MentionSuggestionRenderer'
 
-export interface IEntityMentionOptions extends Omit<MentionOptions, 'suggestion'> {
+export interface IEntityMentionOptions {
+    HTMLAttributes: Record<string, unknown>
     getEntities?: () => IEntityMentionItem[]
     suggestion?: Partial<SuggestionOptions<IEntityMentionItem>>
 }
@@ -21,14 +21,33 @@ function getEntityTypeName(type: string): string {
             return t('details.type_stat') || 'Cecha'
         case 'tag':
             return t('details.type_tag') || 'Tag'
+        case 'paragraph':
+            return t('details.type_paragraph') || 'Paragraf'
+        case 'choice':
+            return t('details.type_choice') || 'Przeskok'
+        case 'scene':
+            return t('details.type_scene') || 'Scena'
         case 'location':
         default:
             return t('details.type_location') || 'Lokacja'
     }
 }
 
-export const EntityMention = Mention.extend<IEntityMentionOptions>({
+export const EntityMention = Mark.create<IEntityMentionOptions>({
     name: 'mention',
+    priority: 1100,
+    inclusive: false,
+    excludes: 'mention link',
+
+    addOptions() {
+        return {
+            HTMLAttributes: {},
+            getEntities: (): IEntityMentionItem[] => [],
+            suggestion: {
+                char: '@',
+            },
+        }
+    },
 
     addAttributes() {
         return {
@@ -57,24 +76,6 @@ export const EntityMention = Mention.extend<IEntityMentionOptions>({
                     }
                 },
             },
-            label: {
-                default: null,
-                parseHTML: (element: HTMLElement): string | null => {
-                    const textSpan = element.querySelector('.entity-badge-text')
-                    return (
-                        element.getAttribute('data-label') ||
-                        textSpan?.textContent?.trim() ||
-                        element.textContent?.trim() ||
-                        null
-                    )
-                },
-                renderHTML: (attributes: Record<string, unknown>): Record<string, string> => {
-                    if (!attributes.label) return {}
-                    return {
-                        'data-label': String(attributes.label),
-                    }
-                },
-            },
             type: {
                 default: 'location',
                 parseHTML: (element: HTMLElement): string => {
@@ -100,22 +101,46 @@ export const EntityMention = Mention.extend<IEntityMentionOptions>({
                     }
                 },
             },
+            entityName: {
+                default: null,
+                parseHTML: (element: HTMLElement): string | null => {
+                    return (
+                        element.getAttribute('data-entity-name') ||
+                        element.getAttribute('data-label') ||
+                        null
+                    )
+                },
+                renderHTML: (attributes: Record<string, unknown>): Record<string, string> => {
+                    if (!attributes.entityName) return {}
+                    return {
+                        'data-entity-name': String(attributes.entityName),
+                    }
+                },
+            },
         }
     },
 
     parseHTML() {
         return [
             {
-                tag: 'span[data-entity-id]',
+                tag: 'span[data-entity-id]:not(.description-embed-badge)',
+                consuming: true,
             },
             {
                 tag: 'span[data-mention]',
+                consuming: true,
             },
             {
-                tag: 'span.entity-mention-badge',
+                tag: 'span.entity-mention-link',
+                consuming: true,
+            },
+            {
+                tag: 'span.entity-mention-badge:not(.description-embed-badge)',
+                consuming: true,
             },
             {
                 tag: 'a[href^="entity://"]',
+                consuming: true,
                 getAttrs: (dom: HTMLElement | string): false | Record<string, unknown> => {
                     if (typeof dom === 'string') return false
                     const href = dom.getAttribute('href') || ''
@@ -132,7 +157,7 @@ export const EntityMention = Mention.extend<IEntityMentionOptions>({
                         return {
                             type: entityType,
                             id: entityId,
-                            label: dom.textContent?.trim() || entityId,
+                            entityName: dom.getAttribute('data-entity-name') || null,
                         }
                     }
                     return false
@@ -141,54 +166,98 @@ export const EntityMention = Mention.extend<IEntityMentionOptions>({
         ]
     },
 
-    renderHTML({ node, HTMLAttributes }) {
-        const type = String(node.attrs.type || 'location').toLowerCase()
-        const label = String(node.attrs.label || node.attrs.id || '')
-        const id = String(node.attrs.id || '')
+    renderHTML({ mark, HTMLAttributes }) {
+        const type = String(mark.attrs.type || 'location').toLowerCase()
+        const id = String(mark.attrs.id || '')
+        const entities = this.options.getEntities ? this.options.getEntities() : []
+        const matched = entities.find(e => e.id === id)
+        const entityName = String(matched?.name || mark.attrs.entityName || id || '')
         const typeName = getEntityTypeName(type)
 
-        const tooltip =
-            id && id !== label ? `${typeName}: ${id} (${label})` : `${typeName}: ${label}`
+        const tooltip = entityName ? `${typeName}: ${entityName}` : typeName
 
         return [
             'span',
-            mergeAttributes(
-                {
-                    class: `entity-mention-badge entity-badge-${type}`,
-                    'data-type': type,
-                    'data-id': id,
-                    'data-label': label,
-                    title: tooltip,
+            mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, {
+                class: `entity-mention-link entity-mention-badge entity-badge-${type}`,
+                'data-mention': 'true',
+                'data-type': type,
+                'data-entity-type': type,
+                'data-id': id,
+                'data-entity-id': id,
+                ...(entityName ? { 'data-entity-name': entityName } : {}),
+                title: tooltip,
+            }),
+            0,
+        ]
+    },
+
+    addProseMirrorPlugins() {
+        if (!this.options.suggestion) {
+            return []
+        }
+
+        const markName = this.name
+
+        return [
+            Suggestion({
+                editor: this.editor,
+                char: '@',
+                ...this.options.suggestion,
+                command: ({ editor, range, props }) => {
+                    const mentionProps = props as unknown as {
+                        id?: string
+                        label?: string
+                        name?: string
+                        type?: string
+                    }
+                    const id = String(mentionProps.id || '').trim()
+                    const label = String(mentionProps.label || mentionProps.name || id).trim()
+                    const type = String(mentionProps.type || 'location').trim()
+
+                    editor
+                        .chain()
+                        .focus()
+                        .insertContentAt(range, [
+                            {
+                                type: 'text',
+                                text: label,
+                                marks: [
+                                    {
+                                        type: markName,
+                                        attrs: {
+                                            id,
+                                            type,
+                                            entityName: label,
+                                        },
+                                    },
+                                ],
+                            },
+                            {
+                                type: 'text',
+                                text: ' ',
+                            },
+                        ])
+                        .run()
                 },
-                HTMLAttributes
-            ),
-            [
-                'span',
-                {
-                    class: `entity-badge-icon entity-badge-icon-${type}`,
-                    'aria-hidden': 'true',
-                },
-            ],
-            ['span', { class: 'entity-badge-text' }, label],
+            }),
         ]
     },
 
     addStorage() {
         return {
             markdown: {
-                serialize(
-                    state: { write: (text: string) => void },
-                    node: { attrs: { label?: string; id?: string; type?: string } }
-                ): void {
-                    const rawLabel = String(node.attrs.label || node.attrs.id || '')
-                    const cleanLabel =
-                        rawLabel.replace(/[[\]]/g, '').trim() ||
-                        String(node.attrs.id || '')
-                            .replace(/[[\]]/g, '')
-                            .trim()
-                    const type = String(node.attrs.type || 'location').trim()
-                    const id = String(node.attrs.id || '').trim()
-                    state.write(`[${cleanLabel}](entity://${type}/${id})`)
+                serialize: {
+                    open: '[',
+                    close(
+                        _state: unknown,
+                        mark: { attrs: { id?: string; type?: string } }
+                    ): string {
+                        const type = String(mark.attrs.type || 'location').trim()
+                        const id = String(mark.attrs.id || '').trim()
+                        return `](entity://${type}/${id})`
+                    },
+                    expelEnclosingWhitespace: true,
                 },
                 parse: {
                     // Parsowane automatycznie przez parser linków oraz parseHTML() powyżej

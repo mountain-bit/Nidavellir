@@ -129,11 +129,7 @@ describe('StoryGraphStyles and GRAPH_THEME', () => {
                 'curve-style': 'unbundled-bezier',
                 'control-point-distances': 'data(ctrlDist)',
                 'control-point-weights': '0.5',
-                label: 'data(label)',
-                color: GRAPH_THEME.colors.edgeLabel,
-                'font-size': '10px',
-                'text-background-color': GRAPH_THEME.colors.edgeLabelBg,
-                'text-background-opacity': 0.9,
+                label: '',
             })
 
             const condRule = rules.find(r => r.selector === 'edge.has-condition')

@@ -65,7 +65,7 @@ export function updateProjectSaveIndicatorUI(
         if (indicatorEl) {
             indicatorEl.textContent = `• ${unsavedLabel}`
             indicatorEl.className =
-                'inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded text-amber-400 bg-amber-500/10 border border-amber-500/25 animate-pulse'
+                'inline-flex items-center whitespace-nowrap shrink-0 text-[10px] leading-none font-medium px-1.5 py-1 rounded text-amber-400 bg-amber-500/10 border border-amber-500/25 animate-pulse'
         }
         document.title = `• ${projectName} (${unsavedLabel}) - Nidavelir`
         saveBtns.forEach(btn => btn.classList.add('ring-1', 'ring-amber-500/40'))
@@ -74,7 +74,7 @@ export function updateProjectSaveIndicatorUI(
         if (indicatorEl) {
             indicatorEl.textContent = savingLabel
             indicatorEl.className =
-                'inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded text-zinc-400 bg-zinc-800/80 border border-zinc-700/60'
+                'inline-flex items-center whitespace-nowrap shrink-0 text-[10px] leading-none font-medium px-1.5 py-1 rounded text-zinc-400 bg-zinc-800/80 border border-zinc-700/60'
         }
         document.title = `Zapisywanie: ${projectName} - Nidavelir`
     } else if (state === 'saved') {
@@ -82,7 +82,7 @@ export function updateProjectSaveIndicatorUI(
         if (indicatorEl) {
             indicatorEl.textContent = savedLabel.startsWith('•') ? savedLabel : `• ${savedLabel}`
             indicatorEl.className =
-                'inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded text-emerald-400 bg-emerald-500/10 border border-emerald-500/25'
+                'inline-flex items-center whitespace-nowrap shrink-0 text-[10px] leading-none font-medium px-1.5 py-1 rounded text-emerald-400 bg-emerald-500/10 border border-emerald-500/25'
         }
         document.title = `${projectName} - Nidavelir`
         saveBtns.forEach(btn => btn.classList.remove('ring-1', 'ring-amber-500/40'))
@@ -276,7 +276,8 @@ export function applyLoadedProjectToViewModels(
     projectInstance: Project,
     projectPath: string = '',
     projectVm: IProjectReactiveViewModel = useProjectViewModel(),
-    workspaceVm: IWorkspaceReactiveViewModel = useWorkspaceViewModel()
+    workspaceVm: IWorkspaceReactiveViewModel = useWorkspaceViewModel(),
+    files: Record<string, string> = {}
 ): void {
     projectInstance.ensureStartParagraph()
     const normalizedPath = projectPath.endsWith('project.json')
@@ -284,7 +285,7 @@ export function applyLoadedProjectToViewModels(
         : projectPath
 
     projectVm.setLoadedProject(projectInstance, normalizedPath)
-    workspaceVm.resetSession({})
+    workspaceVm.resetSession(files)
 
     markProjectClean(projectVm)
     const projName =
@@ -303,7 +304,7 @@ export interface IProjectActionsViewModel {
     setSaved: () => void
     updateProjectName: (name?: string) => void
     saveProject: (hooks?: ISaveFullProjectHooks) => Promise<IPersistenceSaveOutcome>
-    applyLoadedProject: (project: Project, path?: string) => void
+    applyLoadedProject: (project: Project, path?: string, files?: Record<string, string>) => void
     openProjectWithConfirm: () => Promise<boolean>
     restoreProjectFromZipWithConfirm: () => Promise<boolean>
     closeProjectWithConfirm: () => Promise<boolean>
@@ -358,8 +359,11 @@ export function useProjectActionsViewModel(
         updateProjectName: (name?: string): void => updateProjectNameUI(name, projectVm),
         saveProject: (hooks?: ISaveFullProjectHooks): Promise<IPersistenceSaveOutcome> =>
             saveFullProjectAction(projectVm, workspaceVm, hooks),
-        applyLoadedProject: (project: Project, path?: string): void =>
-            applyLoadedProjectToViewModels(project, path, projectVm, workspaceVm),
+        applyLoadedProject: (
+            project: Project,
+            path?: string,
+            files?: Record<string, string>
+        ): void => applyLoadedProjectToViewModels(project, path, projectVm, workspaceVm, files),
         openProjectWithConfirm,
         restoreProjectFromZipWithConfirm,
         closeProjectWithConfirm,

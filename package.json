@@ -1,6 +1,6 @@
 {
     "name": "nidavelir",
-    "version": "1.5.2",
+    "version": "1.5.4",
     "packageManager": "pnpm@9.15.5",
     "engines": {
         "node": ">=20 <22",

@@ -49,6 +49,8 @@ export class GraphViewportController {
         const pan = cy.pan()
         const zoom = cy.zoom()
         nodesLayer.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`
+        const tooltipScale = Math.min(2.2, Math.max(0.65, 1 / (zoom || 1)))
+        nodesLayer.style.setProperty('--graph-tooltip-scale', String(tooltipScale))
 
         const gridPattern = document.getElementById('graph-dashed-grid-pattern')
         if (gridPattern) {

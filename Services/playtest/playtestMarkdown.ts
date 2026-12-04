@@ -64,22 +64,57 @@ export function resolvePlaytestTransclusions(
 
 /**
  * Formats inline Markdown features (bold, italic, strikethrough, code, links, entity badges).
- * Escapes raw HTML entities first to prevent XSS.
+ * Escapes raw HTML entities first to prevent XSS, while safely handling known TipTap inline HTML
+ * (custom style spans, underline, entity spans) and protecting generated HTML from formatting regexes.
  */
 export function formatInlineMarkdown(text: string): string {
     if (!text) return ''
 
-    // Escape raw HTML characters first for safety
-    let str = escapeHtml(text)
+    // Protect generated HTML fragments using tokens that contain no Markdown syntax (*, _, ~, `, [, ])
+    const htmlPlaceholders: string[] = []
+    const stashHtml = (html: string): string => {
+        const idx = htmlPlaceholders.length
+        htmlPlaceholders.push(html)
+        return `\uE000PT${idx}\uE001`
+    }
+
+    let normalized = text
+
+    // Normalize any serialized entity <span> tags back into [label](entity://type/id)
+    normalized = normalized.replace(
+        /<span\b([^>]*)>([\s\S]*?)<\/span>/gi,
+        (_match, rawAttrs: string, inner: string) => {
+            const idMatch = rawAttrs.match(/\bdata-(?:entity-)?id="([^"]+)"/i)
+            const typeMatch = rawAttrs.match(/\bdata-(?:entity-)?type="([^"]+)"/i)
+            if (idMatch) {
+                const eType = typeMatch ? typeMatch[1] : 'location'
+                return `[${inner}](entity://${eType}/${idMatch[1]})`
+            }
+            const styleMatch = rawAttrs.match(/\bdata-custom-style="([a-zA-Z0-9_-]+)"/i)
+            if (styleMatch) {
+                const styleId = styleMatch[1]
+                return stashHtml(
+                    `<span class="gamebook-custom-style gamebook-custom-style-${styleId}" data-custom-style="${styleId}">${formatInlineMarkdown(inner)}</span>`
+                )
+            }
+            // Unwrap any other stray <span> tags so raw <span> markup never leaks into playtest text
+            return inner
+        }
+    )
+
+    // Preserve TipTap underline <u>...</u> safely
+    normalized = normalized.replace(/<u>([\s\S]*?)<\/u>/gi, (_match, inner: string) => {
+        return stashHtml(`<u>${formatInlineMarkdown(inner)}</u>`)
+    })
+
+    // Escape remaining raw HTML characters for XSS safety
+    let str = escapeHtml(normalized)
 
     // Preserve inline code `code`
-    const codePlaceholders: string[] = []
     str = str.replace(/`([^`]+)`/g, (_match, code: string) => {
-        const idx = codePlaceholders.length
-        codePlaceholders.push(
+        return stashHtml(
             `<code class="px-1.5 py-0.5 rounded bg-[#18191c] text-[#8ec8ad] font-mono text-xs border border-[#2e3037]">${code}</code>`
         )
-        return `___CODE_INLINE_${idx}___`
     })
 
     // Markdown Links: [label](url)
@@ -90,20 +125,26 @@ export function formatInlineMarkdown(text: string): string {
         const pMatch = url.match(/^entity:\/\/paragraph\/([^/?#]+)$/)
         if (pMatch) {
             const targetId = pMatch[1]
-            return `<button type="button" class="btn-playtest-inline-link inline-flex items-center gap-1 text-[#8ec8ad] hover:text-[#a8e6c7] hover:underline font-medium cursor-pointer align-baseline px-1.5 py-0.5 rounded bg-[#1c2921]/60 border border-[#2b4c39] transition-colors" data-playtest-jump-id="${targetId}" data-target-id="${targetId}" title="Przejdź do tego paragrafu">${label}</button>`
+            return stashHtml(
+                `<button type="button" class="btn-playtest-inline-link inline-flex items-center gap-1 text-[#8ec8ad] hover:text-[#a8e6c7] hover:underline font-medium cursor-pointer align-baseline px-1.5 py-0.5 rounded bg-[#1c2921]/60 border border-[#2b4c39] transition-colors" data-playtest-jump-id="${targetId}" data-target-id="${targetId}" title="Przejdź do tego paragrafu">${label}</button>`
+            )
         }
 
-        // Entity general link (character, item, location, trait, tag)
+        // Entity general link (character, item, location, trait, tag, choice)
         const eMatch = url.match(/^entity:\/\/([^/]+)\/([^/?#]+)$/)
         if (eMatch) {
             const eType = eMatch[1]
             const eId = eMatch[2]
-            return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-[#202228] border border-[#343740] text-zinc-200 font-medium align-baseline" data-entity-type="${eType}" data-entity-id="${eId}">${label}</span>`
+            return stashHtml(
+                `<span class="entity-mention-link entity-badge-${eType}" data-entity-type="${eType}" data-entity-id="${eId}">${label}</span>`
+            )
         }
 
         // Embed transclusion link fallback pill
         if (url.startsWith('embed://')) {
-            return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-[#242133] border border-[#4a365f] text-[#c4a8e6] font-medium align-baseline">${label}</span>`
+            return stashHtml(
+                `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-[#242133] border border-[#4a365f] text-[#c4a8e6] font-medium align-baseline">${label}</span>`
+            )
         }
 
         // Block unsafe URL schemes
@@ -113,10 +154,14 @@ export function formatInlineMarkdown(text: string): string {
 
         // External web link
         if (/^https?:\/\//i.test(url)) {
-            return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-[#8ec8ad] hover:text-[#a8e6c7] underline underline-offset-2 transition-colors">${label}</a>`
+            return stashHtml(
+                `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-[#8ec8ad] hover:text-[#a8e6c7] underline underline-offset-2 transition-colors">${label}</a>`
+            )
         }
 
-        return `<a href="${url}" class="text-[#8ec8ad] hover:text-[#a8e6c7] underline underline-offset-2 transition-colors">${label}</a>`
+        return stashHtml(
+            `<a href="${url}" class="text-[#8ec8ad] hover:text-[#a8e6c7] underline underline-offset-2 transition-colors">${label}</a>`
+        )
     })
 
     // Bold & Italic (*** or ___)
@@ -134,10 +179,10 @@ export function formatInlineMarkdown(text: string): string {
     // Strikethrough (~~)
     str = str.replace(/~~(.*?)~~/g, '<del class="line-through text-zinc-400">$1</del>')
 
-    // Restore inline code
+    // Restore stashed HTML fragments
     str = str.replace(
-        /___CODE_INLINE_(\d+)___/g,
-        (_m, idx: string) => codePlaceholders[Number(idx)] || ''
+        /\uE000PT(\d+)\uE001/g,
+        (_m, idx: string) => htmlPlaceholders[Number(idx)] || ''
     )
 
     return str

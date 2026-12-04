@@ -87,10 +87,38 @@ const targetParagraphId = computed<string>(() => {
     return choice.value?.getToParagraphId?.() || ''
 })
 
+const diceBranchTargets = computed<Paragraph[]>(() => {
+    void projectVm.revision.value
+    const dc = choice.value?.getDiceCheck?.()
+    if (!dc || !Array.isArray(dc.branches) || dc.branches.length === 0) return []
+    const seen = new Set<string>()
+    const resolved: Paragraph[] = []
+    for (const br of dc.branches) {
+        const tid = br?.targetParagraphId || ''
+        if (!tid || seen.has(tid)) continue
+        seen.add(tid)
+        const found = projectVm.paragraphs.value.find(p => p.getId() === tid)
+        if (found) resolved.push(found)
+    }
+    return resolved
+})
+
 const toParagraph = computed<Paragraph | undefined>(() => {
     void projectVm.revision.value
+    if (diceBranchTargets.value.length > 0) {
+        return diceBranchTargets.value[0]
+    }
     if (!targetParagraphId.value) return undefined
     return projectVm.paragraphs.value.find(p => p.getId() === targetParagraphId.value)
+})
+
+const targetNodeDisplay = computed<string>(() => {
+    if (diceBranchTargets.value.length > 0) {
+        return diceBranchTargets.value
+            .map(p => resolveParagraphDisplay(p, p.getId()))
+            .join(' / ')
+    }
+    return resolveParagraphDisplay(toParagraph.value, targetParagraphId.value)
 })
 
 const combatInfo = computed(() => {
@@ -227,7 +255,7 @@ function selectParagraph(p: Paragraph | undefined): void {
 }
 
 function updateTitle(e: Event): void {
-    const raw = (e.target as HTMLInputElement).value
+    const raw = (e.target as HTMLTextAreaElement).value
     const trimmed = raw.trim()
     if (!trimmed) {
         nameError.value = t('details.name_required')
@@ -461,6 +489,13 @@ function onDiceModifierInput(raw: string): void {
 }
 
 function removeDiceCheck(): void {
+    const dc = choice.value.getDiceCheck()
+    if (!choice.value.getToParagraphId() && dc?.branches) {
+        const firstTarget = dc.branches.find(b => b?.targetParagraphId)?.targetParagraphId
+        if (firstTarget) {
+            choice.value.setToParagraphId(firstTarget)
+        }
+    }
     choice.value.setDiceCheck(null)
     inspectorVm.notifyMutated(true)
 }
@@ -498,6 +533,9 @@ function updateBranch(idx: number, patch: Partial<DiceBranch>): void {
     const dc = choice.value.getDiceCheck()
     if (!dc || !dc.branches || !dc.branches[idx]) return
     const nextBranches = dc.branches.map((br, i) => (i === idx ? { ...br, ...patch } : br))
+    if (patch.targetParagraphId && !choice.value.getToParagraphId()) {
+        choice.value.setToParagraphId(patch.targetParagraphId)
+    }
     updateDiceCheckPatch({ branches: nextBranches })
 }
 
@@ -725,15 +763,15 @@ function deleteChoice(): void {
             >
                 {{ t('details.choice_name') }}
             </label>
-            <input
+            <textarea
                 id="details-choice-name-input"
-                type="text"
+                rows="3"
                 :value="choiceName"
                 :placeholder="t('details.choice_name_placeholder')"
-                class="w-full bg-[#18181b] border rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+                class="w-full bg-[#18181b] border rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 resize-y whitespace-pre-wrap break-words leading-relaxed min-h-[72px]"
                 :class="nameError ? 'border-red-500' : 'border-[#3f3f46]'"
                 @input="updateTitle"
-            />
+            ></textarea>
             <div
                 v-if="nameError"
                 id="details-choice-name-error"
@@ -793,7 +831,7 @@ function deleteChoice(): void {
                     <div class="text-xs text-blue-400 font-medium truncate mt-1 w-full flex items-center gap-1">
                         <app-icon name="paragraph" class="w-3 h-3 shrink-0"></app-icon>
                         <span class="truncate">
-                            {{ resolveParagraphDisplay(toParagraph, targetParagraphId) }}
+                            {{ targetNodeDisplay }}
                         </span>
                     </div>
                 </button>

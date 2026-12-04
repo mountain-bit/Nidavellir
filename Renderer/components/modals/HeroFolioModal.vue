@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, shallowReactive, shallowRef, watch } from 'vue'
+import { ref, shallowReactive, shallowRef, watch } from 'vue'
 
 import { Feature } from '../../../Model/Feature'
 import { Parameter } from '../../../Model/Parameter'
 import { Skill } from '../../../Model/Skill'
 import { Stat } from '../../../Model/Stat'
 import type { Tag } from '../../../Model/Tag'
-import { FANTASY_AVATARS } from '../../../Services'
 import { toast } from '../../../Utils/ui/toast'
 import {
     markProjectDirty,
@@ -14,6 +13,8 @@ import {
     useModalCoordinator,
     useProjectViewModel,
 } from '../../../ViewModel'
+import FolioAvatarPicker from './character/FolioAvatarPicker.vue'
+import FolioTagsSection from './character/FolioTagsSection.vue'
 import FolioTraitsSection, { type ITraitDraft } from './character/FolioTraitsSection.vue'
 
 const { t } = useI18nViewModel()
@@ -29,15 +30,6 @@ const draft = shallowReactive<ITraitDraft>({
     parameters: [],
     skills: [],
     features: [],
-})
-
-const currentAvatar = computed(
-    () => FANTASY_AVATARS.find(a => a.id === avatarId.value) || FANTASY_AVATARS[0]
-)
-
-const availableTags = computed<Tag[]>(() => {
-    const ids = new Set(draftTags.value.map(tg => tg.getId()))
-    return projectVm.tags.value.filter(tg => !ids.has(tg.getId()))
 })
 
 function cloneAndReconcileTraits(source: {
@@ -151,14 +143,38 @@ watch(
     }
 )
 
+function registerNewGlobalTags(): void {
+    const projectTagList = projectVm.project.value.getTagList()
+    const existingIds = new Set(projectTagList.map(tg => tg.getId()))
+    const existingNames = new Set(
+        projectTagList.map(tg => tg.getName().trim().toLowerCase())
+    )
+    for (const tg of draftTags.value) {
+        const nameKey = tg.getName().trim().toLowerCase()
+        if (!existingIds.has(tg.getId()) && nameKey && !existingNames.has(nameKey)) {
+            projectVm.addTag(tg)
+            existingIds.add(tg.getId())
+            existingNames.add(nameKey)
+        }
+    }
+}
+
 function addTagToDraft(tag: Tag): void {
-    if (!draftTags.value.some(tg => tg.getId() === tag.getId())) {
+    const nameKey = tag.getName().trim().toLowerCase()
+    const exists = draftTags.value.some(
+        tg =>
+            (tag.getId() !== '' && tg.getId() === tag.getId()) ||
+            (nameKey !== '' && tg.getName().trim().toLowerCase() === nameKey)
+    )
+    if (!exists) {
         draftTags.value = [...draftTags.value, tag]
     }
 }
 
-function removeTagFromDraft(tagId: string): void {
-    draftTags.value = draftTags.value.filter(tg => tg.getId() !== tagId)
+function removeTagFromDraft(tagIdOrName: string): void {
+    draftTags.value = draftTags.value.filter(
+        tg => tg.getId() !== tagIdOrName && tg.getName() !== tagIdOrName
+    )
 }
 
 function handleSave(): void {
@@ -177,6 +193,7 @@ function handleSave(): void {
     hero.setTags?.([...draftTags.value])
     projectVm.setPlayerCharacter(hero)
     registerNewGlobalTraits()
+    registerNewGlobalTags()
     markProjectDirty(projectVm)
     projectVm.notifyMutated()
     toast.success(t('common.hero_saved'))
@@ -207,15 +224,7 @@ function handleSave(): void {
 
             <div class="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
                 <div class="flex items-start gap-4">
-                    <div
-                        class="w-16 h-16 rounded-xl border flex items-center justify-center p-2 shrink-0"
-                        :style="{
-                            color: currentAvatar.color,
-                            backgroundColor: currentAvatar.bgColor,
-                            borderColor: currentAvatar.borderColor,
-                        }"
-                        v-html="currentAvatar.svg"
-                    ></div>
+                    <FolioAvatarPicker v-model="avatarId" />
                     <div class="flex-1 space-y-2">
                         <label class="block text-zinc-400">{{ t('hero.name_label') }}</label>
                         <input
@@ -224,22 +233,6 @@ function handleSave(): void {
                             type="text"
                             class="w-full bg-[#141517] border border-[#3f3f46] rounded px-3 py-1.5 text-sm font-semibold text-white"
                         />
-                        <div class="flex gap-1.5 flex-wrap pt-1">
-                            <button
-                                v-for="av in FANTASY_AVATARS.slice(0, 8)"
-                                :key="av.id"
-                                type="button"
-                                class="px-2 py-0.5 rounded border text-[10px] cursor-pointer"
-                                :class="
-                                    avatarId === av.id
-                                        ? 'border-blue-500 bg-blue-600/20 text-blue-200'
-                                        : 'border-[#3f3f46] bg-[#141517] text-zinc-400'
-                                "
-                                @click="avatarId = av.id"
-                            >
-                                {{ av.id }}
-                            </button>
-                        </div>
                     </div>
                 </div>
 
@@ -253,47 +246,13 @@ function handleSave(): void {
                 </div>
 
                 <!-- Tags Section -->
-                <div class="p-3 rounded-lg bg-[#141517] border border-[#2e3037] space-y-2">
-                    <div class="font-semibold text-indigo-300 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
-                        <app-icon name="tag" class="w-3.5 h-3.5"></app-icon>
-                        <span>{{ t('hero.tags_title') }} ({{ draftTags.length }})</span>
-                    </div>
-                    <div v-if="availableTags.length > 0" class="flex flex-wrap gap-1">
-                        <button
-                            v-for="tg in availableTags"
-                            :key="tg.getId()"
-                            type="button"
-                            class="px-2 py-0.5 rounded-full text-[10px] border border-[#3f3f46] bg-[#1b1c20] hover:border-indigo-400 text-zinc-200 cursor-pointer flex items-center gap-1"
-                            @click="addTagToDraft(tg)"
-                        >
-                            <span
-                                class="w-2 h-2 rounded-full"
-                                :style="{ backgroundColor: tg.getColor() || '#4f46e5' }"
-                            ></span>
-                            <span>+ {{ tg.getName() }}</span>
-                        </button>
-                    </div>
-                    <div class="flex flex-wrap gap-1.5 pt-0.5">
-                        <span
-                            v-for="tg in draftTags"
-                            :key="tg.getId()"
-                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-white"
-                            :style="{ backgroundColor: tg.getColor() || '#4f46e5' }"
-                        >
-                            <span>{{ tg.getName() }}</span>
-                            <button
-                                type="button"
-                                class="hover:text-rose-200 cursor-pointer font-bold"
-                                @click="removeTagFromDraft(tg.getId())"
-                            >
-                                &times;
-                            </button>
-                        </span>
-                        <span v-if="draftTags.length === 0" class="italic text-zinc-500 text-[11px]">
-                            {{ t('hero.empty_tags') }}
-                        </span>
-                    </div>
-                </div>
+                <FolioTagsSection
+                    :tags="draftTags"
+                    :title="t('hero.tags_title')"
+                    :empty-text="t('hero.empty_tags')"
+                    @add="addTagToDraft"
+                    @remove="removeTagFromDraft"
+                />
 
                 <FolioTraitsSection :draft="draft" />
             </div>

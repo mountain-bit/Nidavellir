@@ -2,8 +2,22 @@ import { ref } from 'vue'
 
 import type { ICustomTextStyle } from '../../Modules/Editor/types'
 
+export type EditorEntityLinkCategory = 'all' | 'character' | 'location' | 'item' | 'tag' | 'choice'
+
+export interface IEntityLinkChoiceOption {
+    id: string
+    name: string
+    targetTitle?: string
+}
+
+export interface IEntityLinkModalOptions {
+    initialCategory?: EditorEntityLinkCategory
+    initialLabel?: string
+    choices?: IEntityLinkChoiceOption[]
+}
+
 export type EditorEntityInsertCallback = (payload: {
-    type: 'character' | 'location' | 'item' | 'tag'
+    type: 'character' | 'location' | 'item' | 'tag' | 'choice'
     id: string
     name: string
     label: string
@@ -20,6 +34,7 @@ export type CustomStyleSaveCallback = (style: ICustomTextStyle) => void
 
 const isEntityLinkOpen = ref<boolean>(false)
 const entityLinkCallback = ref<EditorEntityInsertCallback | null>(null)
+const entityLinkOptions = ref<IEntityLinkModalOptions>({})
 
 const isDescriptionEmbedOpen = ref<boolean>(false)
 const descriptionEmbedCallback = ref<EditorEmbedInsertCallback | null>(null)
@@ -32,11 +47,15 @@ const isFontBrowserOpen = ref<boolean>(false)
 
 export function useEditorModalsState(): {
     isEntityLinkOpen: typeof isEntityLinkOpen
+    entityLinkOptions: typeof entityLinkOptions
     isDescriptionEmbedOpen: typeof isDescriptionEmbedOpen
     isCustomStyleOpen: typeof isCustomStyleOpen
     editingStyle: typeof editingStyle
     isFontBrowserOpen: typeof isFontBrowserOpen
-    openEntityLinkModal: (onInsert: EditorEntityInsertCallback) => void
+    openEntityLinkModal: (
+        onInsert: EditorEntityInsertCallback,
+        options?: IEntityLinkModalOptions
+    ) => void
     closeEntityLinkModal: () => void
     submitEntityLink: (payload: Parameters<EditorEntityInsertCallback>[0]) => void
     openDescriptionEmbedModal: (onInsert: EditorEmbedInsertCallback) => void
@@ -48,7 +67,11 @@ export function useEditorModalsState(): {
     openFontBrowserModal: () => void
     closeFontBrowserModal: () => void
 } {
-    function openEntityLinkModal(onInsert: EditorEntityInsertCallback): void {
+    function openEntityLinkModal(
+        onInsert: EditorEntityInsertCallback,
+        options: IEntityLinkModalOptions = {}
+    ): void {
+        entityLinkOptions.value = options
         entityLinkCallback.value = onInsert
         isEntityLinkOpen.value = true
     }
@@ -56,6 +79,7 @@ export function useEditorModalsState(): {
     function closeEntityLinkModal(): void {
         isEntityLinkOpen.value = false
         entityLinkCallback.value = null
+        entityLinkOptions.value = {}
     }
 
     function submitEntityLink(payload: Parameters<EditorEntityInsertCallback>[0]): void {
@@ -108,6 +132,7 @@ export function useEditorModalsState(): {
 
     return {
         isEntityLinkOpen,
+        entityLinkOptions,
         isDescriptionEmbedOpen,
         isCustomStyleOpen,
         editingStyle,

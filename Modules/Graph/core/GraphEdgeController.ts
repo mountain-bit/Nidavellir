@@ -1,4 +1,4 @@
-import type { Choice } from '../../../Model/Choice'
+import type { Choice, DiceBranch } from '../../../Model/Choice'
 import type { ICombatOutcome } from '../../../Model/Combat'
 import { Paragraph } from '../../../Model/Paragraph'
 import type { ParagraphNode } from '../nodes/ParagraphNode'
@@ -18,7 +18,19 @@ export interface IParagraphTransition {
     choiceObj?: Choice
     outcomeObj?: ICombatOutcome
     isCombatOutcome: boolean
+    isDiceBranch?: boolean
     hasCondition: boolean
+}
+
+function formatDiceBranchShortRule(branch: DiceBranch): string {
+    if (branch.mode === 'comparison') {
+        const op = branch.operator || '>='
+        const rhs = branch.compareToStat?.trim()
+            ? branch.compareToStat.trim()
+            : String(branch.threshold ?? branch.min ?? 0)
+        return `${op} ${rhs}`
+    }
+    return `${branch.min ?? 1}–${branch.max ?? 6}`
 }
 
 export function calculateDefaultNodePosition(index: number): { x: number; y: number } {
@@ -42,9 +54,42 @@ export function getTransitionsForParagraph(sourceP: Paragraph): IParagraphTransi
     const transitions: IParagraphTransition[] = []
 
     choices.forEach((choice, i) => {
+        const chId = choice.getId() || `edge_${sourceP.getId()}_${i}`
+        const hasCondition = Boolean(choice.getCondition())
+        const diceCheck = typeof choice.getDiceCheck === 'function' ? choice.getDiceCheck() : null
+        const diceBranches =
+            diceCheck && Array.isArray(diceCheck.branches) ? diceCheck.branches : []
+
+        if (diceBranches.length > 0) {
+            let emittedAnyBranch = false
+            diceBranches.forEach((branch, bIdx) => {
+                const branchTargetId = branch?.targetParagraphId || ''
+                if (!branchTargetId) return
+                emittedAnyBranch = true
+
+                const branchRule = formatDiceBranchShortRule(branch)
+                const branchDesc = branch.description?.trim()
+                const choiceName = choice.getName()?.trim()
+                const detailPart = branchDesc ? `${branchDesc} (${branchRule})` : branchRule
+                const label = choiceName ? `${choiceName}: ${detailPart}` : detailPart
+
+                transitions.push({
+                    id: `${chId}__dice_${branch.id || bIdx}`,
+                    targetId: branchTargetId,
+                    label,
+                    choiceObj: choice,
+                    isCombatOutcome: false,
+                    isDiceBranch: true,
+                    hasCondition,
+                })
+            })
+
+            if (emittedAnyBranch) return
+        }
+
         const targetId = choice.getToParagraphId()
         if (!targetId) return
-        const chId = choice.getId() || `edge_${sourceP.getId()}_${targetId}_${i}`
+        const resolvedId = choice.getId() || `edge_${sourceP.getId()}_${targetId}_${i}`
         const choiceIsCombat =
             typeof choice.getIsCombatOutcome === 'function'
                 ? choice.getIsCombatOutcome()
@@ -53,20 +98,21 @@ export function getTransitionsForParagraph(sourceP: Paragraph): IParagraphTransi
             hasCombat &&
             combatOutcomes.find(
                 (o: ICombatOutcome) =>
-                    o.id === chId ||
+                    o.id === resolvedId ||
                     (o.targetParagraphId === targetId && o.name === choice.getName()) ||
                     (o.targetParagraphId === targetId && choiceIsCombat)
             )
         const isCombat = Boolean(matchingOutcome) || choiceIsCombat
 
         transitions.push({
-            id: chId,
+            id: resolvedId,
             targetId,
             label: (matchingOutcome && matchingOutcome.name) || choice.getName() || '',
             choiceObj: choice,
             outcomeObj: matchingOutcome || undefined,
             isCombatOutcome: isCombat,
-            hasCondition: Boolean(choice.getCondition()),
+            isDiceBranch: false,
+            hasCondition,
         })
     })
 
@@ -154,6 +200,7 @@ export function buildCytoscapeElements(paragraphs: Paragraph[]): Array<Record<st
 
             const edgeClasses: string[] = []
             if (trans.isCombatOutcome) edgeClasses.push('combat-outcome')
+            if (trans.isDiceBranch) edgeClasses.push('dice-branch')
             if (trans.hasCondition) edgeClasses.push('has-condition')
 
             elements.push({

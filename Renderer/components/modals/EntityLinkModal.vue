@@ -1,25 +1,62 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { useI18nViewModel, useProjectViewModel } from '../../../ViewModel'
-import { useEditorModalsState } from '../../composables/useEditorModalsState'
+import {
+    type EditorEntityLinkCategory,
+    useEditorModalsState,
+} from '../../composables/useEditorModalsState'
 
 const { t } = useI18nViewModel()
 const projectVm = useProjectViewModel()
 const editorModals = useEditorModalsState()
 
 const searchQuery = ref<string>('')
-const activeCategory = ref<'all' | 'character' | 'location' | 'item' | 'tag'>('all')
+const activeCategory = ref<EditorEntityLinkCategory>('all')
 const aliasLabel = ref<string>('')
+
+const availableChoices = computed(() => editorModals.entityLinkOptions.value.choices || [])
+
+const categories = computed<EditorEntityLinkCategory[]>(() => {
+    const base: EditorEntityLinkCategory[] = ['all', 'character', 'location', 'item', 'tag']
+    if (availableChoices.value.length > 0) {
+        base.push('choice')
+    }
+    return base
+})
+
+watch(
+    () => editorModals.isEntityLinkOpen.value,
+    isOpen => {
+        if (isOpen) {
+            const opts = editorModals.entityLinkOptions.value
+            activeCategory.value = opts.initialCategory || 'all'
+            aliasLabel.value = opts.initialLabel || ''
+            searchQuery.value = ''
+        }
+    },
+    { immediate: true }
+)
 
 interface IEntityCandidate {
     id: string
     name: string
-    type: 'character' | 'location' | 'item' | 'tag'
+    subtitle?: string
+    type: 'character' | 'location' | 'item' | 'tag' | 'choice'
 }
 
 const candidates = computed<IEntityCandidate[]>(() => {
     const items: IEntityCandidate[] = []
+    if (activeCategory.value === 'all' || activeCategory.value === 'choice') {
+        availableChoices.value.forEach(ch =>
+            items.push({
+                id: ch.id,
+                name: ch.name,
+                subtitle: ch.targetTitle ? `→ ${ch.targetTitle}` : undefined,
+                type: 'choice',
+            })
+        )
+    }
     if (activeCategory.value === 'all' || activeCategory.value === 'character') {
         projectVm.characters.value.forEach(c =>
             items.push({ id: c.getId(), name: c.getName(), type: 'character' })
@@ -36,17 +73,25 @@ const candidates = computed<IEntityCandidate[]>(() => {
         )
     }
     if (activeCategory.value === 'all' || activeCategory.value === 'tag') {
-        projectVm.tags.value.forEach(t =>
-            items.push({ id: t.getId(), name: t.getName(), type: 'tag' })
+        projectVm.tags.value.forEach(tg =>
+            items.push({ id: tg.getId(), name: tg.getName(), type: 'tag' })
         )
     }
     const q = searchQuery.value.trim().toLowerCase()
-    return q ? items.filter(it => it.name.toLowerCase().includes(q)) : items
+    return q
+        ? items.filter(
+              it =>
+                  it.name.toLowerCase().includes(q) ||
+                  (it.subtitle && it.subtitle.toLowerCase().includes(q))
+          )
+        : items
 })
 
 function selectCandidate(item: IEntityCandidate): void {
     editorModals.submitEntityLink({
-        ...item,
+        id: item.id,
+        name: item.name,
+        type: item.type,
         label: aliasLabel.value.trim() || item.name,
     })
     searchQuery.value = ''
@@ -90,7 +135,7 @@ function selectCandidate(item: IEntityCandidate): void {
                 />
                 <div class="flex gap-1 flex-wrap text-[11px]">
                     <button
-                        v-for="cat in ['all', 'character', 'location', 'item', 'tag'] as const"
+                        v-for="cat in categories"
                         :key="cat"
                         type="button"
                         class="px-2 py-0.5 rounded border cursor-pointer"
@@ -110,7 +155,9 @@ function selectCandidate(item: IEntityCandidate): void {
                                     ? t('details.locations')
                                     : cat === 'item'
                                       ? t('editor.entity_modal.items')
-                                      : t('details.tags')
+                                      : cat === 'choice'
+                                        ? 'Przeskoki'
+                                        : t('details.tags')
                         }}
                     </button>
                 </div>
@@ -120,11 +167,18 @@ function selectCandidate(item: IEntityCandidate): void {
                     v-for="item in candidates"
                     :key="`${item.type}:${item.id}`"
                     type="button"
-                    class="w-full text-left px-2.5 py-1.5 rounded hover:bg-[#27272c] flex items-center justify-between text-xs cursor-pointer"
+                    class="w-full text-left px-2.5 py-1.5 rounded hover:bg-[#27272c] flex items-center justify-between gap-2 text-xs cursor-pointer"
                     @click="selectCandidate(item)"
                 >
-                    <span class="truncate">{{ item.name }}</span>
-                    <span class="text-[10px] font-mono text-zinc-500 uppercase">{{ item.type }}</span>
+                    <span class="truncate">
+                        <span>{{ item.name }}</span>
+                        <span v-if="item.subtitle" class="ml-1.5 text-[11px] text-orange-300/80">{{
+                            item.subtitle
+                        }}</span>
+                    </span>
+                    <span class="text-[10px] font-mono text-zinc-500 uppercase shrink-0">{{
+                        item.type === 'choice' ? 'PRZESKOK' : item.type
+                    }}</span>
                 </button>
                 <div v-if="candidates.length === 0" class="text-xs text-zinc-500 text-center py-6">
                     {{ t('editor.entity_modal.empty_list') }}
