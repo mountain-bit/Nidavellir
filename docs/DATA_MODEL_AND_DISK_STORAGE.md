@@ -173,7 +173,7 @@ classDiagram
 * **`Choice`** (`Model/Choice.ts`) — skierowana krawędź grafu (`fromParagraphId` → `toParagraphId`) reprezentująca decyzję gracza. Obsługuje:
   * opcjonalny warunek dostępności (`condition: Condition | null`),
   * koszty i nagrody (`costs`, `rewards` typu `item` | `stat` | `parameter` | `custom`),
-  * testy losowe (`diceCheck: ChoiceDiceCheck`) z zapisem kości (np. `1k6`, `2k6`, `1k20`, `1k100`), trybem formuły (`dice_only`, `stat_plus_dice`, `stat_minus_dice`, `dice_vs_stat`) oraz rozgałęzieniami `branches: IDiceBranch[]` (przedziałowymi `range` lub porównawczymi `comparison`),
+  * testy losowe (`diceCheck: ChoiceDiceCheck`) z zapisem kości (np. `1k6`, `2k6`, `1k10`, `1k20`, `1k100`), trybem formuły (`dice_only`, `stat_plus_dice`, `stat_minus_dice`, `dice_vs_stat`) oraz rozgałęzieniami `branches: IDiceBranch[]` (przedziałowymi `range` lub porównawczymi `comparison`),
   * oznaczenie krawędzi wynikającej z potyczki (`isCombatOutcome`).
 * **`Condition`** (`Model/Condition.ts`) — abstrakcyjna hierarchia polimorficzna deserializowana przez fabrykę `Condition.fromJSON()`:
   * `TextCondition` — warunek opisowy (`text`), zachowujący podtyp `'text' | 'custom' | 'variable'`,
@@ -212,9 +212,8 @@ Domyślny zestaw katalogów kategorii definiuje stała `DEFAULT_PROJECT_FOLDERS`
 <KatalogProjektu>/
 ├── project.json                              # Główny manifest projektu, konfiguracja edytora i sceny grafu
 ├── Assets/                                   # Katalog zasobów multimedialnych (bez meta.json)
-│   ├── Images/                               # Zaimportowane obrazy (png, jpg, jpeg, webp, svg, gif; limit 20 MB)
-│   │   └── img_mapa_karczmy.png
-│   └── Audio/                                # Katalog zarezerwowany na zasoby dźwiękowe (mp3, ogg, wav, flac, aac, m4a)
+│   └── Images/                               # Zaimportowane obrazy (png, jpg, jpeg, webp, svg, gif; limit 20 MB)
+│       └── img_mapa_karczmy.png
 ├── Paragraphs/                               # Węzły fabularne (paragrafy)
 │   ├── meta.json                             # Indeks kategorii (lista ścieżek do element.json)
 │   └── <slug_paragrafu>/
@@ -333,6 +332,7 @@ Domyślny zestaw katalogów kategorii definiuje stała `DEFAULT_PROJECT_FOLDERS`
 
 5. **Pliki pomocnicze w katalogu użytkownika (`userData`)**:
    Poza samym katalogiem projektu aplikacja utrzymuje w `app.getPath('userData')`:
+   * `settings.json` — trwałe ustawienie wybranego języka interfejsu (`Utils/i18n/i18n.js`),
    * `recent-projects.json` — historię do 10 ostatnio otwieranych projektów (`main/services/RecentProjectsService.js`),
    * `DefaultProject/` — domyślną przestrzeń roboczą inicjalizowaną przy pierwszym uruchomieniu (`main/services/project/ProjectWorkspaceStore.js`).
 
@@ -346,7 +346,7 @@ Domyślny zestaw katalogów kategorii definiuje stała `DEFAULT_PROJECT_FOLDERS`
 
 ```mermaid
 sequenceDiagram
-    participant VM as ProjectViewModel (Renderer)
+    participant VM as useProjectViewModel (Renderer)
     participant PS as ProjectPersistenceService
     participant SER as projectSerializer
     participant IPC as Electron IPC
@@ -354,38 +354,40 @@ sequenceDiagram
     participant FS as System plików
 
     VM->>PS: saveProject() / AutoSave (co 5 min)
-    PS->>SER: buildSavePayload(toRaw(filesCache))
-    SER-->>PS: ISaveFullProjectPayload (czysty JSON)
+    PS->>VM: buildSavePayload(toRaw(filesCache))
+    VM->>SER: serializeProjectToSavePayload(project, files)
+    SER-->>PS: IProjectSavePayloadJSON (czysty JSON)
     PS->>IPC: window.electronAPI.saveFullProject(path, payload)
     IPC->>DW: saveFullProject()
     DW->>FS: atomicWriteStringSync (.md) + atomicWriteJsonSync (element.json, meta.json)
     DW->>FS: atomicWriteJsonSync (project.json)
-    DW-->>VM: { success: true } -> markClean()
+    DW-->>PS: { success: true } -> projectVm.markClean()
 ```
 
 #### Odczyt i hydratacja projektu
 
 ```mermaid
 sequenceDiagram
-    participant VM as ProjectViewModel (Renderer)
-    participant PM as ProjectManager
+    participant PS as ProjectPersistenceService (Renderer)
+    participant VM as useProjectViewModel / ProjectManager
     participant IPC as Electron IPC
     participant DR as ProjectDiskReader (Main)
     participant SER as projectSerializer
     participant FS as System plików
 
-    VM->>IPC: window.electronAPI.loadFullProject(path)
-    IPC->>DR: loadFullProject()
+    PS->>IPC: window.electronAPI.openProject(path)
+    IPC->>DR: openProject()
     DR->>FS: odczyt project.json, meta.json, element.json
-    DR->>FS: odczyt towarzyszących plików .md (nadpisanie description/content.text)
-    DR-->>VM: surowy ładunek JSON
-    VM->>SER: deserializeProject(rawData)
+    DR->>FS: odczyt towarzyszących plików .md do słownika files
+    DR-->>PS: { project, entities, files }
+    PS->>VM: loadFromSerialized(project, entities, projectDir)
+    VM->>SER: Project.fromJSON() -> parseProjectSnapshot()
     SER-->>VM: Project (hydratacja scen, Item w Inventory, CharacterClass, ensureStartParagraph)
-    VM->>PM: setCurrentProject(project) -> powiadomienie subskrybentów
+    PS->>VM: workspaceVm.resetSession(files)
 ```
 
-* **Reaktywność i serializacja (`shallowRef` + `toRaw`)**: `ViewModel/useProjectViewModel.ts` przechowuje instancję `Project` w płytkim `shallowRef<Project>` (subskrybując zmiany w `ProjectManager.subscribe()`), natomiast bufor otwartych plików (`filesCache`) jest reaktywnym obiektem Vue (`reactive`). Przed wysłaniem przez IPC `Services/project/ProjectPersistenceService.ts` buduje czysty ładunek JSON (`serializeProjectToSavePayload`) z defensywnym `toRaw`, unikając błędów klonowania obiektów `Proxy`.
-* **Autorytatywność plików `.md` przy odczycie**: `main/services/project/ProjectDiskReader.js` podczas wczytywania encji odczytuje z dysku towarzyszący plik Markdown wskazany przez `description.filePath` / `content.filePath` i nadpisuje nim `text` w pamięci. Dzięki temu zewnętrzne edycje plików `.md` (np. w zewnętrznym edytorze lub po `git pull`) mają pierwszeństwo nad kopią w `element.json`.
+* **Reaktywność i serializacja (`shallowRef` + `toRaw`)**: `ViewModel/useProjectViewModel.ts` przechowuje instancję `Project` w płytkim `shallowRef<Project>` (subskrybując zmiany w `ProjectManager.subscribe()`), natomiast bufor otwartych plików (`filesCache`) jest reaktywnym obiektem Vue (`reactive`). Przed wysłaniem przez IPC `Services/project/ProjectPersistenceService.ts` buduje czysty ładunek JSON (`projectVm.buildSavePayload(toRaw(workspaceVm.filesCache))` → `serializeProjectToSavePayload`), unikając błędów klonowania obiektów `Proxy` (`DataCloneError`).
+* **Autorytatywność plików `.md` przy odczycie**: `main/services/project/ProjectDiskReader.js` podczas wczytywania encji odczytuje z dysku towarzyszące pliki Markdown wskazane przez `description.filePath` / `content.filePath` do zwracanej mapy `files` (usuwając z obiektu JSON pole `text`, a do starszego pola inline `text` sięgając wyłącznie awaryjnie, gdy plik `.md` nie istnieje na dysku). Dzięki temu zewnętrzne edycje plików `.md` (np. w zewnętrznym edytorze lub po `git pull`) mają pierwszeństwo i trafiają prosto do `workspaceVm.filesCache`.
 * **Kanoniczna hydratacja referencji**: `Model/projectSerializer.ts` podczas deserializacji wiąże referencje scen (`paragraphIds`) z kanonicznymi instancjami `Paragraph`, a na `PlayerCharacter` podmienia przedmioty w `Inventory` oraz `characterClass` na kanoniczne instancje z `Project.items` i `Project.characterClasses`.
 * **Auto-zapis**: `Services/project/AutoSaveService.ts` uruchamia okresowy zapis domyślnie co **5 minut** (`DEFAULT_AUTOSAVE_INTERVAL_MS`), wykonując go wyłącznie wtedy, gdy projekt ma flagę `isDirty` oraz wybraną ścieżkę na dysku.
 

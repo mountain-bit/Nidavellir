@@ -20,7 +20,7 @@ test.describe('E2E: Konfiguracja cech RPG, min/max, przymioty (flaga/wartość/l
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-e2e-traits-')
+        tempDir = createTempProjectDir('nidavellir-e2e-traits-')
         appInstance = await launchTestApp()
         app = appInstance.app
         startPage = new StartWindowPage(appInstance.firstWindow)

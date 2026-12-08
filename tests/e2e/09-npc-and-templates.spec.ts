@@ -20,7 +20,7 @@ test.describe('E2E: Szablony NPC, statystyki i dziedziczenie cech', () => {
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-e2e-templates-')
+        tempDir = createTempProjectDir('nidavellir-e2e-templates-')
         appInstance = await launchTestApp()
         app = appInstance.app
         startPage = new StartWindowPage(appInstance.firstWindow)

@@ -30,7 +30,7 @@ test.describe('E2E: Menedżer zasobów graficznych (Asset Manager)', () => {
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-e2e-assets-')
+        tempDir = createTempProjectDir('nidavellir-e2e-assets-')
         appInstance = await launchTestApp()
         app = appInstance.app
         startPage = new StartWindowPage(appInstance.firstWindow)

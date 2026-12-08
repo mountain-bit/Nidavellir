@@ -18,7 +18,7 @@ test.describe('E2E: Eksport gry paragrafowej (Export Modal)', () => {
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-e2e-export-')
+        tempDir = createTempProjectDir('nidavellir-e2e-export-')
         appInstance = await launchTestApp()
         app = appInstance.app
         startPage = new StartWindowPage(appInstance.firstWindow)

@@ -20,7 +20,7 @@ test.describe('E2E: Edytor tekstu Markdown i przełączanie widoków', () => {
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-e2e-editor-')
+        tempDir = createTempProjectDir('nidavellir-e2e-editor-')
         appInstance = await launchTestApp()
         app = appInstance.app
         startPage = new StartWindowPage(appInstance.firstWindow, app)

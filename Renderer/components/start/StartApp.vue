@@ -67,7 +67,7 @@ onBeforeUnmount(() => {
                     §
                 </div>
                 <div>
-                    <h1 class="text-2xl font-semibold tracking-tight text-zinc-50">Nidavelir</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight text-zinc-50">Nidavellir</h1>
                     <p class="text-xs text-zinc-400">
                         {{ t('start_window.app_subtitle') }}
                     </p>

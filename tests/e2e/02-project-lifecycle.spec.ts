@@ -16,7 +16,7 @@ test.describe('E2E: Cykl życia projektu i persystencja danych', () => {
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-lifecycle-')
+        tempDir = createTempProjectDir('nidavellir-lifecycle-')
         const instance = await launchTestApp()
         app = instance.app
         startPage = new StartWindowPage(instance.firstWindow, instance.app)

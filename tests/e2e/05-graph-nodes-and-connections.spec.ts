@@ -20,7 +20,7 @@ test.describe('E2E: Graf fabuły, węzły paragrafów i sceny', () => {
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-e2e-graph-')
+        tempDir = createTempProjectDir('nidavellir-e2e-graph-')
         appInstance = await launchTestApp()
         app = appInstance.app
         startPage = new StartWindowPage(appInstance.firstWindow)

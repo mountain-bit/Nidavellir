@@ -39,7 +39,7 @@ export async function attachTestScreenshot(page: Page, name: string): Promise<st
  */
 export async function launchTestApp(): Promise<ITestAppInstance> {
     const mainPath = path.resolve(__dirname, '../../../main.js')
-    const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nidavelir-userdata-'))
+    const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nidavellir-userdata-'))
     fs.writeFileSync(
         path.join(userDataDir, 'settings.json'),
         JSON.stringify({ locale: 'pl' }, null, 2),
@@ -76,7 +76,7 @@ export async function launchTestApp(): Promise<ITestAppInstance> {
 /**
  * Tworzy bezpieczny katalog tymczasowy na potrzeby testów projektu.
  */
-export function createTempProjectDir(prefix = 'nidavelir-e2e-'): string {
+export function createTempProjectDir(prefix = 'nidavellir-e2e-'): string {
     return fs.mkdtempSync(path.join(os.tmpdir(), prefix))
 }
 

@@ -218,7 +218,7 @@ export class ItemExportService {
         const lines: string[] = [
             `# ${title}`,
             '',
-            `*Wygenerowano automatycznie w środowisku Nidavelir • Liczba zdefiniowanych przedmiotów: ${items.length}*`,
+            `*Wygenerowano automatycznie w środowisku Nidavellir • Liczba zdefiniowanych przedmiotów: ${items.length}*`,
             '',
         ]
 

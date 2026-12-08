@@ -58,7 +58,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.package_version.outputs.version }}
-          name: Nidavelir ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.package_version.outputs.version }}
+          name: Nidavellir ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.package_version.outputs.version }}
           draft: false
           prerelease: false
           generate_release_notes: true

@@ -22,7 +22,7 @@ function createStartWindow() {
             nodeIntegration: false,
             contextIsolation: true,
         },
-        title: 'Nidavelir',
+        title: 'Nidavellir',
         backgroundColor: '#00000000',
     })
 
@@ -50,7 +50,7 @@ function createMainWindow() {
             nodeIntegration: false,
             contextIsolation: true,
         },
-        title: 'Nidavelir',
+        title: 'Nidavellir',
         backgroundColor: '#141517',
     })
 

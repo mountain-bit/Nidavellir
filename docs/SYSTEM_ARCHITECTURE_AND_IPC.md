@@ -142,27 +142,30 @@ flowchart TB
 
 1. **Warstwa Modelu (`Model/*.ts` — *Rich Domain Model*, eksportowana przez `Model/index.ts`):**
    - Czyste, silnie typowane klasy TypeScript całkowicie odcięte od DOM, Vue oraz Electrona.
-   - Klasa `Project` pełni rolę **korzenia agregatu (*Aggregate Root*)** skupiającego wszystkie kolekcje encji i udostępniającego metodę `toSavePayload(files)` do bezpośredniego budowania struktury zapisu projektu.
-   - Każda encja hermetyzuje swoje pola prywatne i posiada deterministyczne metody `toJSON()` oraz `static fromJSON()`.
+   - Klasa `Project` pełni rolę **korzenia agregatu (*Aggregate Root*)** skupiającego wszystkie kolekcje encji i udostępniającego metodę `toSavePayload(files)` do bezpośredniego budowania struktury zapisu projektu. Szczegółową specyfikację modelu zawiera dokument [DATA_MODEL_AND_DISK_STORAGE.md](DATA_MODEL_AND_DISK_STORAGE.md).
 
 2. **Warstwa ViewModel (`ViewModel/*.ts`, eksportowana przez `ViewModel/index.ts`):**
    - Położona ściśle pomiędzy `Model/` a `Renderer/`, oparta na wbudowanym API reaktywności Vue 3:
      - `useProjectViewModel.ts` — utrzymuje pojedyncze źródło prawdy wokół instancji `Project`, ścieżki projektu, flag `isDirty` / `isSaving` oraz reaktywnych właściwości `computed` dla wszystkich kolekcji encji.
-     - `useWorkspaceViewModel.ts` — koordynuje stan układu okna, selekcję z historią *breadcrumbs* (`SelectionHistoryManager`), filtrowanie fasetowe (`EntityFilterManager`), operacje krawędzi (`ChoiceGraphManager`) oraz pamięć podręczną otwartych plików `filesCache`.
-     - `useStartWindowViewModel.ts` — obsługuje logikę ekranu powitalnego i tworzenia projektu.
+     - `useWorkspaceViewModel.ts` oraz `MainWindowViewModel.ts` (`ViewModel/mainWindow/*`) — koordynują stan układu okna (`WorkspaceLayoutState`), selekcję z historią *breadcrumbs* (`SelectionHistoryManager`), filtrowanie fasetowe (`EntityFilterManager`), operacje krawędzi (`ChoiceGraphManager`), fabrykę encji (`EntityFactory`) oraz bufor otwartych zakładek `FileManagerState` (`filesCache`).
+     - `useStartWindowViewModel.ts` — obsługuje logikę ekranu powitalnego, ostatnich projektów i kreatora projektu.
      - `useI18nViewModel.ts` — zapewnia reaktywne tłumaczenia `t(...)` automatycznie odświeżające komponenty Vue po zmianie języka (`pl`, `en`, `de`).
      - Wyspecjalizowane ViewModele obszarowe: `useProjectActionsViewModel.ts` (akcje zapisu/otwierania/zamykania projektu i stan `dirty`), `useDrawerViewModel.ts`, `useInspectorViewModel.ts`, `useGraphBridgeViewModel.ts`, `useModalCoordinator.ts`, `useContextMenuViewModel.ts`, `useQuickSearchViewModel.ts` oraz `useValidationModalViewModel.ts`.
 
 3. **Warstwa Usług (`Services/*.ts`, eksportowana przez `Services/index.ts`):**
-   - Przekrojowe serwisy aplikacyjne i algorytmiczne: `ProjectPersistenceService` (bezpieczny odczyt i zapis projektu z użyciem `toRaw()` chroniącego przed `DataCloneError` na granicy IPC), `ProjectManager`, `GraphValidationService`, `ParagraphNumberingService`, `CombatMarkdownService`, `CombatSyncService`, `DescriptionTransclusionService`, `EntityLinkUpdateService` oraz serwisy eksportu reguł i przedmiotów.
+   - Przekrojowe, bezstanowe serwisy aplikacyjne i algorytmiczne:
+     - `project/`: `ProjectManager` (singleton aktywnego projektu), `ProjectPersistenceService` (odczyt i zapis projektu z użyciem `toRaw()` chroniącego przed `DataCloneError` na granicy IPC), `AutoSaveService` (okresowy zapis zmian w tle).
+     - `graph/`: `GraphValidationService` (diagnostyka 14 reguł topologicznych i semantycznych), `ParagraphNumberingService` (numeracja sekwencyjna i losowe przetasowanie z ochroną zablokowanych numerów).
+     - `combat/` i `markdown/`: `CombatMarkdownService`, `CombatSyncService`, `DescriptionTransclusionService`, `EntityLinkUpdateService`.
+     - `character/`, `playtest/`, `search/`, `assets/`, `export/`: `FormulaEvaluatorService`, `TemplateMergerService`, `NpcAvatarsCatalog`, `PlaytestEngineService`, `QuickSearchService` / `QuickSearchIndexer`, `AssetHelperService`, `GamebookCompilerService`, `ExportStyleService`, `ItemExportService` oraz `RulesExportService`.
 
 4. **Warstwa Widoku (`Renderer/` — Vue 3 SFC + Vite):**
-   - Czyste szablony wejściowe `Renderer/StartWindow.html` i `Renderer/MainWindow.html` (~25 linii każdy), wspólny arkusz `Renderer/styles/main.css` (Tailwind CSS v4), drzewo komponentów `.vue` w `Renderer/components/` (`start/`, `layout/`, `drawer/`, `canvas/`, `inspector/`, `modals/`, `assets/`, `common/`) oraz reaktywne composables w `Renderer/composables/`.
+   - Szablony wejściowe `Renderer/StartWindow.html` i `Renderer/MainWindow.html` montowane przez `Renderer/entries/{startWindow,mainWindow}.ts` i budowane do `dist/Renderer/`, arkusz stylów `Renderer/styles/main.css` kompilowany przez `@tailwindcss/cli` do `main.generated.css`, drzewo komponentów `.vue` w `Renderer/components/` (`start/`, `layout/`, `drawer/`, `canvas/`, `inspector/`, `modals/`, `assets/`, `common/`) oraz współdzielone composables w `Renderer/composables/` (`useGlobalHotkeys.ts`, `usePanelResizer.ts`, `useWorkspaceBootstrap.ts`, `useEditorModalsState.ts`).
 
 5. **Autonomiczne Moduły Wykonawcze (`Modules/*`):**
-   - `Modules/Graph/` — silnik wizualizacji fabuły łączący **Cytoscape.js** z natywnymi komponentami **Web Components** (`<paragraph-node>`, `<scene-node>`).
-   - `Modules/Editor/` — edytor **TipTap** z autorskimi rozszerzeniami (`CombatBlock`, `DialogBlock`, `EntityMention`, `DescriptionEmbed`, `CustomImage`, `CustomStyleMark`, `CustomUnderline`) oraz synchronizację wzmianek `EntitySyncService`.
-   - `Modules/ImageEditor/` — procesor graficzny `ImageProcessor.ts` operujący na HTML5 Canvas 2D.
+   - `Modules/Graph/` — dwuwarstwowy silnik wizualizacji fabuły: warstwa tła **Cytoscape.js** (`core/StoryGraph.ts` i kontrolery krawędzi, zaznaczenia, panoramowania LMB/RMB i viewportu oraz krzywe Beziera z zapobieganiem przecięciom w `styles/StoryGraphStyles.ts`) połączona z warstwą nakładek DOM **Web Components** (`nodes/ParagraphNode.ts` `<paragraph-node>` oraz `nodes/SceneNode.ts` `<scene-node>`).
+   - `Modules/Editor/` — edytor **TipTap** (`core/MarkdownEditor.ts`) z autorskimi rozszerzeniami, synchronizacją wzmianek (`services/EntitySyncService.ts`), walidacją stylów użytkownika (`styles/`) i katalogiem czcionek (`fonts/`). Szczegółowy opis rozszerzeń znajduje się w [EDITOR_EXTENSIONS.md](EDITOR_EXTENSIONS.md).
+   - `Modules/ImageEditor/` — bezstanowy procesor graficzny `ImageProcessor.ts` operujący na HTML5 Canvas 2D (kadrowanie, skalowanie, obroty, odbicia i filtry barwne).
 
 ---
 
@@ -214,28 +217,9 @@ flowchart TB
 
 ---
 
-### 3.2. Struktura składowania projektu w systemie plików
+### 3.2. Warstwa składowania projektu na dysku
 
-Projekt gry paragrafowej jest przechowywany w postaci hierarchicznego drzewa katalogów, co zapobiega uzależnieniu od binarnych formatów (*zero vendor lock-in*) i ułatwia wersjonowanie projektu w systemie Git:
-
-```text
-<Katalog_Projektu>/
-├── project.json                        # Główny manifest projektu (metadane, style, ścieżki kategorii)
-├── Assets/
-│   └── Images/                         # Ilustracje, mapy i portrety serwowane przez asset://
-├── Paragraphs/                         # Kategoria: Paragrafy fabularne
-│   ├── meta.json                       # Indeks kategorii wskazujący aktywne pliki element.json
-│   └── <unikalny_slug_paragrafu>/
-│       ├── element.json                # Właściwości węzła (ID, numer, pozycja X/Y, wybory, walka, tagi)
-│       └── Description_Paragraph_*.md  # Treść literacka paragrafu w formacie Markdown
-├── NPC/                                # Kategoria: Postacie niezależne (meta.json + podfoldery encji)
-├── Items/                              # Kategoria: Przedmioty i ekwipunek
-├── Locations/                          # Kategoria: Lokacje świata gry
-├── PlayerCharacter/                    # Kategoria: Karta głównego bohatera
-├── CharacterClasses/                   # Kategoria: Klasy postaci
-├── Rules/                              # Kategoria: Cechy, umiejętności, parametry i zasady gry
-└── Templates/                          # Kategoria: Szablony i archetypy encji
-```
+Projekt gry paragrafowej zapisywany jest jako otwarte, hierarchiczne repozytorium plików `JSON` (`project.json`, indeksy `meta.json` oraz rekordy encji `element.json`), towarzyszących dokumentów narracyjnych `Markdown` (`Description_*.md`) oraz katalogu multimediów `Assets/Images/`, co zapewnia brak uzależnienia od binarnych formatów (*zero vendor lock-in*) i czytelne różnice w systemie Git. Pełny schemat plików i przepływ serializacji opisano w dokumencie [DATA_MODEL_AND_DISK_STORAGE.md](DATA_MODEL_AND_DISK_STORAGE.md).
 
 ---
 
@@ -254,7 +238,7 @@ Skrypt `preload.js` stanowi jedyny kontrolowany pomost na granicy procesów. Za 
 
 ### 4.2. Mechanizm 1: Asynchroniczne wywołania Żądanie–Odpowiedź (`invoke` ↔ `handle`)
 
-Podstawowy wzorzec komunikacji obejmujący 30 kanałów operacyjnych. Proces renderujący wywołuje metodę z `window.electronAPI`, która pod spodem wysyła nieblokujące żądanie `ipcRenderer.invoke(kanał, dane)` zwracające obiekt `Promise`. Dane przekraczające granicę procesów są bezpiecznie kopiowane algorytmem **Structured Clone**, a wynik z `ipcMain.handle(...)` wraca asynchronicznie do wywołującego kontrolera.
+Podstawowy wzorzec komunikacji obejmujący 28 kanałów żądanie–odpowiedź (uzupełnionych o 1 kanał powiadomień `Main ⇒ Renderer` oraz 1 metodę pomocniczą `webUtils.getPathForFile` — łącznie 30 metod w kontrakcie `window.electronAPI`). Proces renderujący wywołuje metodę z `window.electronAPI`, która pod spodem wysyła nieblokujące żądanie `ipcRenderer.invoke(kanał, dane)` zwracające obiekt `Promise`. Dane przekraczające granicę procesów są bezpiecznie kopiowane algorytmem **Structured Clone**, a wynik z `ipcMain.handle(...)` wraca asynchronicznie do wywołującego serwisu.
 
 ```mermaid
 sequenceDiagram

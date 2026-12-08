@@ -58,7 +58,7 @@ describe('translate — interpolacja i18next', () => {
     beforeEach(resetToPolish)
 
     it('t() przekazuje opcje interpolacji do i18next', () => {
-        expect(t('app.title')).toBe('Nidavelir')
+        expect(t('app.title')).toBe('Nidavellir')
     })
 
     it('t() akceptuje opcje bez rzucania błędu', () => {

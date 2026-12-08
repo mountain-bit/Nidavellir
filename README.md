@@ -5,13 +5,14 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-v4.3.3-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Vitest](https://img.shields.io/badge/Tests-139%20suites%20%7C%20900%2B%20passed-22c55e?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-142%20suites%20%7C%20941%20passed-22c55e?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Playwright](https://img.shields.io/badge/Playwright_E2E-15%20suites-2EAD33?logo=playwright&logoColor=white)](https://playwright.dev/)
 [![Node](https://img.shields.io/badge/Node.js-%3E%3D20%20%3C22-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![pnpm](https://img.shields.io/badge/pnpm-%3E%3D9%20%3C10-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 
-**Nidavellir** (*Silnik Gier Paragrafowych*) is a desktop Integrated Authoring Environment (IDE) tailored for creating, visualizing, editing, testing, and publishing non-linear gamebooks and branching interactive fiction.
+**Nidavellir** (*Silnik Gier Paragrafowych*) is a desktop Integrated Authoring Environment (IDE) built for designing, visualizing, writing, testing, and publishing non-linear gamebooks and branching interactive fiction.
 
-It brings together an interactive Cytoscape.js story graph, an enhanced TipTap WYSIWYG Markdown editor, deep RPG character and trait sheets (Protagonist & NPC Folio), an in-app 2D media processor, an interactive playtester/simulator, and an automated multi-format publishing engine (PDF, DOCX, HTML, ZIP).
+It combines an interactive Cytoscape.js + Web Components story graph, a multi-tab TipTap WYSIWYG Markdown editor, configurable RPG character and rule systems (Hero & NPC Folios), an in-app Canvas 2D image processor, an interactive God-Mode playtester, and a multi-format publishing pipeline (PDF, DOCX, ZIP).
 
 ---
 
@@ -28,113 +29,112 @@ It brings together an interactive Cytoscape.js story graph, an enhanced TipTap W
   - [Packaging & Building Installers](#packaging--building-installers)
 - [Available Scripts](#available-scripts)
 - [Quality Assurance & Testing](#quality-assurance--testing)
-- [Documentation Links](#documentation-links)
+- [Documentation](#documentation)
 
 ---
 
 ## Key Features
 
 ### 1. Visual Story Graph Editor
-- **Cytoscape.js Canvas & Custom Web Components**: Custom `<paragraph-node>` and `<scene-node>` elements for visual node editing.
-- **Dynamic Layout & Routing**: Collision-free curved/bezier edges, drag-and-drop node positioning, smooth pan/zoom, and hierarchical grouping of paragraphs into scenes.
-- **Scene-level Isolation**: Organize complex branching narratives into manageable chapter-like scenes without losing global continuity.
+- **Cytoscape.js Canvas & Custom Web Components**: Two-layer rendering combining Cytoscape edge routing with interactive `<paragraph-node>` and `<scene-node>` DOM overlays.
+- **Dynamic Edge Routing & Selection**: Unbundled curved bezier and straight edges with crossing prevention, LMB/RMB panning, marquee multi-selection (`Ctrl+A`), and quick inline branch creation.
+- **Scene Grouping**: Group related paragraphs (`Ctrl+G`) into resizable, color-coded `<scene-node>` containers with entry-paragraph tracking and movement locks.
 
 ### 2. Graph Diagnostics & Structural Validator
-- **Integrity Validation**: Real-time detection of orphan nodes (missing incoming or outgoing connections), dead ends, and unreachable story paths.
-- **Cycle & Loop Detection**: Deep path exploration identifying story loops with cycle tracing and instant one-click navigation to problematic nodes.
+- **14 Topological & Semantic Checks**: Real-time analysis (`F7`) detecting missing or duplicate `START` nodes, missing endings, dead ends, broken links, self-loops, orphan nodes, unreachable narrative islands, escapable loops vs. deadlocked cycles, broken condition references, and invalid scene entry nodes.
+- **Interactive Diagnostic Report**: Grouped error/warning/info report with one-click navigation directly to offending nodes on the canvas.
 
-### 3. Advanced TipTap Markdown Editor
-- **WYSIWYG Markdown**: Full prose editing featuring standard Markdown styling, dialogue blocks (`— `), and real-time word/character statistics.
-- **Entity Mentions (`@`)**: Bidirectional linking to project entities (`entity://type/id`) with grammar alias resolution and hover previews.
-- **Custom Stylistic Blocks**: Distinct typographic styles (whispers, thoughts, spells) equipped with CSS/XSS sanitization.
-- **Typography Catalog**: Embedded Google Fonts catalog with offline caching and font switching.
+### 3. Multi-Tab TipTap Markdown Editor
+- **WYSIWYG Markdown**: Multi-file tabbed prose authoring with live word/character counters, standard formatting, underline (`CustomUnderline`), and auto-formatted dialogue blocks (`DialogBlock` with `— `).
+- **Entity Mentions (`@`) & Inline Choice Jumps**: Inflection-friendly `[Label](entity://type/id)` links (`EntityMention`) for characters, locations, items, traits, tags, paragraphs, scenes, and inline choice transitions (`entity://choice/...`).
+- **Dynamic Transclusion (`DescriptionEmbed`)**: Embed live full descriptions or summaries of items, NPCs, or locations (`embed://type/id/variant`) across paragraphs.
+- **Custom Styles & Typography**: Project-scoped custom text styles (`CustomStyleMark`) hardened against CSS/XSS injection, paired with a Google Fonts + offline font catalog (`pl`, `en`, `de` charset filtering).
 
-### 4. RPG Mechanics & Character Sheets
-- **Protagonist & NPC Folio**: Comprehensive character sheets for player characters, NPCs, and archetype templates.
-- **Attributes, Stats & Vital Parameters**: Formula evaluator supporting mathematical expressions (e.g., `Armor + Agility * 2`) for dynamic derived values.
-- **Skills & Inventory**: Skill trees with base modifier calculations, equipment slots, weight tracking, and inventory management.
-- **Combat Integration**: Integrated combat block synchronization connecting paragraph text with structured combat encounters.
+### 4. RPG Mechanics & Character Folios
+- **Hero & NPC Folios**: Rich character sheets (`PlayerCharacter`, `NPC`, `NPC_Template`, `CharacterClass`) featuring 10 built-in SVG fantasy portraits and custom project avatars.
+- **4-Pillar RPG Rule Schema**: Global and per-character **Stats** (numeric or enumerated list), **Skills** (direct value or stat modifier), **Parameters** (direct value or dynamic mathematical formula, e.g. `Armor + Agility * 2`), and **Features** (flag, value, or list).
+- **Inventory & Item Modifiers**: Multiple typed inventory containers with capacity/slot/weight tracking, item stat modifiers, paragraph item actions (`give`, `require`, `remove`), and single-item JSON/Markdown export.
+- **Choices, Dice Checks & Combat**: Polymorphic choice conditions (`item`, `stat`, `tag`, `text`), multi-branch dice checks (`1k6`, `2k6`, `1k10`, `1k20`, `1k100` in range or comparison modes), upfront costs/rewards, and turn-based combat encounters bidirectionally synced with `CombatBlock` Markdown sections.
 
 ### 5. Media Asset Manager & 2D Image Editor
-- **Isolated Custom Protocol**: Secure `asset://` protocol confining all image access strictly to `Assets/Images/` with path-traversal protection.
-- **In-App Canvas 2D Processor (`ImageProcessor.ts`)**: Crop with Rule-of-Thirds overlay, precise scaling, 90° rotation, horizontal/vertical flipping, and real-time color filters (sepia, grayscale, contrast, brightness, saturation).
-- **Asset Reference Tracking**: Track where images are referenced throughout paragraphs, characters, and items to prevent accidental deletions.
+- **Isolated `asset://` Protocol**: Custom streaming protocol restricting media access strictly to `Assets/Images/` (`png`, `jpg`, `jpeg`, `webp`, `svg`, `gif`, up to `20 MB` per file) with path-traversal protection and instant cache revalidation.
+- **Canvas 2D Processor (`ImageProcessor.ts`)**: Non-destructive cropping (`free`, `1:1`, `16:9`, `4:3`, `3:2`), resize presets, `±90°` rotation, horizontal/vertical flipping, and color filters (brightness, contrast, saturation, sepia, grayscale, hue rotation), saving either as a copy or overwriting the original.
+- **Asset Usage Tracking**: Live scanning of image references across paragraphs and character sheets before rename or deletion.
 
-### 6. Interactive Playtester & Gamebook Simulator
-- **Live Story Simulation**: Play through the gamebook paragraph-by-paragraph with dynamic evaluation of choice conditions (e.g., required stats, items, or flags).
-- **State Inspector**: Live overview of hero statistics, current inventory, roll-the-dice emulator, and undoable step-by-step history log.
+### 6. Interactive Playtester (God-Mode Simulator)
+- **Omniscient Walkthrough (`F5`)**: Evaluates choice preconditions and renders pass/fail badges without locking out branches, enabling rapid testing of every narrative path.
+- **Dice, Combat & Step History**: Automatic dice rolling, cost/reward toast notifications, inline combat opponent cards, clickable breadcrumb rewind trail (`Backspace`), scene/location **Teleportation** drawer (`T`), and one-click jump to the active paragraph in the editor.
 
-### 7. Multi-Format Publishing Subsystem
-- **PDF Export**: Print-ready publishing layout with `@page` CSS formatting, book headers, dynamic page numbering, and table of contents.
-- **DOCX Export**: Structured, editable Microsoft Word document with formatted headings, custom styles, and formatted character sheets.
-- **Standalone HTML**: Self-contained web reader allowing users to play the gamebook in any modern browser without installing additional software.
-- **ZIP Backup & Restore**: One-click complete project packaging into `.zip` archives with full media inclusion and automated restoration.
-- **Paragraph Shuffling**: Optional paragraph renumbering/randomization with automatic recalculation of choice references and link targets.
-- **Automated Appendices**: Automatic generation of Hero Sheets, NPC Bestiaries, combat rules, and entity indices.
+### 7. Book Composition & Publishing Pipeline
+- **Print-Ready PDF Export**: Compiled via `GamebookCompilerService` and rasterized vectorially in an offscreen Chromium process (`printToPDF`) with `@page` CSS (`A5`, `A4`, `B5`), 1- or 2-column layouts, running headers, and page numbering.
+- **Editable DOCX Export**: Structured Microsoft Word document generation (`docx`) preserving typography, separators, combat tables, and appendices.
+- **4 Built-In Themes & Custom Style Editor**: *Classic Fantasy*, *Dark Grimoire*, *Modern Minimal*, and *Eco Print (B&W / E-ink)* presets, plus a live visual Style Editor for custom book templates.
+- **Anti-Spoiler Shuffling & Appendices**: Automatic paragraph number randomization (respecting locked numbers) with choice target remapping, plus configurable start/end placement for Cover, Game Rules (`rules.md`), Hero Character Sheets, Locations, NPC Bestiary, Items, and Glossary.
+- **ZIP Backup & Restore**: Full project archiving (`archiver`) with optional media exclusion and Zip-Slip-protected restoration (`adm-zip`).
 
 ---
 
 ## Architecture & Design Principles
 
-```
-┌──────────────────────────────────────────────────────────┐
-│               Renderer Process (Vue 3 + Vite)            │
-│  ┌────────────────────┐         ┌─────────────────────┐  │
-│  │ Renderer (Vue SFC) │ <=====> │   ViewModel (TS)    │  │
-│  │ (Renderer/comp...) │         │ (Reactive compos.)  │  │
-│  └────────────────────┘         └──────────┬──────────┘  │
-│                                            │             │
-│                                 ┌──────────▼──────────┐  │
-│                                 │   Domain Models     │  │
-│                                 │   & Services (TS)   │  │
-│                                 └─────────────────────┘  │
-└────────────────────────────┬─────────────────────────────┘
-                             │ contextBridge (window.electronAPI)
-                             ▼
-┌──────────────────────────────────────────────────────────┐
-│                     Main Process                         │
-│  ┌────────────────────┐         ┌─────────────────────┐  │
-│  │  IPC Routers (CJS) │ ──────> │ Node.js Services    │  │
-│  │  (main/ipc/*)      │         │ (main/services/*)   │  │
-│  └────────────────────┘         └──────────┬──────────┘  │
-│                                            │             │
-│                                 ┌──────────▼──────────┐  │
-│                                 │ File System & OS    │  │
-│                                 │ (Atomic, Safe I/O)  │  │
-│                                 └─────────────────────┘  │
-└──────────────────────────────────────────────────────────┘
+```text
+┌──────────────────────────────────────────────────────────────┐
+│                 Renderer Process (Vue 3 + Vite)              │
+│  ┌──────────────────────┐         ┌───────────────────────┐  │
+│  │  Renderer (Vue SFC)  │ <=====> │    ViewModel (TS)     │  │
+│  │ (Renderer/comp...)   │         │ (Reactive composables)│  │
+│  └──────────┬───────────┘         └───────────┬───────────┘  │
+│             │                                 │              │
+│  ┌──────────▼───────────┐         ┌───────────▼───────────┐  │
+│  │  Feature Modules     │         │  Domain Models &      │  │
+│  │ (Graph/Editor/Image) │         │  Services (Pure TS)   │  │
+│  └──────────────────────┘         └───────────┬───────────┘  │
+└───────────────────────────────┬───────────────┘              │
+                                │ contextBridge (preload.js)   │
+                                ▼   + asset:// stream protocol │
+┌──────────────────────────────────────────────────────────────┐
+│                    Main Process (Node.js)                    │
+│  ┌──────────────────────┐         ┌───────────────────────┐  │
+│  │   IPC Routers (CJS)  │ ──────> │   Domain Services     │  │
+│  │    (main/ipc/*)      │         │   (main/services/*)   │  │
+│  └──────────────────────┘         └───────────┬───────────┘  │
+│                                               │              │
+│                                   ┌───────────▼───────────┐  │
+│                                   │  File System & OS     │  │
+│                                   │ (Atomic, Guarded I/O) │  │
+│                                   └───────────────────────┘  │
+└──────────────────────────────────────────────────────────────┘
 ```
 
-### 1. Model–View–ViewModel (MVVM) with Vue 3
-- **Model (`Model/*.ts`)**: Pure TypeScript domain classes (`Project`, `Scene`, `Paragraph`, `Choice`, `PlayerCharacter`, `NPC`, `Item`, `Stat`, `Parameter`, `Skill`, `Location`, `Combat`, etc.). Fully decoupled from Electron APIs, `Modules/`, and DOM manipulation. Every model provides explicit getters/setters, `toJSON()`, and `static fromJSON()`.
-- **ViewModel (`ViewModel/*.ts`)**: Reactive Vue 3 composables and core presentation state (`useProjectViewModel`, `useWorkspaceViewModel`, `useDrawerViewModel`, `useInspectorViewModel`, `useModalCoordinator`, `useI18nViewModel`).
-- **Renderer (`Renderer/`)**: Typed Vue 3 `<script setup lang="ts">` SFCs in `Renderer/components/` and composables in `Renderer/composables/`, bundled by Vite and statically type-checked with `vue-tsc`.
-- **Services (`Services/*.ts`)**: Pure TypeScript application services decoupled from UI layers via typed ports (`Services/project/types.ts`).
+### 1. Service-Oriented MVVM with Vue 3
+- **Model (`Model/*.ts`)**: Rich TypeScript domain model led by `Project` as the **Aggregate Root** (enforcing `START` node invariants, cascading removals/renames, global rule schema sync, and `toSavePayload()`). Completely decoupled from DOM, Vue, and Electron.
+- **ViewModel (`ViewModel/*.ts`, `ViewModel/mainWindow/*`)**: Reactive Vue 3 composables (`useProjectViewModel`, `useWorkspaceViewModel`, `useStartWindowViewModel`, `useProjectActionsViewModel`, `useDrawerViewModel`, `useInspectorViewModel`, `useGraphBridgeViewModel`, `useModalCoordinator`, `useQuickSearchViewModel`, `useValidationModalViewModel`, `useContextMenuViewModel`, `useI18nViewModel`) composed over focused state managers.
+- **Services (`Services/**/*.ts`)**: Stateless domain and persistence services (`ProjectManager`, `ProjectPersistenceService`, `AutoSaveService`, `GraphValidationService`, `ParagraphNumberingService`, `GamebookCompilerService`, `PlaytestEngineService`, `CombatSyncService`, `DescriptionTransclusionService`, `EntityLinkUpdateService`, `QuickSearchService`, etc.).
+- **Renderer (`Renderer/`) & Modules (`Modules/`)**: Declarative Vue 3 `<script setup lang="ts">` Single-File Components paired with isolated imperative engines (`Modules/Graph/`, `Modules/Editor/`, `Modules/ImageEditor/`) kept outside deep Vue `Proxy` reactivity for 60 FPS performance.
 
-### 2. Process Isolation & Security
-- **Strict Isolation**: Runs with `contextIsolation: true` and `nodeIntegration: false`.
-- **Typed IPC Bridge**: The preload script (`preload.js`) exposes a secure, constrained `window.electronAPI` interface.
-- **Transactional Atomic I/O**: File operations utilize atomic write patterns (`atomicWriteJsonSync`, `atomicWriteStringSync`) through temporary staging files and atomic renames. Path traversal attempts are blocked via strict boundary checks (`isPathInsideBase`).
+### 2. Process Isolation & Defense-in-Depth Security
+- **Sandboxed Context**: Both `StartWindow` and `MainWindow` run with `contextIsolation: true` and `nodeIntegration: false`, communicating exclusively through 30 typed methods exposed on `window.electronAPI` (`preload.js`).
+- **Path Traversal & Zip-Slip Guards**: Every file read, write, asset request, and ZIP extraction is canonicalized and verified via `isPathInsideBase()` (`Utils/fs/fsSecurity.js`).
+- **Transactional Atomic Persistence**: All JSON and Markdown mutations write to unique sibling `*.tmp` files before executing an atomic `fs.renameSync` (`atomicWriteJsonSync`, `atomicWriteStringSync`), preventing data corruption on sudden crashes or power loss.
 
 ---
 
 ## Tech Stack
 
-| Layer / Subsystem             | Technology / Package                      | Description                                                                     |
-| :---------------------------- | :---------------------------------------- | :------------------------------------------------------------------------------ |
-| **Desktop Runtime**           | **Electron 41.5.0**                       | Multi-process Chromium + Node.js container with strict IPC isolation            |
-| **Frontend Framework**        | **Vue 3.5** (`<script setup lang="ts">`)  | Reactive Single-File Components with modular domain organization                |
-| **Core Business Logic**       | **TypeScript 6.0.0**                      | Strongly-typed domain models, presentation logic, and frontend services         |
-| **UI Styling**                | **Tailwind CSS 4.3.3**                    | Dark mode theme (`#18181b`), flexible utility layout, compiled via `@tailwindcss/cli` |
-| **Graph Visualization**       | **Cytoscape.js 3.33.3**                   | Node-graph rendering engine with custom Web Components                          |
-| **Rich Text Editor**          | **TipTap 3.x** (`@tiptap/core`, starter)  | WYSIWYG editor with Markdown integration, `@` mentions, and custom blocks       |
-| **Document Publishing**       | **docx 9.11.0** & **Chromium printToPDF** | Generation of formatted Word documents (.docx) and print-ready PDFs             |
-| **Packaging & Archiving**     | **archiver 8.x** & **adm-zip 0.6.x**      | Project backups, zip generation, and archive restoration                        |
-| **Image Processing**          | **HTML5 Canvas 2D Engine**                | Unified `Modules/ImageEditor/ImageProcessor.ts` for cropping, scaling, and color grading |
-| **Localization (i18n)**       | **i18next 26.3.6** + `useI18nViewModel`   | Type-safe reactive translation engine (`en`, `pl`, `de`) with parity tests      |
-| **Bundling & Build Pipeline** | **Vite 5.4** + **vue-tsc 3.3**            | Multi-page renderer bundling into `dist/renderer/` and full SFC type checking   |
-| **Automated Testing**         | **Vitest 1.x** + **Vue Test Utils** + **Playwright** | Comprehensive unit, SFC integration (139 suites, 900+ tests) and E2E suites |
-| **Code Quality & Linting**    | **ESLint 8**, **Prettier 3**, **Husky 9** | Enforced coding conventions, automatic import ordering, and pre-commit hooks    |
+| Layer / Subsystem | Technology / Package | Description |
+| :--- | :--- | :--- |
+| **Desktop Runtime** | **Electron 41.5.0** | Multi-process Chromium + Node.js runtime with strict IPC isolation |
+| **Frontend Framework** | **Vue 3.5** (`<script setup lang="ts">`) | Reactive Single-File Components organized by feature domain |
+| **Domain & UI Logic** | **TypeScript 6.0.0** (`strict: true`) | Rich domain aggregate, reactive ViewModels, services, and modules |
+| **UI Styling** | **Tailwind CSS 4.3.3** (`@tailwindcss/cli`) | Curated dark workspace theme compiled from `Renderer/styles/main.css` |
+| **Graph Visualization** | **Cytoscape.js 3.33.3** + **Web Components** | Story graph canvas with `<paragraph-node>` and `<scene-node>` overlays |
+| **Rich Text Editor** | **TipTap 3.31** + `tiptap-markdown` | WYSIWYG Markdown editor with `@` mentions, transclusion, and combat blocks |
+| **Book Publishing** | **docx 9.11.0** & **Chromium `printToPDF`** | Print-ready vector PDFs and structured Microsoft Word (`.docx`) books |
+| **Backup & Archiving** | **archiver 8.0** & **adm-zip 0.6** | Complete `.zip` project backups and Zip-Slip-guarded restoration |
+| **Image Processing** | **HTML5 Canvas 2D Engine** | `Modules/ImageEditor/ImageProcessor.ts` for cropping, transforms, and filters |
+| **Localization (i18n)** | **i18next 26.3** + `useI18nViewModel` | Type-safe reactive localization across `en`, `pl`, `de` with parity tests |
+| **Bundler & Typecheck** | **Vite 5.4.21** + **vue-tsc 3.3.14** | Multi-page build into `dist/Renderer/` and full Vue SFC static type checking |
+| **Automated Testing** | **Vitest 1.6** + **Vue Test Utils** + **Playwright 1.64** | 142 Vitest suites (941 unit/component/perf tests) + 15 Electron E2E suites |
+| **Code Quality** | **ESLint 8**, **Prettier 3**, **Husky 9** | Type-aware linting, import sorting, auto-formatting, and Git pre-commit/pre-push hooks |
 
 ---
 
@@ -142,94 +142,95 @@ It brings together an interactive Cytoscape.js story graph, an enhanced TipTap W
 
 ```text
 SilnikGierParagrafowych/
-├── main.js                      # Electron main process entry point
-├── preload.js                   # Secure context bridge (window.electronAPI)
-├── package.json                 # Project dependencies, build scripts, engine constraints
-├── tsconfig.json                # TypeScript compiler configuration (strict mode)
-├── vitest.config.ts             # Vitest test runner configuration
+├── main.js                          # Electron main process bootstrap & asset:// scheme registration
+├── preload.js                       # Secure contextBridge exposing window.electronAPI
+├── package.json                     # Project manifest, scripts, engine constraints, electron-builder config
+├── tsconfig.json                    # Strict TypeScript compiler configuration (ES2020, bundler)
+├── vite.config.ts                   # Multi-page Vite bundler config (StartWindow & MainWindow -> dist/Renderer/)
+├── vitest.config.ts                 # Vitest unit/component/coverage configuration
+├── playwright.config.ts             # Playwright Electron end-to-end test configuration
 │
-├── main/                        # Electron Main Process backend
-│   ├── windowManager.js         # BrowserWindow lifecycle and window management
-│   ├── ipc/                     # Modular IPC route controllers
-│   │   ├── index.js             # IPC handler registration aggregator
-│   │   ├── projectIpc.js        # Project CRUD (create, open, save)
-│   │   ├── entityIpc.js         # Entity folder and element.json management
-│   │   ├── markdownIpc.js       # Atomic read/write operations for .md narratives
-│   │   ├── assetIpc.js          # Asset import, indexing, and resolution
-│   │   ├── exportIpc.js         # Multi-format exports (PDF, DOCX, HTML, ZIP)
-│   │   ├── recentProjectsIpc.js # Recent project history handlers
-│   │   └── appIpc.js            # App lifecycle, system settings, and i18n
-│   └── services/                # Pure Node.js business services
-│       ├── ProjectService.js    # Project disk scaffolding and entity serialization
-│       ├── EntityService.js     # Directory naming, slugs, and element metadata
-│       ├── MarkdownService.js   # Safe reading and atomic writing of Markdown
-│       ├── AssetService.js      # Image file management in Assets/Images/
-│       ├── AssetProtocolService.js # Custom asset:// protocol security boundary
-│       ├── ExportService.js     # Document compilation for PDF, DOCX, HTML, ZIP
-│       └── RecentProjectsService.js # Persistent recent projects store in userData
+├── main/                            # Electron Main Process backend (CommonJS)
+│   ├── windowManager.js             # StartWindow & MainWindow lifecycle and close handshake
+│   ├── ipc/                         # Modular IPC routers (registerAllIpc aggregator + 7 routers)
+│   │   ├── index.js, appIpc.js, projectIpc.js, recentProjectsIpc.js
+│   │   └── entityIpc.js, markdownIpc.js, assetIpc.js, exportIpc.js
+│   └── services/                    # Node.js domain & filesystem services
+│       ├── ProjectService.js        # Project lifecycle facade over project/
+│       ├── project/                 # ProjectDiskReader, ProjectDiskWriter, ProjectWorkspaceStore, ProjectZipRestore
+│       ├── EntityService.js         # Entity folder slugging, element.json & meta.json updates
+│       ├── MarkdownService.js       # Safe read & atomic write of narrative .md files
+│       ├── AssetService.js          # Media import, validation (20 MB), rename & delete in Assets/Images/
+│       ├── AssetProtocolService.js  # Privileged custom asset://project/... stream handler
+│       ├── ExportService.js         # Publication facade over export/
+│       ├── export/                  # ExportPdfWriter, ExportDocxWriter/Sections/Styles/Parsers, ExportZipArchiver
+│       └── RecentProjectsService.js # Recent project history in userData/recent-projects.json
 │
-├── Model/                       # Domain models (pure TypeScript, no UI/Electron imports)
-│   ├── Project.ts               # Root aggregate root
-│   ├── Scene.ts                 # Scene container grouping narrative paragraphs
-│   ├── Paragraph.ts             # Core narrative node (text, choices, combat, tags)
-│   ├── Choice.ts                # Directional link / branch between paragraphs
-│   ├── Condition.ts             # Choice logic and availability criteria
-│   ├── PlayerCharacter.ts       # Protagonist sheet
-│   ├── CharacterClass.ts        # Character class definitions
-│   ├── NPC.ts & NPC_Template.ts # Non-player characters and archetype templates
-│   ├── Location.ts              # World map / scene location entity
-│   ├── Item.ts                  # Inventory item and equipment definition
-│   ├── Stat.ts                  # Base attribute/stat
-│   ├── Parameter.ts             # Dynamic parameter (value or mathematical formula)
-│   ├── Skill.ts                 # Character skill with attribute modifier
-│   ├── Feature.ts               # Special traits and unique abilities
-│   ├── Combat.ts                # Turn-based combat parameters
-│   ├── Tag.ts                   # Colored category tags
-│   └── Description.ts           # Entity summary and linked Markdown path
+├── Model/                           # Pure TypeScript domain layer (zero UI/Electron dependencies)
+│   ├── Project.ts                   # Aggregate Root & invariant enforcement
+│   ├── projectSerializer.ts         # Snapshot parsing, canonical reference hydration & save payload builder
+│   ├── Scene.ts & Paragraph.ts      # Spatial scene containers & narrative paragraph nodes
+│   ├── Choice.ts & Condition.ts     # Directed choices, dice checks, costs/rewards & polymorphic conditions
+│   ├── Combat.ts                    # Turn-based combat opponents, stat overrides & outcome transitions
+│   ├── BaseCharacter.ts             # Shared character base for PlayerCharacter, NPC & NPC_Template
+│   ├── PlayerCharacter.ts           # Hero sheet with CharacterClass & multiple Inventory containers
+│   ├── NPC.ts & NPC_Template.ts     # Non-player characters & reusable archetypes
+│   ├── CharacterClass.ts & Inventory.ts # Character classes & slot/capacity inventory containers
+│   ├── Item.ts & Location.ts        # Equipment items (with RPG modifiers) & world locations
+│   ├── Stat.ts, Skill.ts, Parameter.ts, Feature.ts # 4-pillar RPG rule definitions
+│   ├── Tag.ts & Description.ts      # Color-coded tags & JSON-to-Markdown description value object
+│   ├── constants.ts                 # Domain category & palette constants
+│   └── types/                       # Serialization, validation & editor metadata contracts
 │
-├── Modules/                     # Dedicated standalone subsystems
-│   ├── Graph/                   # Cytoscape.js canvas and custom Web Components
-│   ├── Editor/                  # TipTap editor, custom Markdown extensions, fonts
-│   └── ImageEditor/             # Canvas 2D image processing engine
+├── ViewModel/                       # Reactive Vue 3 presentation layer
+│   ├── useProjectViewModel.ts       # Reactive state & mutations around Project Aggregate Root
+│   ├── useWorkspaceViewModel.ts     # Layout, selection, filters & open file tabs state
+│   ├── useStartWindowViewModel.ts   # Welcome launcher, recent projects & project creation flow
+│   ├── useProjectActionsViewModel.ts# Save, open, restore, close & dirty confirmation workflows
+│   ├── useDrawerViewModel.ts & useInspectorViewModel.ts
+│   ├── useGraphBridgeViewModel.ts & useModalCoordinator.ts
+│   ├── useQuickSearchViewModel.ts, useValidationModalViewModel.ts, useContextMenuViewModel.ts
+│   ├── useI18nViewModel.ts          # Reactive multilingual translation composable
+│   ├── MainWindowViewModel.ts       # Core workspace state coordinator
+│   └── mainWindow/                  # ChoiceGraphManager, EntityFactory, EntityFilterManager,
+│                                    # FileManagerState, SelectionHistoryManager, WorkspaceLayoutState
 │
-├── ViewModel/                   # MVVM Presentation layer (TypeScript)
-│   ├── StartWindowViewModel.ts  # Logic for startup & recent projects screen
-│   └── MainWindowViewModel.ts   # Main editor state, selection, filters, history
+├── Renderer/                        # Vue 3 + Tailwind CSS v4 presentation layer
+│   ├── StartWindow.html & MainWindow.html
+│   ├── entries/                     # Vue application mount entrypoints (startWindow.ts, mainWindow.ts)
+│   ├── styles/                      # Tailwind CSS source (main.css) & compiled output (main.generated.css)
+│   ├── composables/                 # useGlobalHotkeys, usePanelResizer, useWorkspaceBootstrap, useEditorModalsState
+│   └── components/                  # Modular Vue 3 SFCs (start/, layout/, drawer/, canvas/,
+│                                    # inspector/, modals/, assets/, common/)
 │
-├── Renderer/                    # Vue 3 + Vite presentation layer
-│   ├── StartWindow.html         # Startup window HTML entry
-│   ├── MainWindow.html          # Main application workspace HTML entry
-│   ├── entries/                 # Vue bootstrap entrypoints (startWindow.ts, mainWindow.ts)
-│   ├── styles/                  # Tailwind CSS source (main.css) & compiled bundle (main.generated.css)
-│   ├── composables/             # Shared Vue composables (hotkeys, resizers, workspace bootstrap)
-│   └── components/              # Modular Vue 3 SFCs
-│       ├── assets/              # AssetManagerModal, AssetPickerModal, ImageEditorModal
-│       ├── canvas/              # CenterWorkspace, StoryGraphWorkspace, MarkdownEditorWorkspace
-│       ├── common/              # WorkspacePopoversAndMenus
-│       ├── drawer/              # LeftIconRail, LeftDrawer, Narrative/World/System panes
-│       ├── inspector/           # RightInspectorSidebar & domain inspectors
-│       ├── layout/              # MainApp, TopBar
-│       ├── modals/              # Export, Hero, NPC, Playtest, QuickSearch, Validation, Editor modals
-│       └── start/               # StartApp, CreateProjectModal, LanguageDropdown, RecentProjectsList
+├── Modules/                         # Isolated imperative engines
+│   ├── Graph/                       # Cytoscape.js core controllers, <paragraph-node>/<scene-node> & styles
+│   ├── Editor/                      # TipTap MarkdownEditor, 7 custom extensions, EntitySync, fonts & styles
+│   └── ImageEditor/                 # HTML5 Canvas 2D ImageProcessor
 │
-├── Services/                    # Frontend services
-│   ├── project/                 # ProjectManager active project memory singleton
-│   ├── graph/                   # Graph diagnostics and paragraph renumbering
-│   ├── combat/                  # Markdown combat block generation and sync
-│   ├── markdown/                # Entity link updates and text transclusion
-│   ├── export/                  # Export validation and RPG rule compile helpers
-│   └── helpers/                 # Regular expressions, validators, sanitizers
+├── Services/                        # Stateless frontend domain services
+│   ├── project/                     # ProjectManager, ProjectPersistenceService, AutoSaveService
+│   ├── graph/                       # GraphValidationService (14 rules), ParagraphNumberingService
+│   ├── character/                   # FormulaEvaluatorService, TemplateMergerService, NpcAvatarsCatalog
+│   ├── combat/                      # CombatMarkdownService, CombatSyncService
+│   ├── markdown/                    # DescriptionTransclusionService, EntityLinkUpdateService
+│   ├── playtest/                    # PlaytestEngineService, playtestMarkdown
+│   ├── search/                      # QuickSearchService, QuickSearchIndexer
+│   ├── export/                      # GamebookCompilerService, ExportStyleService, ItemExportService, RulesExportService
+│   └── assets/ & helpers/           # AssetHelperService, EntityAccessor, ExportUtils, MarkdownPatterns
 │
-├── Utils/                       # Cross-cutting utility modules
-│   ├── assets/                  # Asset path constants and reference checkers
-│   ├── fs/                      # Path security, atomic writes, name sanitizers
-│   ├── i18n/                    # Localization system (i18n.js, translate.ts)
-│   ├── ui/                      # SVG icon registry and toast notifications
-│   └── common/                  # Unique ID generators
+├── Utils/                           # Shared cross-process utilities
+│   ├── assets/                      # assetConstants.js, assetUtils.ts, assetUsageTracker.ts
+│   ├── fs/                          # fsSecurity.js, pathSanitizer.ts, pathSanitizerCjs.js
+│   ├── i18n/                        # i18n.js (Main) & translate.ts (Renderer)
+│   ├── ui/                          # icons.ts (<app-icon> SVG registry), toast.ts, htmlTemplates.ts
+│   └── common/                      # idGenerator.ts
 │
-├── Locales/                     # Localization JSON dictionaries (en, pl, de)
-├── docs/                        # Deep-dive architecture and design documentation
-└── tests/                       # Complete Vitest test suite (133 test files)
+├── Locales/                         # Translation dictionaries (en, pl, de)
+├── types/                           # Ambient TypeScript declarations (global, ipc, vue, assets, cytoscape)
+├── scripts/                         # Dependency SPDX license compliance auditor (check-licenses.js)
+├── docs/                            # Technical specifications, architecture & requirements documentation
+└── tests/                           # 142 Vitest suites (unit, SFC, IPC, perf/memory) + 15 Playwright E2E specs
 ```
 
 ---
@@ -238,13 +239,11 @@ SilnikGierParagrafowych/
 
 ### Prerequisites
 
-Ensure your development environment meets the following requirements:
+Ensure your development environment satisfies the engine constraints in `package.json`:
 - **Node.js**: `>= 20.0.0 < 22.0.0`
-- **pnpm**: `>= 9.0.0 < 10.0.0` (*pnpm is enforced by the project*)
+- **pnpm**: `>= 9.0.0 < 10.0.0` (*enforced; do not use `npm` or `yarn`*)
 
 ### Installation
-
-Clone the repository and install the dependencies using pnpm:
 
 ```bash
 git clone https://github.com/mountain-bit/SilnikGierParagrafowych.git
@@ -254,18 +253,18 @@ pnpm install
 
 ### Running in Development Mode
 
-To build required assets and launch the Electron application:
+Build styles and renderer bundles, run static type checking, and launch Electron:
 
 ```bash
 pnpm start
 ```
 
-> **Note:** The `pnpm start` script executes Tailwind CSS compilation (`Renderer/styles/main.generated.css`), runs `vite build` (`dist/renderer/`), performs full TypeScript + Vue SFC type checking (`vue-tsc --noEmit`), and launches Electron.
+> **Note:** `pnpm start` compiles Tailwind CSS (`Renderer/styles/main.generated.css`), bundles the multi-page Vue 3 renderer via Vite (`dist/Renderer/`), runs `vue-tsc --noEmit`, and launches Electron.
 
-To develop with live rebuilds of CSS or renderer modules in separate terminals:
+For live rebuilds during active UI development, run watchers in separate terminals:
 
 ```bash
-# Watch and rebuild renderer Vue + TypeScript bundles via Vite
+# Watch and rebuild Vue 3 + TypeScript renderer bundles via Vite
 pnpm run renderer:watch
 
 # Watch and rebuild Tailwind CSS stylesheets
@@ -274,13 +273,13 @@ pnpm run css:watch
 
 ### Packaging & Building Installers
 
-Create production-ready distributions using Electron Builder:
+Build distributables for Windows (`x64`) using Electron Builder (outputs to `release-builds/`):
 
 ```bash
-# Build an unpacked executable folder for testing in release-builds/
+# Build an unpacked application directory for quick verification
 pnpm run pack
 
-# Build the complete Windows installer (.exe)
+# Build the production Windows NSIS installer (.exe)
 pnpm run dist
 ```
 
@@ -290,47 +289,47 @@ pnpm run dist
 
 | Command | Action |
 | :--- | :--- |
-| `pnpm start` | Builds styles, bundles Vue 3 renderer via Vite, runs `vue-tsc --noEmit`, and boots Electron. |
-| `pnpm build` | Full build of Tailwind CSS styles, Vite bundling, and `vue-tsc --noEmit` static type check. |
-| `pnpm run typecheck` | Runs `vue-tsc --noEmit` across all TypeScript files and Vue 3 SFCs. |
-| `pnpm renderer:watch` | Runs Vite in watch mode to automatically rebuild renderer bundles on file changes. |
-| `pnpm css:build` | Compiles and minifies `Renderer/styles/main.css` into `Renderer/styles/main.generated.css`. |
-| `pnpm css:watch` | Watches for changes in Vue/TS templates and updates the generated CSS in real time. |
-| `pnpm test` | Starts the Vitest test runner in interactive watch mode. |
-| `pnpm test:run` | Runs the full Vitest test suite once across all 139 test files. |
-| `pnpm test:e2e` | Executes Playwright end-to-end tests against the Electron application. |
-| `pnpm test:coverage` | Executes tests and generates a test coverage report (`coverage/index.html`). |
-| `pnpm license:check` | Verifies all runtime and build dependencies against the permitted open-source license list. |
-| `pnpm lint` | Runs ESLint across all TypeScript and JavaScript files. |
-| `pnpm lint:fix` | Automatically fixes ESLint errors and sorts imports via `eslint-plugin-simple-import-sort`. |
-| `pnpm format` | Formats all code according to project Prettier guidelines (no semicolons, single quotes, 4-space indent). |
-| `pnpm format:check` | Verifies whether all files conform to Prettier formatting rules without altering them. |
-| `pnpm pack` | Compiles the project and creates an unpacked Electron executable directory. |
-| `pnpm dist` | Compiles and builds the production installer for Windows. |
+| `pnpm start` | Compiles Tailwind CSS, bundles renderer with Vite, runs `vue-tsc --noEmit`, and launches Electron. |
+| `pnpm run build` | Full production build of CSS, Vite renderer bundles, and `vue-tsc --noEmit` type check. |
+| `pnpm run typecheck` | Runs `vue-tsc --noEmit` across all TypeScript modules and Vue 3 SFC templates. |
+| `pnpm run renderer:watch` | Runs `vite build --watch` for automatic renderer bundle rebuilds. |
+| `pnpm run css:build` | Compiles and minifies `Renderer/styles/main.css` into `Renderer/styles/main.generated.css`. |
+| `pnpm run css:watch` | Watches source files and updates `Renderer/styles/main.generated.css` in real time. |
+| `pnpm test` | Starts the Vitest runner in interactive watch mode. |
+| `pnpm run test:run` | Executes all Vitest suites once (`142` test files, `941` tests). |
+| `pnpm run test:perf` | Runs stress & RAM footprint benchmarks (`1,000` and `10,000` paragraphs in `tests/Performance/`). |
+| `pnpm run test:e2e` | Executes the `15` Playwright end-to-end Electron test suites (`tests/e2e/`). |
+| `pnpm run test:coverage` | Runs Vitest with V8 code coverage reporting (`coverage/`). |
+| `pnpm run license:check` | Audits all `.pnpm` dependencies against the permissive SPDX license allowlist. |
+| `pnpm run lint` | Runs ESLint across all `.ts` and `.js` files. |
+| `pnpm run lint:fix` | Auto-fixes ESLint issues and sorts imports via `eslint-plugin-simple-import-sort`. |
+| `pnpm run format` | Formats `.ts` and `.js` files with Prettier (no semicolons, single quotes, 4-space indent). |
+| `pnpm run format:check` | Verifies Prettier formatting compliance without modifying files. |
+| `pnpm run pack` | Builds the project and packages an unpacked Electron app directory in `release-builds/`. |
+| `pnpm run dist` | Builds the project and generates the Windows NSIS x64 installer in `release-builds/`. |
 
 ---
 
 ## Quality Assurance & Testing
 
-- **Comprehensive Test Suite**: The repository maintains rigorous automated test coverage. All domain models, ViewModels, service layers, utilities, and UI adapters are tested using **Vitest** and **happy-dom**.
-- **Automated Git Hooks**:
-  - `pre-commit`: Executes `lint-staged` to format and lint staged files via Prettier and ESLint.
-  - `pre-push`: Runs the full test suite (`pnpm test:run`) and license verification (`pnpm license:check`) before changes can be pushed to remote branches.
-- **Type-Safe Internationalization**: Keys in `Locales/` (`en.json`, `pl.json`, `de.json`) are checked against the TypeScript type system (`TranslationKey`) to prevent missing string identifiers.
+- **Multi-Layer Test Coverage**:
+  - **Unit, Component & IPC Integration**: `140` standard Vitest suites (`922` tests) covering domain models, reactive ViewModels, Vue 3 SFCs (`@vue/test-utils` + `happy-dom`), services, TipTap/Cytoscape/Canvas modules, and IPC handlers.
+  - **Performance & Memory SLAs**: `2` dedicated benchmark suites (`StressLargeProject.test.ts` and `MemoryUsage.test.ts`, `19` tests) validating execution times, V8 heap footprint, and zero memory leaks up to `10,000` paragraphs.
+  - **End-to-End Electron Automation**: `15` Playwright test suites (`tests/e2e/`) exercising real Electron windows with Page Objects.
+- **Automated Git Hooks (Husky)**:
+  - `pre-commit`: Runs `lint-staged` (`prettier --write` and `eslint --fix` on staged `.ts`/`.js` files).
+  - `pre-push`: Enforces `pnpm run license:check` followed by `pnpm run test:run`.
+- **Type-Safe Internationalization**: Translation keys and interpolation placeholders across `Locales/{en,pl,de}/translation.json` are statically typed via `TranslationKey` and verified for 100% parity in `tests/Utils/translate.test.ts`.
 
 ---
 
-## Documentation Links
+## Documentation
 
-For further technical details and architectural deep dives, see the documents in the [`docs/`](docs/) directory:
+Detailed technical specifications, architectural diagrams, and requirements documents (in Polish) are located in the [`docs/`](docs/) directory:
 
-- [System Architecture](docs/ARCHITECTURE.md)
-- [Frontend Architecture](docs/FRONTEND_ARCHITECTURE.md)
-- [Main Process Architecture](docs/MAIN_PROCESS_ARCHITECTURE.md)
-- [View Layer Modularization](docs/VIEW_LAYER_MODULARIZATION.md)
-- [Choice Subsystem Specification](docs/CHOICE_SUBSYSTEM.md)
-- [Editor Extensions & Custom Styles](docs/EDITOR_EXTENSIONS.md)
-- [Functionalities, Use Cases & UML Specification](docs/FUNCTIONALITIES_AND_USE_CASES.md)
-- [Non-Functional Requirements Specification](docs/NON_FUNCTIONAL_REQUIREMENTS.md)
-
----
+- [System Architecture & IPC Specification](docs/SYSTEM_ARCHITECTURE_AND_IPC.md) — Multi-process Electron architecture, Vue 3 `MVVM + Services` layers, all IPC protocols/channels, and defense-in-depth security.
+- [Domain Data Model & Disk Storage](docs/DATA_MODEL_AND_DISK_STORAGE.md) — `Project` Aggregate Root, domain classes, open JSON + Markdown disk schema, serialization/hydration flows, and PlantUML class diagrams.
+- [TipTap Editor Subsystem & Extensions](docs/EDITOR_EXTENSIONS.md) — Rich Markdown editor architecture, custom TipTap nodes/marks, entity sync, style sanitization, and font catalog.
+- [Functional Requirements & User Scenarios](docs/FUNCTIONAL_REQUIREMENTS.md) — User-facing functional requirements (`FR-01`–`FR-15`) and end-to-end authoring scenarios.
+- [Use Cases Catalog & UML Diagrams](docs/FUNCTIONALITIES_AND_USE_CASES.md) — Formal specification of 27 use cases (`UC-01`–`UC-27`) with PlantUML and Mermaid use case diagrams.
+- [Non-Functional Requirements Specification](docs/NON_FUNCTIONAL_REQUIREMENTS.md) — ISO/IEC 25010 quality requirements, 1k/10k performance & memory SLAs, security, build pipeline, and SPDX license compliance.

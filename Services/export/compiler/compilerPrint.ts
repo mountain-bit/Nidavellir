@@ -821,7 +821,7 @@ export function generatePrintHtml(
     <div class="cover-page">
         <h1 class="cover-title">${escapeHtml(bookData.title)}</h1>
         <div class="cover-author">${escapeHtml(bookData.author || '')}</div>
-        <div class="cover-meta">Wygenerowano w Nidavelir • ${new Date().toLocaleDateString('pl-PL')}</div>
+        <div class="cover-meta">Wygenerowano w Nidavellir • ${new Date().toLocaleDateString('pl-PL')}</div>
     </div>`
             : ''
     }

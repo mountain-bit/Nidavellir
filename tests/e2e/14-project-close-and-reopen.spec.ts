@@ -19,7 +19,7 @@ test.describe('E2E: Cykl zamykania i ponownego otwierania projektu (Close & Reop
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-e2e-close-reopen-')
+        tempDir = createTempProjectDir('nidavellir-e2e-close-reopen-')
         appInstance = await launchTestApp()
         app = appInstance.app
         startPage = new StartWindowPage(appInstance.firstWindow, app)

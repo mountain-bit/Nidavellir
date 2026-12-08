@@ -15,7 +15,7 @@ test.describe('E2E: Graf fabuły i narzędzia obszaru roboczego (Cytoscape, Zoom
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-workspace-')
+        tempDir = createTempProjectDir('nidavellir-workspace-')
         const instance = await launchTestApp()
         app = instance.app
         startPage = new StartWindowPage(instance.firstWindow, instance.app)

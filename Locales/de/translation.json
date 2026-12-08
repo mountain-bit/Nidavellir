@@ -14,7 +14,7 @@
         "project_not_found_after_extraction": "project.json nach dem Entpacken nicht gefunden"
     },
     "app": {
-        "title": "Nidavelir",
+        "title": "Nidavellir",
         "version": "Version"
     },
     "project": {
@@ -1524,7 +1524,7 @@
         "format_zip_ext": ".ZIP",
         "format_zip_desc": "Vollständiges portables Backup",
         "zip_title": "Kopie des gesamten Projekts in ein ZIP-Archiv",
-        "zip_desc": "Das Archiv enthält die Verzeichnisstruktur des Projekts (Paragraphs/, NPC/, Locations/, project.json). Nach dem Entpacken auf einem anderen Computer kann es direkt in der Nidavelir-Engine geöffnet werden.",
+        "zip_desc": "Das Archiv enthält die Verzeichnisstruktur des Projekts (Paragraphs/, NPC/, Locations/, project.json). Nach dem Entpacken auf einem anderen Computer kann es direkt in der Nidavellir-Engine geöffnet werden.",
         "zip_images": "Bildelemente und Anhänge einschließen (Assets/Images)",
         "style_label": "Typografiestil und Layout:",
         "manage_styles": "Stile verwalten...",

@@ -233,7 +233,7 @@ export class RulesExportService {
         <p class="meta-line">
             ${author ? `Autor: ${escapeHtml(author)} • ` : ''}
             ${version ? `${escapeHtml(version)} • ` : ''}
-            Wygenerowano w Nidavelir
+            Wygenerowano w Nidavellir
         </p>
     </header>
 
@@ -262,7 +262,7 @@ export class RulesExportService {
             ...(author ? [`author: "${author.replace(/"/g, '\\"')}"`] : []),
             `version: "${version}"`,
             `date: "${dateStr}"`,
-            'generator: "Nidavelir Gamebook Engine"',
+            'generator: "Nidavellir Gamebook Engine"',
             '---',
             '',
             '',

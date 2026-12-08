@@ -20,7 +20,7 @@ test.describe('E2E: Walidacja grafu fabuły i rozwiązywanie niespójności', ()
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-e2e-validation-')
+        tempDir = createTempProjectDir('nidavellir-e2e-validation-')
         appInstance = await launchTestApp()
         app = appInstance.app
         startPage = new StartWindowPage(appInstance.firstWindow)

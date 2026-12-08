@@ -1,69 +1,55 @@
-# Rozszerzenia Edytora TipTap (`Modules/Editor/extensions/`)
+# Podsystem Edytora Tekstu i Rozszerzenia TipTap (`Modules/Editor/`)
 
-Katalog `Modules/Editor/extensions/` zawiera autorskie rozszerzenia TipTap (węzły `Node` i znaczniki `Mark`) edytora tekstu w aplikacji. Odpowiadają one za wizualne renderowanie elementów w edytorze WYSIWYG oraz ich dwukierunkową konwersję (parse/serialize) pomiędzy drzewem DOM a formatem Markdown.
-
----
-
-## Szybka ściągawka (Cheatsheet)
-
-| Plik                  | Typ TipTap            | Składnia Markdown                           | Opis / Rola                                                                         |
-| --------------------- | --------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `CombatBlock.ts`      | `Node` (block, atom)  | `### Starcie: ...` + tabela + `#### Wyniki` | Karta bloku walki (przeciwnicy, statystyki, warunki przejścia).                     |
-| `CustomImage.ts`      | `Node` (block)        | `![alt](<src> "title")`                     | Obrazki z obsługą spacji w ścieżkach zasobów i brakiem duplikacji kontenerów.       |
-| `CustomStyleMark.ts`  | `Mark` (inline)       | `<span data-custom-style="id">`             | Własne style tekstu użytkownika (kolor, tło, czcionka) z walidacją identyfikatorów. |
-| `CustomUnderline.ts`  | `Mark` (inline)       | `<u>tekst</u>`                              | Podkreślenie tekstu (obsługa `<u>`, `<ins>` i stylów CSS `text-decoration`).        |
-| `DescriptionEmbed.ts` | `Node` (inline, atom) | `[Opis: Nazwa](embed://type/id)`            | Wstawka narracyjna transkludująca opis przedmiotu, lokacji lub postaci.             |
-| `DialogBlock.ts`      | `Node` (block)        | `<p class="gamebook-dialog">`               | Kwestie dialogowe ze stylizacją, automatyczną pauzą `— ` i wsparciem skrótu.        |
-| `EntityMention.ts`    | `Node` (inline, atom) | `[Etykieta](entity://type/id)`              | Odznaki wzmianek encji (`@`) projektu (postacie, lokacje, przedmioty, tagi, cechy). |
+Moduł `Modules/Editor/` odpowiada za edytor WYSIWYG Markdown oparty na silniku **TipTap 3 / ProseMirror** (`core/MarkdownEditor.ts`), autorskie rozszerzenia węzłów i znaczników (`extensions/`), synchronizację wzmianek encji z modelem projektu (`services/EntitySyncService.ts`), walidację własnych stylów tekstu (`styles/`) oraz obsługę katalogu czcionek (`fonts/`). W warstwie widoku edytor jest montowany jako `shallowRef<MarkdownEditor>` w komponencie `Renderer/components/canvas/MarkdownEditorWorkspace.vue`.
 
 ---
 
-## Krótkie opisy plików
+## 1. Zestawienie rozszerzeń TipTap (`Modules/Editor/extensions/`)
 
-### 1. `CombatBlock.ts`
-
-- **Co robi:** Renderuje w edytorze interaktywną, zablokowaną do edycji bezpośredniej (atomową) kartę starcia z tabelą przeciwników oraz listą możliwych wyników walki.
-- **Kluczowe cechy:** Uniwersalne parsowanie strukturalne Markdown bez sztywnych słowników językowych, wektorowa ikona walki SVG (brak emotek), pełne i18n etykiet.
-
-### 2. `CustomImage.ts`
-
-- **Co robi:** Odpowiada za wstawianie, wyświetlanie i edycję obrazów w tekście paragrafu.
-- **Kluczowe cechy:** Obsługuje ścieżki ze spacjami (`<assets/obrazek.png>`), zapobiega powielaniu kontenera `gamebook-image-container` przy wklejaniu, wspiera leniwe ładowanie (`loading="lazy"`).
-
-### 3. `CustomStyleMark.ts`
-
-- **Co robi:** Umożliwia nakładanie na zaznaczony tekst zdefiniowanych w projekcie stylów CSS (kolor tekstu, tło, czcionka, obramowanie).
-- **Kluczowe cechy:** Walidacja każdego identyfikatora za pomocą `isSafeStyleId`, izolacja klas `gamebook-custom-style-{id}`, bezpieczna serializacja HTML do Markdown.
-
-### 4. `CustomUnderline.ts`
-
-- **Co robi:** Rozszerza bazowe podkreślenie TipTap o kompatybilność ze standardem Markdown i formatami zewnętrznymi.
-- **Kluczowe cechy:** Parsuje znaczniki `<u>`, `<ins>` oraz style CSS, wypycha spacje krawędziowe na zewnątrz znaczników (`expelEnclosingWhitespace`).
-
-### 5. `DescriptionEmbed.ts`
-
-- **Co robi:** Obsługuje transkluzję opisów encji (wstawki narracyjne z plików opisów przedmiotów, postaci czy lokacji) w wariantach: pełny opis lub skrót.
-- **Kluczowe cechy:** Uniwersalne usuwanie prefiksów przed dwukropkiem (`extractEntityName`), uciekanie nawiasów kwadratowych w etykietach linków, pełna integracja z `t(...)`.
-
-### 6. `DialogBlock.ts`
-
-- **Co robi:** Formatuje akapit jako kwestię dialogową (specjalny styl lewego paska, tła i kursywy).
-- **Kluczowe cechy:** Automatycznie dodaje lub usuwa wiodącą pauzę dialogową (`— `), obsługuje warianty pauz (`—`, `–`, `―`, `-`), bezpieczna obsługa transakcji ProseMirror/TipTap.
-
-### 7. `EntityMention.ts`
-
-- **Co robi:** Zapewnia obsługę wzmianek encji wywoływanych znakiem `@` lub łączonych z menu kontekstowego.
-- **Kluczowe cechy:** Wstawia klikalną odznakę encji z ikoną i typem (lokacja, postać, przedmiot, cecha, tag), bezpiecznie koduje/dekoduje URI (`entity://type/id`), oczyszcza nawiasy kwadratowe.
+| Plik | Typ TipTap | Składnia w Markdown | Rola |
+| :--- | :--- | :--- | :--- |
+| `CombatBlock.ts` | `Node` (block, atom) | `### Starcie: ...` + tabela + `#### Wyniki` (w sekcji `<!-- COMBAT_START -->`) | Wizualna, nieedytowalna bezpośrednio karta starcia z tabelą przeciwników i wynikami walki. |
+| `CustomImage.ts` | `Node` (block) | `![alt](<src> "title")` | Ilustracje projektu (`asset://project/Assets/Images/...`) z obsługą spacji w ścieżkach i leniwym ładowaniem. |
+| `CustomStyleMark.ts` | `Mark` (inline) | `<span data-custom-style="id">...</span>` | Niestandardowe style tekstu użytkownika (kolor, tło, czcionka, obramowanie) z walidacją identyfikatora. |
+| `CustomUnderline.ts` | `Mark` (inline) | `<u>tekst</u>` | Podkreślenie tekstu kompatybilne z Markdown (`<u>`, `<ins>`, CSS `text-decoration`). |
+| `DescriptionEmbed.ts` | `Node` (inline, atom) | `[Opis: Nazwa](embed://type/id/variant)` | Dynamiczna transkluzja opisu innej encji (`text` — pełny opis lub `summary` — streszczenie). |
+| `DialogBlock.ts` | `Node` (block) | `<p class="gamebook-dialog">— ...</p>` | Kwestie dialogowe ze stylizacją bloku i automatyczną pauzą dialogową (`— `). |
+| `EntityMention.ts` | `Mark` (inline) | `[Etykieta](entity://type/id)` | Klikalne wzmianki (`@`) i linki do encji projektu (w tym liniowe przeskoki `entity://choice/...`) z obsługą odmiany fleksyjnej etykiety. |
 
 ---
 
-## Komponenty UI Edytora (`Modules/Editor/ui/`)
+## 2. Szczegóły implementacyjne rozszerzeń
 
-### 1. `MentionSuggestionRenderer.ts`
+### 2.1. `CombatBlock.ts`
+- Renderuje w edytorze atomową kartę starcia zsynchronizowaną z modelem `Combat` za pośrednictwem `Services/combat/CombatSyncService.ts` i `CombatMarkdownService.ts`.
+- Wykorzystuje strukturalne parsowanie bloków Markdown bez sztywnych słowników językowych, wektorową ikonę SVG oraz tłumaczenia `i18n`.
 
-- **Co robi:** Zarządza cyklem życia, interfejsem DOM oraz obsługą zdarzeń popupu podpowiedzi encji wywoływanego przy wpisywaniu `@` (używany przez `EntityMention.ts`).
-- **Kluczowe cechy:**
-    - **Dynamiczne pozycjonowanie:** Precyzyjnie oblicza i koryguje pozycję okienka względem kursora i krawędzi okna aplikacji (`viewportHeight`, `viewportWidth`).
-    - **Nawigacja klawiaturą:** Pełna obsługa klawiszy `ArrowUp`/`ArrowDown` z cyklicznym przełączaniem (wrap-around), zatwierdzanie przez `Enter` lub `Tab`, natychmiastowe zamykanie przez `Escape`.
-    - **Bezpieczeństwo i sanitizacja:** Automatyczne uciekanie encji HTML (`escapeHtml` z obsługą znaków specjalnych i apostrofów), bezpieczne wywołanie przewijania (`scrollIntoView?.()`).
-    - **Prezentacja typów encji:** Dedykowane ikony SVG, uniwersalne techniczne odznaki typów (`LOCATION`, `CHARACTER`, `ITEM`, `TRAIT`, `TAG`) oraz komunikat o braku pasujących słów.
+### 2.2. `CustomImage.ts`
+- Odpowiada za wstawianie i wyświetlanie zasobów graficznych projektu serwowanych przez protokół `asset://`.
+- Obsługuje ścieżki zawierające spacje (`<Assets/Images/...>`), zapobiega powielaniu kontenera `gamebook-image-container` przy wklejaniu oraz ustawia `loading="lazy"`.
+
+### 2.3. `CustomStyleMark.ts` oraz `styles/` (`CustomStylesService.ts`, `styleSanitizer.ts`)
+- Pozwala nakładać na zaznaczony tekst zdefiniowane w projekcie style (`ICustomTextStyle`), przechowywane w `project.json` (`editor.customStyles`).
+- Każdy identyfikator stylu jest weryfikowany funkcją `isSafeStyleId()`, a wartości kolorów, nazw i rodzin czcionek są oczyszczane w `styleSanitizer.ts` przed wstrzyknięciem arkusza klas `.gamebook-custom-style-{id}` (ochrona przed CSS injection oraz XSS).
+
+### 2.4. `CustomUnderline.ts`
+- Zastępuje domyślne podkreślenie ze `StarterKit`, zapewniając dwukierunkową serializację znaczników `<u>` w `tiptap-markdown`, parsowanie `<ins>` i `text-decoration: underline` oraz wypychanie spacji brzegowych poza znacznik (`expelEnclosingWhitespace`).
+
+### 2.5. `DescriptionEmbed.ts`
+- Wstawia atomowy znacznik transkluzji opisu przedmiotu, postaci lub lokacji w wariancie pełnym (`text`) lub skróconym (`summary`), rozwijany w edytorze, symulatorze Playtest oraz kompilatorze eksportu przez `Services/markdown/DescriptionTransclusionService.ts`.
+- Uniwersalnie wyodrębnia nazwę encji po dwukropku (`extractEntityName`), obsługuje zlokalizowany prefiks (`Opis:` / `Description:`) oraz zabezpiecza nawiasy kwadratowe w etykietach Markdown.
+
+### 2.6. `DialogBlock.ts`
+- Formatuje akapit jako wypowiedź dialogową i automatycznie utrzymuje wiodącą pauzę dialogową `— ` (normalizując warianty `—`, `–`, `―`, `-`).
+
+### 2.7. `EntityMention.ts` oraz `services/EntitySyncService.ts`
+- Zaimplementowany jako znacznik `Mark` (`inclusive: false`, `excludes: 'mention link'`), dzięki czemu autor może swobodnie odmieniać widoczną etykietę w tekście przy zachowaniu kanonicznego URI `entity://type/id`.
+- Obsługiwane typy odniesień: `location`, `character`, `item`, `trait`, `tag`, `paragraph`, `scene` oraz `choice` (liniowe przeskoki `↳ Przeskok` powiązane z wyborami aktywnego paragrafu lub rozgałęzieniami testu kości `choiceId:branchId`).
+- Dwukrotne kliknięcie wzmianki w `MarkdownEditorWorkspace.vue` otwiera powiązaną encję bezpośrednio w prawym panelu inspektora, natomiast `EntitySyncService.ts` skanuje dokument pod kątem wzmianek `[...](entity://...)`, synchronizując powiązane postacie, lokacje i tagi.
+
+---
+
+## 3. Interfejs podpowiedzi i typografia (`ui/` oraz `fonts/`)
+
+- **`ui/MentionSuggestionRenderer.ts`**: Zarządza cyklem życia popupu autouzupełniania wywoływanego znakiem `@` — koryguje pozycję względem krawędzi okna, obsługuje nawigację klawiaturą (`ArrowUp` / `ArrowDown` z zawijaniem, `Enter` / `Tab`, `Escape`), neutralizuje HTML przez `escapeHtml()` i prezentuje ikony SVG oraz odznaki typów encji.
+- **`fonts/` (`CustomFontsService.ts`, `fontCatalog.ts`, `fontStacks.ts`)**: Udostępnia kuratorowany katalog czcionek Google Fonts oraz katalog offline z regułami pokrycia znaków językowych (`pl`, `en`, `de`), dynamiczne wstrzykiwanie arkuszy `<link>` oraz bezpieczne stosy zastępcze CSS (`serif`, `sans`, `mono`, `cursive`, `fantasy`).

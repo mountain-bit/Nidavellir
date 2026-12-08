@@ -19,7 +19,7 @@ test.describe('E2E: Ekran startowy (StartWindow)', () => {
 
     test('uruchamia aplikację i wyświetla główne przyciski startowe', async () => {
         const title = await startPage.page.title()
-        expect(title).toContain('Nidavelir')
+        expect(title).toContain('Nidavellir')
 
         await expect(startPage.createProjectBtn()).toBeVisible()
         await expect(startPage.openProjectBtn()).toBeVisible()

@@ -67,7 +67,7 @@ export function updateProjectSaveIndicatorUI(
             indicatorEl.className =
                 'inline-flex items-center whitespace-nowrap shrink-0 text-[10px] leading-none font-medium px-1.5 py-1 rounded text-amber-400 bg-amber-500/10 border border-amber-500/25 animate-pulse'
         }
-        document.title = `• ${projectName} (${unsavedLabel}) - Nidavelir`
+        document.title = `• ${projectName} (${unsavedLabel}) - Nidavellir`
         saveBtns.forEach(btn => btn.classList.add('ring-1', 'ring-amber-500/40'))
     } else if (state === 'saving') {
         const savingLabel = resolveText('project.saving', 'Zapisywanie...')
@@ -76,7 +76,7 @@ export function updateProjectSaveIndicatorUI(
             indicatorEl.className =
                 'inline-flex items-center whitespace-nowrap shrink-0 text-[10px] leading-none font-medium px-1.5 py-1 rounded text-zinc-400 bg-zinc-800/80 border border-zinc-700/60'
         }
-        document.title = `Zapisywanie: ${projectName} - Nidavelir`
+        document.title = `Zapisywanie: ${projectName} - Nidavellir`
     } else if (state === 'saved') {
         const savedLabel = resolveText('toast.save_success', 'Zapisano')
         if (indicatorEl) {
@@ -84,7 +84,7 @@ export function updateProjectSaveIndicatorUI(
             indicatorEl.className =
                 'inline-flex items-center whitespace-nowrap shrink-0 text-[10px] leading-none font-medium px-1.5 py-1 rounded text-emerald-400 bg-emerald-500/10 border border-emerald-500/25'
         }
-        document.title = `${projectName} - Nidavelir`
+        document.title = `${projectName} - Nidavellir`
         saveBtns.forEach(btn => btn.classList.remove('ring-1', 'ring-amber-500/40'))
 
         cleanTimeout = setTimeout(() => {
@@ -99,7 +99,7 @@ export function updateProjectSaveIndicatorUI(
             indicatorEl.className = 'hidden'
             indicatorEl.textContent = ''
         }
-        document.title = `${projectName} - Nidavelir`
+        document.title = `${projectName} - Nidavellir`
         saveBtns.forEach(btn => btn.classList.remove('ring-1', 'ring-amber-500/40'))
     }
 }

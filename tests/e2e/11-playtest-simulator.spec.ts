@@ -18,7 +18,7 @@ test.describe('E2E: Symulator rozgrywki (Playtest)', () => {
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-e2e-playtest-')
+        tempDir = createTempProjectDir('nidavellir-e2e-playtest-')
         appInstance = await launchTestApp()
         app = appInstance.app
         startPage = new StartWindowPage(appInstance.firstWindow, app)

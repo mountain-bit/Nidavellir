@@ -17,7 +17,7 @@ test.describe('E2E: Zarządzanie światem RPG (Szuflada, Tagi, Karta Bohatera)',
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-rpg-')
+        tempDir = createTempProjectDir('nidavellir-rpg-')
         const instance = await launchTestApp()
         app = instance.app
         startPage = new StartWindowPage(instance.firstWindow, instance.app)

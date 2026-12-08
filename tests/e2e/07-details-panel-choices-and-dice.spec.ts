@@ -20,7 +20,7 @@ test.describe('E2E: Panel właściwości, wybory paragrafów i testy kości', ()
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-e2e-choices-')
+        tempDir = createTempProjectDir('nidavellir-e2e-choices-')
         appInstance = await launchTestApp()
         app = appInstance.app
         startPage = new StartWindowPage(appInstance.firstWindow)

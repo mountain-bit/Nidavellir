@@ -20,7 +20,7 @@ test.describe('E2E: Panel właściwości, moduł walki i przeciwnicy', () => {
     let tempDir: string
 
     test.beforeEach(async () => {
-        tempDir = createTempProjectDir('nidavelir-e2e-combat-')
+        tempDir = createTempProjectDir('nidavellir-e2e-combat-')
         appInstance = await launchTestApp()
         app = appInstance.app
         startPage = new StartWindowPage(appInstance.firstWindow)
