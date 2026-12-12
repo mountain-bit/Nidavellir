@@ -1,5 +1,6 @@
 import { Paragraph } from '../../Model/Paragraph'
 import { Parameter } from '../../Model/Parameter'
+import { Skill } from '../../Model/Skill'
 import { Stat } from '../../Model/Stat'
 import { t } from '../../Utils/i18n/translate'
 import { EntityAccessor } from '../helpers/EntityAccessor'
@@ -14,7 +15,7 @@ import {
 export interface ITraitItem {
     id: string
     name: string
-    kind?: 'stat' | 'parameter'
+    kind?: 'stat' | 'parameter' | 'skill'
 }
 export type TraitItem = ITraitItem
 
@@ -28,10 +29,12 @@ export interface ITraitSource {
 export interface ICombatMarkdownContext {
     projectStats?: (Stat | ITraitSource)[]
     projectParameters?: (Parameter | ITraitSource)[]
+    projectSkills?: (Skill | ITraitSource)[]
     projectParagraphs?: Paragraph[]
     projectData?: {
         projectStats?: (Stat | ITraitSource)[]
         projectParameters?: (Parameter | ITraitSource)[]
+        projectSkills?: (Skill | ITraitSource)[]
         projectParagraphs?: Paragraph[]
     }
 }
@@ -51,8 +54,8 @@ export class CombatMarkdownService {
      * Appends unique traits from a source list into the target array.
      */
     private static collectUniqueTraits(
-        sources: (Stat | Parameter | ITraitSource)[],
-        kind: 'stat' | 'parameter',
+        sources: (Stat | Parameter | Skill | ITraitSource)[],
+        kind: 'stat' | 'parameter' | 'skill',
         target: TraitItem[],
         seenIds: Set<string>,
         seenNames: Set<string>
@@ -75,6 +78,7 @@ export class CombatMarkdownService {
     public static extractTraits(ctx: CombatMarkdownContext): TraitItem[] {
         const stats = ctx.projectStats || ctx.projectData?.projectStats || []
         const parameters = ctx.projectParameters || ctx.projectData?.projectParameters || []
+        const skills = ctx.projectSkills || ctx.projectData?.projectSkills || []
 
         const result: TraitItem[] = []
         const seenIds = new Set<string>()
@@ -82,6 +86,7 @@ export class CombatMarkdownService {
 
         this.collectUniqueTraits(stats, 'stat', result, seenIds, seenNames)
         this.collectUniqueTraits(parameters, 'parameter', result, seenIds, seenNames)
+        this.collectUniqueTraits(skills, 'skill', result, seenIds, seenNames)
 
         return result
     }

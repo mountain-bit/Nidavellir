@@ -163,6 +163,7 @@ function handleDeleteChoice(choice: Choice): void {
     if (props.entity.getHasCombat?.() && props.entity.getCombat?.()) {
         props.entity.getCombat().removeOutcome(choiceId)
         CombatSyncService.syncParagraphCombatChoices(props.entity)
+        inspectorVm.syncCombatMarkdown(props.entity)
     }
     inspectorVm.notifyMutated(true)
 }

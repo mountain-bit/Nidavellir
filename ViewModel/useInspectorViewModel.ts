@@ -7,6 +7,8 @@ import type { NPC_Template } from '../Model/NPC_Template'
 import type { Paragraph } from '../Model/Paragraph'
 import type { PlayerCharacter } from '../Model/PlayerCharacter'
 import type { Scene } from '../Model/Scene'
+import { CombatMarkdownService } from '../Services/combat/CombatMarkdownService'
+import { formatDescriptionFileName, slugifyEntityName } from '../Utils/fs/pathSanitizer'
 import type { IIdentifiableEntity } from './mainWindow/types'
 import type { IHistoryItem } from './MainWindowViewModel'
 import { useGraphBridgeViewModel } from './useGraphBridgeViewModel'
@@ -19,6 +21,7 @@ export interface IInspectorViewModel {
     isCollapsed: ComputedRef<boolean>
     sidebarWidth: ComputedRef<number>
     notifyMutated: (rerenderGraph?: boolean) => void
+    syncCombatMarkdown: (paragraph: Paragraph) => void
     openEntityMarkdown: (
         entity: Paragraph | Scene | Location | NPC | NPC_Template | PlayerCharacter | object
     ) => void
@@ -44,6 +47,50 @@ export function useInspectorViewModel(): IInspectorViewModel {
         triggerRef(workspaceVm.coreVm.selection.selectedItemRef)
         if (rerenderGraph) {
             graphBridge.renderGraph(true)
+        }
+    }
+
+    function syncCombatMarkdown(paragraph: Paragraph): void {
+        if (!paragraph) return
+
+        const hasCombat = Boolean(paragraph.getHasCombat?.())
+        const contentDesc = paragraph.getContent?.()
+        let filePath =
+            contentDesc?.getFilePath?.()?.replace(/\\/g, '/').replace(/^\.\//, '').trim() || ''
+
+        if (!filePath) {
+            if (!hasCombat) return
+            const title = paragraph.getTitle?.() || paragraph.getId?.() || 'paragraph'
+            const baseFileName = formatDescriptionFileName('paragraph', title)
+            const entityId = paragraph.getId?.() || ''
+            filePath = entityId
+                ? `Paragraphs/${slugifyEntityName(entityId)}/${baseFileName}`
+                : baseFileName
+            contentDesc?.setFilePath?.(filePath)
+        }
+
+        const existingContent = workspaceVm.getFileContent(filePath)
+        if (existingContent === undefined && !hasCombat) return
+
+        const combatMd = hasCombat
+            ? CombatMarkdownService.generateMarkdown(paragraph, {
+                  projectStats: projectVm.stats.value,
+                  projectParameters: projectVm.parameters.value,
+                  projectSkills: projectVm.skills.value,
+                  projectParagraphs: projectVm.paragraphs.value,
+              })
+            : ''
+
+        const updatedContent = CombatMarkdownService.updateContentWithCombat(
+            existingContent ?? '',
+            combatMd,
+            hasCombat,
+            paragraph.getTitle?.() || ''
+        )
+
+        if (updatedContent !== existingContent) {
+            workspaceVm.setFileContent(filePath, updatedContent)
+            workspaceVm.markFileDirty(filePath)
         }
     }
 
@@ -96,6 +143,7 @@ export function useInspectorViewModel(): IInspectorViewModel {
         isCollapsed,
         sidebarWidth,
         notifyMutated,
+        syncCombatMarkdown,
         openEntityMarkdown,
         selectHistoryItem,
         closeHistoryItem,

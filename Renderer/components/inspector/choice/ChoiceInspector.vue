@@ -265,6 +265,7 @@ function updateTitle(e: Event): void {
     choice.value.setName(raw)
     if (isCombatOutcome.value && fromParagraph.value?.getHasCombat?.()) {
         fromParagraph.value.getCombat()?.updateOutcome(choice.value.getId(), { name: trimmed })
+        inspectorVm.syncCombatMarkdown(fromParagraph.value)
     }
     const sel = workspaceVm.coreVm.selection.getSelectedItem()
     if (sel && sel.id === choice.value.getId()) {
@@ -280,6 +281,7 @@ function updateTarget(e: Event): void {
         fromParagraph.value
             .getCombat()
             ?.updateOutcome(choice.value.getId(), { targetParagraphId: targetId })
+        inspectorVm.syncCombatMarkdown(fromParagraph.value)
     }
     inspectorVm.notifyMutated(true)
 }
