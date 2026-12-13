@@ -1588,6 +1588,21 @@
         "details_params_count": "{{count}} param.",
         "details_items_count": "{{count}} przedm."
     },
+    "exits": {
+        "markdown_title": "Przeskoki",
+        "markdown_default_choice": "Dalej",
+        "markdown_no_exits": "*Brak zdefiniowanych przeskoków.*",
+        "no_exits_defined": "Brak zdefiniowanych przeskoków.",
+        "badge": "Przeskoki",
+        "dice_result_prefix": "Wynik",
+        "add_to_md": "Dodaj do .md",
+        "remove_from_md": "Usuń z .md",
+        "add_block_tooltip": "Wstaw niemodyfikowalny moduł przeskoków do pliku .md paragrafu",
+        "remove_block_tooltip": "Usuń moduł przeskoków z pliku .md paragrafu",
+        "block_added_to_md": "Dodano blok przeskoków do pliku .md",
+        "block_removed_from_md": "Usunięto blok przeskoków z pliku .md",
+        "editor_description": "Edycja przeskoków, warunków i rzutów kością dostępna w panelu bocznym (Sekcja przeskoków)."
+    },
     "help_modal": {
         "title": "Skróty Klawiszowe i Pomoc",
         "subtitle": "Szybka nawigacja i obsługa silnika gier",

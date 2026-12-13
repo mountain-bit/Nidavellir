@@ -23,6 +23,9 @@ export interface IPlaytestMarkdownContext {
 const COMBAT_BLOCK_REGEX =
     /(?:<!--\s*COMBAT_START\s*-->|\{\{combat:start\}\})[\s\S]*?(?:<!--\s*COMBAT_END\s*-->|\{\{combat:end\}\}|$)/gi
 
+const EXITS_BLOCK_REGEX =
+    /(?:<!--\s*EXITS_START\s*-->|\{\{exits:start\}\})[\s\S]*?(?:<!--\s*EXITS_END\s*-->|\{\{exits:end\}\}|$)/gi
+
 const UNSAFE_PROTOCOL_REGEX = /^\s*(?:javascript|vbscript|data):/i
 
 /**
@@ -31,6 +34,14 @@ const UNSAFE_PROTOCOL_REGEX = /^\s*(?:javascript|vbscript|data):/i
 export function stripCombatBlocks(text: string): string {
     if (!text || typeof text !== 'string') return ''
     return text.replace(COMBAT_BLOCK_REGEX, '').trim()
+}
+
+/**
+ * Strips technical exits markdown blocks from narrative prose (choices are rendered as interactive buttons in playtest).
+ */
+export function stripExitsBlocks(text: string): string {
+    if (!text || typeof text !== 'string') return ''
+    return text.replace(EXITS_BLOCK_REGEX, '').trim()
 }
 
 /**
@@ -257,8 +268,8 @@ export function formatMarkdown(text: string, context?: IPlaytestMarkdownContext)
     // 1. Resolve transclusion embeds if project context is provided
     let raw = context?.projectData ? resolvePlaytestTransclusions(text, context) : text
 
-    // 2. Strip technical combat markdown blocks (rendered separately as interactive combat card)
-    raw = stripCombatBlocks(raw)
+    // 2. Strip technical combat and exits markdown blocks (rendered separately as interactive cards/buttons)
+    raw = stripExitsBlocks(stripCombatBlocks(raw))
 
     // 3. Strip remaining HTML comments and normalize newlines
     raw = raw.replace(/<!--[\s\S]*?-->/g, '').replace(/\r\n/g, '\n')

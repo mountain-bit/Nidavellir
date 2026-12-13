@@ -31,6 +31,27 @@ const choices = computed<Choice[]>(() => {
     return props.entity.getChoices?.() || []
 })
 
+const hasExitsBlockInMarkdown = computed<boolean>(() => {
+    void projectVm.revision.value
+    const fp = props.entity.getContent?.()?.getFilePath?.() || ''
+    if (fp) {
+        void workspaceVm.getFileContent(fp)
+    }
+    return inspectorVm.hasExitsMarkdownBlock(props.entity)
+})
+
+function toggleExitsMarkdownBlock(): void {
+    if (hasExitsBlockInMarkdown.value) {
+        inspectorVm.syncExitsMarkdown(props.entity, { forceRemove: true })
+        inspectorVm.notifyMutated(false)
+        toast.info(t('exits.block_removed_from_md') || 'Usunięto blok przeskoków z pliku .md')
+    } else {
+        inspectorVm.syncExitsMarkdown(props.entity, { forceInsert: true })
+        inspectorVm.notifyMutated(false)
+        toast.success(t('exits.block_added_to_md') || 'Dodano blok przeskoków do pliku .md')
+    }
+}
+
 const availableTargets = computed<Paragraph[]>(() => {
     void projectVm.revision.value
     const currentId = props.entity.getId()
@@ -165,6 +186,7 @@ function handleDeleteChoice(choice: Choice): void {
         CombatSyncService.syncParagraphCombatChoices(props.entity)
         inspectorVm.syncCombatMarkdown(props.entity)
     }
+    inspectorVm.syncExitsMarkdown(props.entity)
     inspectorVm.notifyMutated(true)
 }
 
@@ -183,6 +205,7 @@ function handleAddToExisting(): void {
     selectedTargetId.value = ''
     newExitLabel.value = ''
     showAddPanel.value = false
+    inspectorVm.syncExitsMarkdown(props.entity)
     inspectorVm.notifyMutated(true)
     toast.success(t('details.add_exit') || 'Dodano wyjście')
 }
@@ -205,6 +228,7 @@ function handleCreateNewTarget(): void {
     newTargetTitle.value = ''
     newExitLabel.value = ''
     showAddPanel.value = false
+    inspectorVm.syncExitsMarkdown(props.entity)
     inspectorVm.notifyMutated(true)
     toast.success(t('details.add_exit') || 'Dodano wyjście i nowy paragraf')
 }
@@ -224,14 +248,40 @@ function handleCreateNewTarget(): void {
                     {{ choices.length }}
                 </span>
             </div>
-            <button
-                id="btn-toggle-add-exit"
-                type="button"
-                class="px-2 py-0.5 bg-blue-600 hover:bg-blue-500 rounded text-[11px] text-white font-medium cursor-pointer transition-colors shrink-0"
-                @click="showAddPanel = !showAddPanel"
-            >
-                {{ t('details.add_exit') }}
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                    id="btn-toggle-exits-markdown-block"
+                    type="button"
+                    class="px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer transition-colors border"
+                    :class="
+                        hasExitsBlockInMarkdown
+                            ? 'bg-emerald-950/60 hover:bg-rose-950/60 text-emerald-300 hover:text-rose-200 border-emerald-600/50 hover:border-rose-500/50'
+                            : 'bg-zinc-800 hover:bg-emerald-900/50 text-zinc-300 hover:text-emerald-200 border-zinc-700 hover:border-emerald-600/50'
+                    "
+                    :title="
+                        hasExitsBlockInMarkdown
+                            ? t('exits.remove_block_tooltip') ||
+                              'Usuń moduł przeskoków z pliku .md paragrafu'
+                            : t('exits.add_block_tooltip') ||
+                              'Wstaw niemodyfikowalny moduł przeskoków do pliku .md paragrafu'
+                    "
+                    @click="toggleExitsMarkdownBlock"
+                >
+                    {{
+                        hasExitsBlockInMarkdown
+                            ? t('exits.remove_from_md') || 'Usuń z .md'
+                            : t('exits.add_to_md') || 'Dodaj do .md'
+                    }}
+                </button>
+                <button
+                    id="btn-toggle-add-exit"
+                    type="button"
+                    class="px-2 py-0.5 bg-blue-600 hover:bg-blue-500 rounded text-[11px] text-white font-medium cursor-pointer transition-colors shrink-0"
+                    @click="showAddPanel = !showAddPanel"
+                >
+                    {{ t('details.add_exit') }}
+                </button>
+            </div>
         </div>
 
         <div

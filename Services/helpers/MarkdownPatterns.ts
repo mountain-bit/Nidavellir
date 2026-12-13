@@ -6,6 +6,9 @@
 export const COMBAT_START_TAG = '<!-- COMBAT_START -->'
 export const COMBAT_END_TAG = '<!-- COMBAT_END -->'
 
+export const EXITS_START_TAG = '<!-- EXITS_START -->'
+export const EXITS_END_TAG = '<!-- EXITS_END -->'
+
 /**
  * Matches modern HTML comment combat blocks or legacy {{combat:start}}...{{combat:end}} blocks.
  */
@@ -17,6 +20,18 @@ export const COMBAT_BLOCK_REGEX =
  */
 export const COMBAT_BLOCK_GLOBAL_REGEX =
     /(?:<!--\s*COMBAT_START\s*-->|\{\{combat:start\}\})[\s\S]*?(?:<!--\s*COMBAT_END\s*-->|\{\{combat:end\}\})/gi
+
+/**
+ * Matches HTML comment exits blocks: <!-- EXITS_START --> ... <!-- EXITS_END -->.
+ */
+export const EXITS_BLOCK_REGEX =
+    /(?:<!--\s*EXITS_START\s*-->|\{\{exits:start\}\})[\s\S]*?(?:<!--\s*EXITS_END\s*-->|\{\{exits:end\}\})/i
+
+/**
+ * Global variant of EXITS_BLOCK_REGEX for replacing all occurrences in a document.
+ */
+export const EXITS_BLOCK_GLOBAL_REGEX =
+    /(?:<!--\s*EXITS_START\s*-->|\{\{exits:start\}\})[\s\S]*?(?:<!--\s*EXITS_END\s*-->|\{\{exits:end\}\})/gi
 
 /**
  * Fallback regex matching older header-based combat blocks without explicit start tag.
