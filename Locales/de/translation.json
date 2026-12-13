@@ -1588,6 +1588,21 @@
         "details_params_count": "{{count}} Param.",
         "details_items_count": "{{count}} Gegenst."
     },
+    "exits": {
+        "markdown_title": "Sprünge",
+        "markdown_default_choice": "Weiter",
+        "markdown_no_exits": "*Keine Sprünge definiert.*",
+        "no_exits_defined": "Keine Sprünge definiert.",
+        "badge": "Sprünge",
+        "dice_result_prefix": "Ergebnis",
+        "add_to_md": "Zu .md hinzufügen",
+        "remove_from_md": "Aus .md entfernen",
+        "add_block_tooltip": "Nicht bearbeitbares Sprungmodul in die .md-Datei einfügen",
+        "remove_block_tooltip": "Sprungmodul aus der .md-Datei entfernen",
+        "block_added_to_md": "Sprungblock zur .md-Datei hinzugefügt",
+        "block_removed_from_md": "Sprungblock aus der .md-Datei entfernt",
+        "editor_description": "Sprünge, Bedingungen und Würfelproben können in der Seitenleiste (Ausgänge) bearbeitet werden."
+    },
     "help_modal": {
         "title": "Tastenkürzel & Hilfe",
         "subtitle": "Schnelle Navigation und Steuerung der Spielbuch-Engine",

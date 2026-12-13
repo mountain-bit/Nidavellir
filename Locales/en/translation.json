@@ -1588,6 +1588,21 @@
         "details_params_count": "{{count}} params",
         "details_items_count": "{{count}} items"
     },
+    "exits": {
+        "markdown_title": "Jumps",
+        "markdown_default_choice": "Continue",
+        "markdown_no_exits": "*No jumps defined.*",
+        "no_exits_defined": "No jumps defined.",
+        "badge": "Jumps",
+        "dice_result_prefix": "Result",
+        "add_to_md": "Add to .md",
+        "remove_from_md": "Remove from .md",
+        "add_block_tooltip": "Insert a non-editable jumps block into the paragraph .md file",
+        "remove_block_tooltip": "Remove the jumps block from the paragraph .md file",
+        "block_added_to_md": "Jumps block added to .md file",
+        "block_removed_from_md": "Jumps block removed from .md file",
+        "editor_description": "Edit jumps, conditions, and dice checks in the right sidebar (Exits section)."
+    },
     "help_modal": {
         "title": "Keyboard Shortcuts & Help",
         "subtitle": "Quick navigation and gamebook engine controls",

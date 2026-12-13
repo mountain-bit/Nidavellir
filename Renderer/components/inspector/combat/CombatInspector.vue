@@ -126,6 +126,7 @@ const isOutcomeFormVisible = computed<boolean>(
 
 function syncCombat(rerenderGraph = true): void {
     CombatSyncService.syncParagraphCombatChoices(paragraph.value, workspaceVm.coreVm)
+    inspectorVm.syncCombatMarkdown(paragraph.value)
     inspectorVm.notifyMutated(rerenderGraph)
 }
 
@@ -139,6 +140,7 @@ function toggleHasCombat(e: Event): void {
             projectVm.paragraphs.value,
             workspaceVm.coreVm
         )
+        inspectorVm.syncCombatMarkdown(paragraph.value)
         inspectorVm.notifyMutated(true)
     } else {
         syncCombat(true)
@@ -362,6 +364,7 @@ function addOutcome(): void {
             targetParagraphId: targetId || '',
             description: '',
         })
+        inspectorVm.syncCombatMarkdown(paragraph.value)
         inspectorVm.notifyMutated(false)
     }
 

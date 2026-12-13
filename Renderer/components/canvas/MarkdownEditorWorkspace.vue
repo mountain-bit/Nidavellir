@@ -156,9 +156,13 @@ function closeTab(fileName: string): void {
     workspaceVm.coreVm.files.closeFile(fileName)
 }
 
-function syncEditorContentFromActiveFile(): void {
+const activeFileCachedContent = computed<string>(() => {
     const file = activeFile.value
-    const content = file ? (workspaceVm.getFileContent(file) ?? '') : ''
+    return file ? (workspaceVm.getFileContent(file) ?? '') : ''
+})
+
+function syncEditorContentFromActiveFile(): void {
+    const content = activeFileCachedContent.value
     currentMarkdown.value = content
     if (editorInstance.value) {
         editorInstance.value.setMarkdown(content)
@@ -167,6 +171,14 @@ function syncEditorContentFromActiveFile(): void {
 
 watch(activeFile, () => {
     syncEditorContentFromActiveFile()
+})
+
+watch(activeFileCachedContent, newContent => {
+    if (newContent === currentMarkdown.value) return
+    currentMarkdown.value = newContent
+    if (editorInstance.value) {
+        editorInstance.value.setMarkdown(newContent)
+    }
 })
 
 function openMentionInInspector(mention: IEntityMentionItem): void {

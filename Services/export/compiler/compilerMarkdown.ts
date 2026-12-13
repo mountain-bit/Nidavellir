@@ -3,6 +3,7 @@
  */
 
 import { parseCombatBlock, renderCombatHtml } from './compilerCombat'
+import { parseExitsBlock, renderExitsHtml } from './compilerExits'
 
 export type ParagraphNumberLookup = Record<string, number> | Map<string, number>
 
@@ -151,6 +152,19 @@ export function markdownToHtml(mdText: string, paragraphMap: ParagraphNumberLook
         return `\n\n___COMBAT_PLACEHOLDER_${idx}___\n\n`
     })
 
+    // Extract and render optional exits blocks
+    const exitsRegex =
+        /(?:<!--\s*EXITS_START\s*-->|\{\{exits:start\}\})([\s\S]*?)(?:<!--\s*EXITS_END\s*-->|\{\{exits:end\}\})/gi
+    const exitsCards: string[] = []
+
+    text = text.replace(exitsRegex, (_match, exitsContent: string) => {
+        const exitsData = parseExitsBlock(exitsContent, paragraphMap)
+        const rendered = renderExitsHtml(exitsData)
+        const idx = exitsCards.length
+        exitsCards.push(rendered)
+        return `\n\n___EXITS_PLACEHOLDER_${idx}___\n\n`
+    })
+
     const rawBlocks = text.split(/\n\n+/)
     const htmlBlocks: string[] = []
 
@@ -164,6 +178,16 @@ export function markdownToHtml(mdText: string, paragraphMap: ParagraphNumberLook
             const idx = parseInt(combatMatch[1], 10)
             if (combatCards[idx]) {
                 htmlBlocks.push(combatCards[idx])
+            }
+            continue
+        }
+
+        // Restore exits block
+        const exitsMatch = block.match(/^___EXITS_PLACEHOLDER_(\d+)___$/)
+        if (exitsMatch) {
+            const idx = parseInt(exitsMatch[1], 10)
+            if (exitsCards[idx]) {
+                htmlBlocks.push(exitsCards[idx])
             }
             continue
         }

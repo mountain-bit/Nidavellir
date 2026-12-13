@@ -7,6 +7,9 @@ import type { NPC_Template } from '../Model/NPC_Template'
 import type { Paragraph } from '../Model/Paragraph'
 import type { PlayerCharacter } from '../Model/PlayerCharacter'
 import type { Scene } from '../Model/Scene'
+import { CombatMarkdownService } from '../Services/combat/CombatMarkdownService'
+import { ExitsMarkdownService } from '../Services/markdown/ExitsMarkdownService'
+import { formatDescriptionFileName, slugifyEntityName } from '../Utils/fs/pathSanitizer'
 import type { IIdentifiableEntity } from './mainWindow/types'
 import type { IHistoryItem } from './MainWindowViewModel'
 import { useGraphBridgeViewModel } from './useGraphBridgeViewModel'
@@ -19,6 +22,12 @@ export interface IInspectorViewModel {
     isCollapsed: ComputedRef<boolean>
     sidebarWidth: ComputedRef<number>
     notifyMutated: (rerenderGraph?: boolean) => void
+    syncCombatMarkdown: (paragraph: Paragraph) => void
+    hasExitsMarkdownBlock: (paragraph: Paragraph) => boolean
+    syncExitsMarkdown: (
+        paragraph: Paragraph,
+        options?: { forceInsert?: boolean; forceRemove?: boolean }
+    ) => void
     openEntityMarkdown: (
         entity: Paragraph | Scene | Location | NPC | NPC_Template | PlayerCharacter | object
     ) => void
@@ -44,6 +53,120 @@ export function useInspectorViewModel(): IInspectorViewModel {
         triggerRef(workspaceVm.coreVm.selection.selectedItemRef)
         if (rerenderGraph) {
             graphBridge.renderGraph(true)
+        }
+    }
+
+    function syncCombatMarkdown(paragraph: Paragraph): void {
+        if (!paragraph) return
+
+        const hasCombat = Boolean(paragraph.getHasCombat?.())
+        const contentDesc = paragraph.getContent?.()
+        let filePath =
+            contentDesc?.getFilePath?.()?.replace(/\\/g, '/').replace(/^\.\//, '').trim() || ''
+
+        if (!filePath) {
+            if (!hasCombat) return
+            const title = paragraph.getTitle?.() || paragraph.getId?.() || 'paragraph'
+            const baseFileName = formatDescriptionFileName('paragraph', title)
+            const entityId = paragraph.getId?.() || ''
+            filePath = entityId
+                ? `Paragraphs/${slugifyEntityName(entityId)}/${baseFileName}`
+                : baseFileName
+            contentDesc?.setFilePath?.(filePath)
+        }
+
+        const existingContent = workspaceVm.getFileContent(filePath)
+        if (existingContent === undefined && !hasCombat) return
+
+        const combatMd = hasCombat
+            ? CombatMarkdownService.generateMarkdown(paragraph, {
+                  projectStats: projectVm.stats.value,
+                  projectParameters: projectVm.parameters.value,
+                  projectSkills: projectVm.skills.value,
+                  projectParagraphs: projectVm.paragraphs.value,
+              })
+            : ''
+
+        const updatedContent = CombatMarkdownService.updateContentWithCombat(
+            existingContent ?? '',
+            combatMd,
+            hasCombat,
+            paragraph.getTitle?.() || ''
+        )
+
+        if (updatedContent !== existingContent) {
+            workspaceVm.setFileContent(filePath, updatedContent)
+            workspaceVm.markFileDirty(filePath)
+        }
+    }
+
+    function hasExitsMarkdownBlock(paragraph: Paragraph): boolean {
+        if (!paragraph) return false
+        const filePath =
+            paragraph
+                .getContent?.()
+                ?.getFilePath?.()
+                ?.replace(/\\/g, '/')
+                .replace(/^\.\//, '')
+                .trim() || ''
+        if (!filePath) return false
+        const content = workspaceVm.getFileContent(filePath)
+        return ExitsMarkdownService.hasExitsBlock(content)
+    }
+
+    function syncExitsMarkdown(
+        paragraph: Paragraph,
+        options: { forceInsert?: boolean; forceRemove?: boolean } = {}
+    ): void {
+        if (!paragraph) return
+
+        const contentDesc = paragraph.getContent?.()
+        let filePath =
+            contentDesc?.getFilePath?.()?.replace(/\\/g, '/').replace(/^\.\//, '').trim() || ''
+
+        if (!filePath) {
+            if (!options.forceInsert) return
+            const title = paragraph.getTitle?.() || paragraph.getId?.() || 'paragraph'
+            const baseFileName = formatDescriptionFileName('paragraph', title)
+            const entityId = paragraph.getId?.() || ''
+            filePath = entityId
+                ? `Paragraphs/${slugifyEntityName(entityId)}/${baseFileName}`
+                : baseFileName
+            contentDesc?.setFilePath?.(filePath)
+        }
+
+        const existingContent = workspaceVm.getFileContent(filePath)
+        const alreadyHasBlock = ExitsMarkdownService.hasExitsBlock(existingContent)
+
+        let shouldInclude: boolean
+        if (options.forceRemove) {
+            shouldInclude = false
+        } else if (options.forceInsert) {
+            shouldInclude = true
+        } else {
+            // Auto-sync only updates the block if the author has already added it to .md
+            if (!alreadyHasBlock) return
+            shouldInclude = true
+        }
+
+        if (existingContent === undefined && !shouldInclude) return
+
+        const exitsMd = shouldInclude
+            ? ExitsMarkdownService.generateMarkdown(paragraph, {
+                  projectParagraphs: projectVm.paragraphs.value,
+              })
+            : ''
+
+        const updatedContent = ExitsMarkdownService.updateContentWithExits(
+            existingContent ?? '',
+            exitsMd,
+            shouldInclude,
+            paragraph.getTitle?.() || ''
+        )
+
+        if (updatedContent !== existingContent) {
+            workspaceVm.setFileContent(filePath, updatedContent)
+            workspaceVm.markFileDirty(filePath)
         }
     }
 
@@ -96,6 +219,9 @@ export function useInspectorViewModel(): IInspectorViewModel {
         isCollapsed,
         sidebarWidth,
         notifyMutated,
+        syncCombatMarkdown,
+        hasExitsMarkdownBlock,
+        syncExitsMarkdown,
         openEntityMarkdown,
         selectHistoryItem,
         closeHistoryItem,

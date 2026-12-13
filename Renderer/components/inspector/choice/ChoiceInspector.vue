@@ -254,6 +254,13 @@ function selectParagraph(p: Paragraph | undefined): void {
     inspectorVm.expand()
 }
 
+function notifyChoiceMutated(): void {
+    if (fromParagraph.value) {
+        inspectorVm.syncExitsMarkdown(fromParagraph.value)
+    }
+    inspectorVm.notifyMutated(true)
+}
+
 function updateTitle(e: Event): void {
     const raw = (e.target as HTMLTextAreaElement).value
     const trimmed = raw.trim()
@@ -265,12 +272,13 @@ function updateTitle(e: Event): void {
     choice.value.setName(raw)
     if (isCombatOutcome.value && fromParagraph.value?.getHasCombat?.()) {
         fromParagraph.value.getCombat()?.updateOutcome(choice.value.getId(), { name: trimmed })
+        inspectorVm.syncCombatMarkdown(fromParagraph.value)
     }
     const sel = workspaceVm.coreVm.selection.getSelectedItem()
     if (sel && sel.id === choice.value.getId()) {
         sel.name = trimmed
     }
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function updateTarget(e: Event): void {
@@ -280,8 +288,9 @@ function updateTarget(e: Event): void {
         fromParagraph.value
             .getCombat()
             ?.updateOutcome(choice.value.getId(), { targetParagraphId: targetId })
+        inspectorVm.syncCombatMarkdown(fromParagraph.value)
     }
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 // --- Unified Progressive-Disclosure Feature Dropdown ---
@@ -334,7 +343,7 @@ function setConditionByType(type: 'none' | 'item' | 'stat' | 'tag' | 'text'): vo
     } else if (type === 'text') {
         choice.value.setCondition(new TextCondition(condId, t('condition.type_text'), ''))
     }
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function onFeatureDropdownChange(e: Event): void {
@@ -355,7 +364,7 @@ function onFeatureDropdownChange(e: Event): void {
     } else if (action === 'dice') {
         if (!choice.value.getDiceCheck()) {
             choice.value.setDiceCheck(createDefaultDiceCheck())
-            inspectorVm.notifyMutated(true)
+            notifyChoiceMutated()
         }
     } else if (action === 'loss') {
         showCostsSection.value = true
@@ -370,7 +379,7 @@ function updateItemCondName(val: string): void {
     const cond = currentCondition.value
     if (!(cond instanceof ItemCondition)) return
     cond.setItemName(val)
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function updateItemCondQty(raw: string): void {
@@ -378,7 +387,7 @@ function updateItemCondQty(raw: string): void {
     if (!(cond instanceof ItemCondition)) return
     const qty = Math.max(1, parseInt(raw, 10) || 1)
     cond.setQuantity(qty)
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function updateStatCondName(val: string): void {
@@ -396,14 +405,14 @@ function updateStatCondName(val: string): void {
             cond.setValue(def.getOptions()[0])
         }
     }
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function updateStatCondOp(op: StatComparisonOperator): void {
     const cond = currentCondition.value
     if (!(cond instanceof StatCondition)) return
     cond.setOperator(op)
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function updateStatCondVal(raw: string): void {
@@ -415,33 +424,33 @@ function updateStatCondVal(raw: string): void {
         const parsed = parseFloat(raw)
         cond.setValue(Number.isNaN(parsed) ? 0 : parsed)
     }
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function updateTagCondName(raw: string): void {
     const cond = currentCondition.value
     if (!(cond instanceof TagCondition)) return
     cond.setTagName(raw.replace(/^#/, ''))
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function updateTagCondMode(mode: string): void {
     const cond = currentCondition.value
     if (!(cond instanceof TagCondition)) return
     cond.setNegated(mode === 'not_has')
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function updateTextCond(val: string): void {
     const cond = currentCondition.value
     if (!(cond instanceof TextCondition)) return
     cond.setText(val)
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function removeCondition(): void {
     choice.value.setCondition(null)
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 // --- Dice Check (#5) ---
@@ -464,7 +473,7 @@ function updateDiceCheckPatch(patch: Partial<ChoiceDiceCheck>): void {
     const dc = choice.value.getDiceCheck()
     if (!dc) return
     choice.value.setDiceCheck({ ...dc, ...patch })
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function onFormulaModeChange(nextMode: DiceFormulaMode): void {
@@ -497,7 +506,7 @@ function removeDiceCheck(): void {
         }
     }
     choice.value.setDiceCheck(null)
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function getDiceBounds(diceStr: string): { min: number; max: number } {
@@ -648,18 +657,18 @@ function addCost(): void {
     })
     newCostName.value = ''
     newCostValue.value = 1
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function removeCost(id: string): void {
     choice.value.removeCost(id)
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function clearAllCosts(): void {
     choice.value.setCosts([])
     showCostsSection.value = false
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function addReward(): void {
@@ -674,18 +683,18 @@ function addReward(): void {
     })
     newRewardName.value = ''
     newRewardValue.value = 1
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function removeReward(id: string): void {
     choice.value.removeReward(id)
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 function clearAllRewards(): void {
     choice.value.setRewards([])
     showRewardsSection.value = false
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
 }
 
 // --- Quick Actions ---
@@ -706,7 +715,7 @@ function deleteChoice(): void {
         fromParagraph.value.removeChoice(choiceId)
     }
     inspectorVm.closeHistoryItem(choiceId)
-    inspectorVm.notifyMutated(true)
+    notifyChoiceMutated()
     toast.success(t('toast.connection_deleted'))
 }
 </script>

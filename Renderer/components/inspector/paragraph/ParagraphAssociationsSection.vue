@@ -213,6 +213,7 @@ function toggleCombat(enabled: boolean): void {
     if (enabled) {
         props.entity.setHasCombat?.(true)
         CombatSyncService.syncParagraphCombatChoices(props.entity, workspaceVm.coreVm)
+        inspectorVm.syncCombatMarkdown(props.entity)
         inspectorVm.notifyMutated(true)
         toast.success(t('combat.enable'))
     } else {
@@ -223,6 +224,7 @@ function toggleCombat(enabled: boolean): void {
             projectVm.paragraphs.value,
             workspaceVm.coreVm
         )
+        inspectorVm.syncCombatMarkdown(props.entity)
         inspectorVm.notifyMutated(true)
         toast.info(t('combat.disable'))
     }

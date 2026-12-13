@@ -7,6 +7,7 @@ import {
     EMBED_LINK_REGEX as SHARED_EMBED_LINK_REGEX,
     EMBED_MACRO_REGEX as SHARED_EMBED_MACRO_REGEX,
 } from '../helpers/MarkdownPatterns'
+import { ExitsMarkdownService } from './ExitsMarkdownService'
 
 export type DescriptionEmbedType = 'item' | 'character' | 'location'
 export type DescriptionEmbedVariant = 'text' | 'summary'
@@ -119,7 +120,8 @@ export class DescriptionTransclusionService {
             }
         )
 
-        return CombatMarkdownService.preprocessCombatForEditor(result)
+        const withCombat = CombatMarkdownService.preprocessCombatForEditor(result)
+        return ExitsMarkdownService.preprocessExitsForEditor(withCombat)
     }
 
     /**
@@ -136,7 +138,8 @@ export class DescriptionTransclusionService {
             return `[Opis: ${id}](${url})`
         })
 
-        return CombatMarkdownService.postprocessCombatFromEditor(result)
+        const withCombat = CombatMarkdownService.postprocessCombatFromEditor(result)
+        return ExitsMarkdownService.postprocessExitsFromEditor(withCombat)
     }
 
     /**

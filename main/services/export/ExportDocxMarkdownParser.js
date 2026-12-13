@@ -149,6 +149,176 @@ function renderCombatBlockToDocx(cData, accentColor, styleConfig, paragraphMap) 
 }
 
 /**
+ * Resolves a paragraph target number from paragraphMap or link text.
+ *
+ * @param {string} rawLinkText
+ * @param {string} targetUrl
+ * @param {Record<string, any> | Map<string, any>} paragraphMap
+ * @returns {string}
+ */
+function resolveExitsTargetText(rawLinkText, targetUrl, paragraphMap) {
+    let targetNumber = null
+    if (targetUrl) {
+        const pMatch = targetUrl.match(/^entity:\/\/paragraph\/([^/?#]+)$/)
+        if (pMatch) {
+            const targetId = pMatch[1]
+            const mapped =
+                paragraphMap instanceof Map ? paragraphMap.get(targetId) : paragraphMap[targetId]
+            if (typeof mapped === 'number') {
+                targetNumber = mapped
+            }
+        }
+    }
+    if (!targetNumber) {
+        const numMatch = rawLinkText.match(/§\s*(\d+)/) || rawLinkText.match(/(\d+)/)
+        if (numMatch) {
+            targetNumber = parseInt(numMatch[1], 10)
+        }
+    }
+    if (targetNumber) {
+        return `Przejdź do § ${targetNumber}`
+    }
+    return rawLinkText
+        .replace(/entity:\/\/[^)]+/g, '')
+        .replace(/[()[\]]/g, '')
+        .trim()
+}
+
+/**
+ * Parses an optional exits markdown block into structured jump entries for DOCX rendering.
+ *
+ * @param {string} exitsContent
+ * @param {Record<string, any> | Map<string, any>} paragraphMap
+ * @returns {{ items: Array<{ name: string, badges: string[], targetText: string, branches: Array<{ label: string, targetText: string }> }> }}
+ */
+function parseExitsBlockForDocx(exitsContent, paragraphMap) {
+    /** @type {Array<{ name: string, badges: string[], targetText: string, branches: Array<{ label: string, targetText: string }> }>} */
+    const items = []
+    const lines = (exitsContent || '').split(/\r?\n/)
+
+    /**
+     * @param {string} meta
+     * @returns {string[]}
+     */
+    const extractBadges = meta => {
+        const out = []
+        const rx = /\*\(([^)]+)\)\*/g
+        let m
+        while ((m = rx.exec(meta)) !== null) {
+            if (m[1] && m[1].trim()) out.push(m[1].trim())
+        }
+        return out
+    }
+
+    for (const line of lines) {
+        const branchMatch = line.match(
+            /^\s{2,}-\s*(.+?)\s*(?:→|->)\s*(?:\[([^\]]+)\]\(([^)]+)\)|(.*))$/
+        )
+        if (branchMatch && items.length > 0) {
+            items[items.length - 1].branches.push({
+                label: branchMatch[1].trim(),
+                targetText: resolveExitsTargetText(
+                    (branchMatch[2] || branchMatch[4] || '').trim(),
+                    (branchMatch[3] || '').trim(),
+                    paragraphMap
+                ),
+            })
+            continue
+        }
+
+        const directMatch = line.match(
+            /^-\s*\*\*([^*]+)\*\*(.*?)\s*(?:→|->)\s*(?:\[([^\]]+)\]\(([^)]+)\)|(.*))$/
+        )
+        if (directMatch) {
+            items.push({
+                name: directMatch[1].trim(),
+                badges: extractBadges(directMatch[2] || ''),
+                targetText: resolveExitsTargetText(
+                    (directMatch[3] || directMatch[5] || '').trim(),
+                    (directMatch[4] || '').trim(),
+                    paragraphMap
+                ),
+                branches: [],
+            })
+            continue
+        }
+
+        const groupMatch = line.match(/^-\s*\*\*([^*]+)\*\*(.*)$/)
+        if (groupMatch) {
+            items.push({
+                name: groupMatch[1].trim(),
+                badges: extractBadges(groupMatch[2] || ''),
+                targetText: '',
+                branches: [],
+            })
+        }
+    }
+
+    return { items }
+}
+
+/**
+ * Renders parsed exits block into native DOCX paragraphs.
+ *
+ * @param {{ items: Array<{ name: string, badges: string[], targetText: string, branches: Array<{ label: string, targetText: string }> }> }} exitsData
+ * @param {string} accentColor
+ * @returns {Array<any>}
+ */
+function renderExitsBlockToDocx(exitsData, accentColor) {
+    /** @type {Array<any>} */
+    const elements = []
+    if (!exitsData || !exitsData.items || exitsData.items.length === 0) return elements
+
+    for (const item of exitsData.items) {
+        const metaText = item.badges.length > 0 ? ` (${item.badges.join('; ')})` : ''
+        /** @type {Array<any>} */
+        const runs = [new TextRun({ text: `— ${item.name}`, bold: true })]
+        if (metaText) {
+            runs.push(new TextRun({ text: metaText, italics: true, color: '555555' }))
+        }
+        if (item.targetText) {
+            runs.push(new TextRun({ text: ' → ' }))
+            runs.push(
+                new TextRun({
+                    text: item.targetText,
+                    style: 'GamebookChoiceLink',
+                    bold: true,
+                    italics: true,
+                    color: accentColor,
+                })
+            )
+        }
+        elements.push(
+            new Paragraph({
+                style: 'GamebookCombatOutcome',
+                children: runs,
+            })
+        )
+
+        for (const br of item.branches) {
+            elements.push(
+                new Paragraph({
+                    style: 'GamebookCombatOutcome',
+                    indent: { left: 480 },
+                    children: [
+                        new TextRun({ text: `• ${br.label} → ` }),
+                        new TextRun({
+                            text: br.targetText,
+                            style: 'GamebookChoiceLink',
+                            bold: true,
+                            italics: true,
+                            color: accentColor,
+                        }),
+                    ],
+                })
+            )
+        }
+    }
+
+    return elements
+}
+
+/**
  * Converts a Markdown block into docx elements (Paragraphs and native Tables).
  * Associates appropriate native Word styles to every paragraph block.
  *
@@ -180,6 +350,18 @@ function parseMarkdownToDocxParagraphs(mdText, styleConfig = {}, paragraphMap = 
         return `\n\n___DOCX_COMBAT_${idx}___\n\n`
     })
 
+    const exitsRegex =
+        /(?:<!--\s*EXITS_START\s*-->|\{\{exits:start\}\})([\s\S]*?)(?:<!--\s*EXITS_END\s*-->|\{\{exits:end\}\})/gi
+    /** @type {Array<ReturnType<typeof parseExitsBlockForDocx>>} */
+    const exitsDataList = []
+
+    text = text.replace(exitsRegex, (_match, exitsContent) => {
+        const eData = parseExitsBlockForDocx(exitsContent, paragraphMap)
+        const idx = exitsDataList.length
+        exitsDataList.push(eData)
+        return `\n\n___DOCX_EXITS_${idx}___\n\n`
+    })
+
     const blocks = text.replace(/\r\n/g, '\n').split('\n\n')
 
     for (const block of blocks) {
@@ -194,6 +376,16 @@ function parseMarkdownToDocxParagraphs(mdText, styleConfig = {}, paragraphMap = 
                 docxElements.push(
                     ...renderCombatBlockToDocx(cData, accentColor, styleConfig, paragraphMap)
                 )
+            }
+            continue
+        }
+
+        const eMatch = trimmedBlock.match(/^___DOCX_EXITS_(\d+)___$/)
+        if (eMatch) {
+            const idx = parseInt(eMatch[1], 10)
+            const eData = exitsDataList[idx]
+            if (eData) {
+                docxElements.push(...renderExitsBlockToDocx(eData, accentColor))
             }
             continue
         }

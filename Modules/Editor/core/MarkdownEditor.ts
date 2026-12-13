@@ -11,6 +11,7 @@ import { CustomUnderline } from '../extensions/CustomUnderline'
 import { DescriptionEmbed } from '../extensions/DescriptionEmbed'
 import { DialogBlock } from '../extensions/DialogBlock'
 import { createEntitySuggestionConfig, EntityMention } from '../extensions/EntityMention'
+import { ExitsBlock } from '../extensions/ExitsBlock'
 import { EntitySyncService } from '../services/EntitySyncService'
 import { CustomStylesService } from '../styles/CustomStylesService'
 import {
@@ -103,6 +104,7 @@ export class MarkdownEditor {
                 CustomImage,
                 DescriptionEmbed,
                 CombatBlock,
+                ExitsBlock,
                 Markdown.configure({
                     html: true,
                     tightLists: true,

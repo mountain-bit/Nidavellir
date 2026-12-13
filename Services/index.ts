@@ -51,6 +51,7 @@ export {
     type ITransclusionProjectData,
 } from './markdown/DescriptionTransclusionService'
 export * from './markdown/EntityLinkUpdateService'
+export * from './markdown/ExitsMarkdownService'
 export * from './playtest/PlaytestEngineService'
 export * from './project/AutoSaveService'
 export * from './project/ProjectManager'
