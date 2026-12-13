@@ -41,6 +41,7 @@ export interface IProjectHistoryViewModel {
     restoreSingleEntity: (group: IGitEntityDiffGroup) => Promise<boolean>
     updateSettings: (partial: Partial<IGitSettings>) => Promise<void>
     pruneRepository: () => Promise<void>
+    flushWorkingTreeToDisk: () => Promise<void>
 }
 
 const DEFAULT_SETTINGS: IGitSettings = {
@@ -317,6 +318,19 @@ export function createProjectHistoryViewModel(): IProjectHistoryViewModel {
         }
     }
 
+    async function flushWorkingTreeToDisk(): Promise<void> {
+        isBusy.value = true
+        try {
+            await projectActions.saveProject({ skipCommit: true })
+            await loadHistory(false)
+            if (uncommittedCount.value > 0) {
+                await selectEntry('WORKING_TREE')
+            }
+        } finally {
+            isBusy.value = false
+        }
+    }
+
     return {
         repoStatus,
         gitSettings,
@@ -341,6 +355,7 @@ export function createProjectHistoryViewModel(): IProjectHistoryViewModel {
         restoreSingleEntity,
         updateSettings,
         pruneRepository,
+        flushWorkingTreeToDisk,
     }
 }
 

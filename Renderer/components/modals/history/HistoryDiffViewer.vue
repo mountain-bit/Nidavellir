@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { formatAssetSize } from '../../../../Services/assets/AssetHelperService'
 import {
@@ -148,12 +148,38 @@ function resolveEntityRestoreLabel(group: IGitEntityDiffGroup): string {
     return t('git_history.restore_entity_btn')
 }
 
+const semanticChangesByGroup = computed<Map<string, ISemanticPropertyChange[]>>(() => {
+    const map = new Map<string, ISemanticPropertyChange[]>()
+    for (const group of props.details.entityGroups) {
+        const jsonFile = group.files.find(
+            f => f.fileKind === 'element_json' || f.fileKind === 'project_json'
+        )
+        map.set(
+            group.groupKey,
+            jsonFile ? computeEntitySemanticDiff(jsonFile.oldText, jsonFile.newText, group.scope) : []
+        )
+    }
+    return map
+})
+
+const hunksByFilepath = computed<Map<string, IDiffHunk[]>>(() => {
+    const map = new Map<string, IDiffHunk[]>()
+    const seen = new Set<string>()
+    const allFiles: IGitFileDiffEntry[] = [
+        ...props.details.rawFiles,
+        ...props.details.entityGroups.flatMap(g => g.files),
+    ]
+    for (const file of allFiles) {
+        if (file.isBinary || seen.has(file.filepath)) continue
+        seen.add(file.filepath)
+        const lines = computeLineDiff(file.oldText, file.newText, true)
+        map.set(file.filepath, buildContextualDiffHunks(lines, 3))
+    }
+    return map
+})
+
 function getSemanticChangesForGroup(group: IGitEntityDiffGroup): ISemanticPropertyChange[] {
-    const jsonFile = group.files.find(
-        f => f.fileKind === 'element_json' || f.fileKind === 'project_json'
-    )
-    if (!jsonFile) return []
-    return computeEntitySemanticDiff(jsonFile.oldText, jsonFile.newText, group.scope)
+    return semanticChangesByGroup.value.get(group.groupKey) || []
 }
 
 function getMarkdownFilesForGroup(group: IGitEntityDiffGroup): IGitFileDiffEntry[] {
@@ -167,8 +193,7 @@ function getImageFilesForGroup(group: IGitEntityDiffGroup): IGitFileDiffEntry[] 
 }
 
 function getFileHunks(file: IGitFileDiffEntry): IDiffHunk[] {
-    const lines = computeLineDiff(file.oldText, file.newText, true)
-    return buildContextualDiffHunks(lines, 3)
+    return hunksByFilepath.value.get(file.filepath) || []
 }
 
 function resolvePropLabel(change: ISemanticPropertyChange): string {

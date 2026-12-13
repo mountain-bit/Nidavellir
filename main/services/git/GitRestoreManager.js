@@ -85,34 +85,66 @@ function removeEmptyParentDirs(projectDir, startDir) {
 }
 
 /**
- * Stages all current working changes (`git.add` for added/modified, `git.remove` for deleted)
- * and creates a commit.
+ * Stages a list of working-tree changes (`git.add` for added/modified, `git.remove` for deleted).
  *
  * @param {string} projectDir
- * @param {string} message
- * @returns {Promise<string | null>} Created commit OID, or null if nothing changed
+ * @param {Array<{ filepath: string, status: 'added' | 'modified' | 'deleted' }>} changes
+ * @param {Record<string, unknown>} [cache]
  */
-async function stageAllAndCommit(projectDir, message) {
-    const settings = getGitSettings(projectDir)
-    const changes = await getWorkingChanges(projectDir, settings)
-    if (changes.length === 0) return null
-
+async function stageWorkingChanges(projectDir, changes, cache = {}) {
     const toAdd = changes.filter(c => c.status !== 'deleted').map(c => c.filepath)
     const toRemove = changes.filter(c => c.status === 'deleted').map(c => c.filepath)
 
     if (toAdd.length > 0) {
-        await git.add({ fs, dir: projectDir, filepath: toAdd })
+        await git.add({ fs, dir: projectDir, filepath: toAdd, cache })
     }
     for (const rel of toRemove) {
-        await git.remove({ fs, dir: projectDir, filepath: rel })
+        await git.remove({ fs, dir: projectDir, filepath: rel, cache })
     }
+}
 
+/**
+ * Formats a `Nidavellir-Summary` trailer from a working-tree change list.
+ *
+ * @param {Array<{ status: 'added' | 'modified' | 'deleted' }>} changes
+ * @returns {string}
+ */
+function formatChangesSummaryTrailer(changes) {
+    let added = 0
+    let modified = 0
+    let deleted = 0
+    for (const c of changes) {
+        if (c.status === 'added') added += 1
+        else if (c.status === 'deleted') deleted += 1
+        else modified += 1
+    }
+    return `Nidavellir-Summary: +${added}/~${modified}/-${deleted}`
+}
+
+/**
+ * Stages all current working changes and creates a commit with accurate change stats.
+ *
+ * @param {string} projectDir
+ * @param {string | ((changes: Array<{ filepath: string, status: 'added' | 'modified' | 'deleted' }>) => string)} messageOrBuilder
+ * @returns {Promise<string | null>} Created commit OID, or null if nothing changed
+ */
+async function stageAllAndCommit(projectDir, messageOrBuilder) {
+    const settings = getGitSettings(projectDir)
+    const cache = {}
+    const changes = await getWorkingChanges(projectDir, settings, cache)
+    if (changes.length === 0) return null
+
+    await stageWorkingChanges(projectDir, changes, cache)
+
+    const message =
+        typeof messageOrBuilder === 'function' ? messageOrBuilder(changes) : messageOrBuilder
     const author = await resolveGitAuthor(projectDir)
     return git.commit({
         fs,
         dir: projectDir,
         message,
         author,
+        cache,
     })
 }
 
@@ -124,18 +156,15 @@ async function stageAllAndCommit(projectDir, message) {
  * @returns {Promise<string | null>} Safety commit OID if dirty changes existed, else null
  */
 async function createSafetyBackupIfDirty(projectDir, targetLabel) {
-    const dirty = await getWorkingChanges(projectDir)
-    if (dirty.length === 0) return null
-
-    const safetyMessage = [
-        `[Bezpieczeństwo] Kopia robocza przed przywróceniem: ${targetLabel}`,
-        '',
-        'Nidavellir-Trigger: safety',
-        'Nidavellir-Scope: project',
-        `Nidavellir-Summary: +${dirty.filter(d => d.status === 'added').length}/~${dirty.filter(d => d.status === 'modified').length}/-${dirty.filter(d => d.status === 'deleted').length}`,
-    ].join('\n')
-
-    return stageAllAndCommit(projectDir, safetyMessage)
+    return stageAllAndCommit(projectDir, dirty =>
+        [
+            `[Bezpieczeństwo] Kopia robocza przed przywróceniem: ${targetLabel}`,
+            '',
+            'Nidavellir-Trigger: safety',
+            'Nidavellir-Scope: project',
+            formatChangesSummaryTrailer(dirty),
+        ].join('\n')
+    )
 }
 
 /**
@@ -241,15 +270,15 @@ async function restoreFullCommit(projectDir, targetOid) {
         }
     }
 
-    const restoreMessage = [
-        `[Przywrócenie] Przywrócono projekt do wersji ${label}`,
-        '',
-        'Nidavellir-Trigger: restore',
-        'Nidavellir-Scope: project',
-        'Nidavellir-Summary: +0/~1/-0',
-    ].join('\n')
-
-    const restoreCommitOid = await stageAllAndCommit(projectDir, restoreMessage)
+    const restoreCommitOid = await stageAllAndCommit(projectDir, changes =>
+        [
+            `[Przywrócenie] Przywrócono projekt do wersji ${label}`,
+            '',
+            'Nidavellir-Trigger: restore',
+            'Nidavellir-Scope: project',
+            formatChangesSummaryTrailer(changes),
+        ].join('\n')
+    )
 
     return {
         success: true,
@@ -349,14 +378,15 @@ async function restoreSelectedEntity(projectDir, options) {
 
     let restoreCommitOid = null
     if (commitRestore) {
-        const restoreMessage = [
-            `[Przywrócenie] Przywrócono element ${displayLabel} z wersji #${shortHash}`,
-            '',
-            'Nidavellir-Trigger: restore',
-            'Nidavellir-Scope: project',
-            'Nidavellir-Summary: +0/~1/-0',
-        ].join('\n')
-        restoreCommitOid = await stageAllAndCommit(projectDir, restoreMessage)
+        restoreCommitOid = await stageAllAndCommit(projectDir, changes =>
+            [
+                `[Przywrócenie] Przywrócono element ${displayLabel} z wersji #${shortHash}`,
+                '',
+                'Nidavellir-Trigger: restore',
+                'Nidavellir-Scope: project',
+                formatChangesSummaryTrailer(changes),
+            ].join('\n')
+        )
     }
 
     return {
@@ -368,6 +398,7 @@ async function restoreSelectedEntity(projectDir, options) {
 
 module.exports = {
     listCommitTreeFiles,
+    stageWorkingChanges,
     stageAllAndCommit,
     restoreFullCommit,
     restoreSelectedEntity,

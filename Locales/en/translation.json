@@ -1802,6 +1802,8 @@
         "filter_restores": "Restores",
         "working_tree_title": "Current uncommitted changes",
         "working_tree_subtitle": "Modified files since last snapshot: {{count}}",
+        "unsaved_editor_notice": "You have unsaved changes in the editor. Save them to disk to inspect the live diff before creating a snapshot.",
+        "flush_to_disk_btn": "Save to disk & refresh diff",
         "group_today": "Today",
         "group_yesterday": "Yesterday",
         "group_older": "Older",

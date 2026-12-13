@@ -2,8 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { formatAssetSize } from '../../../Services/assets/AssetHelperService'
-import type { GitHistoryFilter, IGitCommitSummary, IGitEntityDiffGroup } from '../../../types/ipc'
-import type { IconName } from '../../../Utils/ui/icons'
+import type { GitHistoryFilter, IGitEntityDiffGroup } from '../../../types/ipc'
 import {
     useI18nViewModel,
     useModalCoordinator,
@@ -12,12 +11,7 @@ import {
     useProjectViewModel,
 } from '../../../ViewModel'
 import HistoryDiffViewer from './history/HistoryDiffViewer.vue'
-
-interface ICommitTimelineSection {
-    id: 'today' | 'yesterday' | 'older'
-    labelKey: string
-    items: IGitCommitSummary[]
-}
+import HistoryTimelinePane from './history/HistoryTimelinePane.vue'
 
 type PendingRestoreState =
     | { mode: 'project'; oid: string; label: string }
@@ -53,40 +47,8 @@ const hasWorkingChanges = computed<boolean>(() => {
     return historyVm.uncommittedCount.value > 0 || projectActions.isDirty()
 })
 
-const timelineSections = computed<ICommitTimelineSection[]>(() => {
-    const now = new Date()
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-    const startOfYesterday = startOfToday - 24 * 60 * 60 * 1000
-
-    const today: IGitCommitSummary[] = []
-    const yesterday: IGitCommitSummary[] = []
-    const older: IGitCommitSummary[] = []
-
-    for (const c of historyVm.commits.value) {
-        if (c.timestamp >= startOfToday) {
-            today.push(c)
-        } else if (c.timestamp >= startOfYesterday) {
-            yesterday.push(c)
-        } else {
-            older.push(c)
-        }
-    }
-
-    const sections: ICommitTimelineSection[] = []
-    if (today.length > 0) {
-        sections.push({ id: 'today', labelKey: 'git_history.group_today', items: today })
-    }
-    if (yesterday.length > 0) {
-        sections.push({
-            id: 'yesterday',
-            labelKey: 'git_history.group_yesterday',
-            items: yesterday,
-        })
-    }
-    if (older.length > 0) {
-        sections.push({ id: 'older', labelKey: 'git_history.group_older', items: older })
-    }
-    return sections
+const showUnsavedEditorNotice = computed<boolean>(() => {
+    return Boolean(historyVm.selectedDetails.value?.isWorkingTree && projectActions.isDirty())
 })
 
 watch(
@@ -145,33 +107,6 @@ async function confirmPendingRestore(): Promise<void> {
     }
 }
 
-function resolveCommitIcon(commit: IGitCommitSummary): IconName {
-    if (commit.isCheckpoint) return 'flag'
-    const trig = commit.trigger
-    if (trig === 'restore' || trig === 'safety') return 'rotate-ccw'
-    if (trig.startsWith('init')) return 'sparkles'
-    if (trig === 'assets') return 'image'
-    if (trig.endsWith('_layout')) return 'graph'
-    if (trig.startsWith('manual_save') || trig === 'session_close') return 'save'
-    return 'git-commit'
-}
-
-function resolveCommitBadgeClass(commit: IGitCommitSummary): string {
-    if (commit.isCheckpoint) {
-        return 'bg-amber-500/15 text-amber-300 border-amber-500/35'
-    }
-    if (commit.trigger === 'restore' || commit.trigger === 'safety') {
-        return 'bg-purple-500/15 text-purple-300 border-purple-500/35'
-    }
-    if (commit.trigger.startsWith('init')) {
-        return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
-    }
-    if (commit.trigger.startsWith('auto_save')) {
-        return 'bg-zinc-800 text-zinc-400 border-zinc-700'
-    }
-    return 'bg-blue-500/15 text-blue-300 border-blue-500/30'
-}
-
 function formatCommitTimestamp(ts: number): string {
     if (!ts) return ''
     try {
@@ -179,18 +114,6 @@ function formatCommitTimestamp(ts: number): string {
             day: '2-digit',
             month: '2-digit',
             year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        })
-    } catch {
-        return ''
-    }
-}
-
-function formatCommitShortTime(ts: number): string {
-    if (!ts) return ''
-    try {
-        return new Date(ts).toLocaleTimeString(locale.value || 'pl', {
             hour: '2-digit',
             minute: '2-digit',
         })
@@ -336,108 +259,14 @@ onBeforeUnmount(() => {
             <!-- MASTER-DETAIL SPLIT WORKSPACE -->
             <div class="flex-1 min-h-0 flex overflow-hidden">
                 <!-- LEFT COLUMN: VERSION TIMELINE -->
-                <aside
-                    id="history-timeline-list"
-                    class="w-80 lg:w-96 border-r border-[#2e3037] bg-[#151619] overflow-y-auto p-2.5 space-y-3 shrink-0"
-                >
-                    <!-- Working Tree Uncommitted Changes Item -->
-                    <button
-                        v-if="hasWorkingChanges"
-                        id="history-working-tree-item"
-                        type="button"
-                        class="w-full text-left p-2.5 rounded-lg border transition-colors cursor-pointer"
-                        :class="
-                            historyVm.selectedOid.value === 'WORKING_TREE'
-                                ? 'bg-amber-500/15 border-amber-500/60 ring-1 ring-amber-500/30'
-                                : 'bg-[#1b1c21] border-amber-500/30 hover:border-amber-500/50'
-                        "
-                        @click="historyVm.selectEntry('WORKING_TREE')"
-                    >
-                        <div class="flex items-center gap-2 text-xs font-semibold text-amber-300">
-                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                            <span class="truncate">{{ t('git_history.working_tree_title') }}</span>
-                        </div>
-                        <div class="text-[11px] text-zinc-400 mt-1">
-                            {{
-                                t('git_history.working_tree_subtitle', {
-                                    count: Math.max(1, historyVm.uncommittedCount.value),
-                                })
-                            }}
-                        </div>
-                    </button>
-
-                    <!-- Empty Timeline State -->
-                    <div
-                        v-if="!historyVm.isLoadingHistory.value && timelineSections.length === 0"
-                        id="history-empty-state"
-                        class="py-12 px-4 text-center text-xs text-zinc-500"
-                    >
-                        {{ t('git_history.empty_history') }}
-                    </div>
-
-                    <!-- Date-Grouped Commit Entries -->
-                    <div v-for="section in timelineSections" :key="section.id" class="space-y-1.5">
-                        <div
-                            class="px-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500"
-                        >
-                            {{ t(section.labelKey as never) }}
-                        </div>
-
-                        <button
-                            v-for="commit in section.items"
-                            :key="commit.oid"
-                            type="button"
-                            :data-commit-oid="commit.oid"
-                            class="w-full text-left p-2.5 rounded-lg border transition-colors cursor-pointer space-y-1.5"
-                            :class="
-                                historyVm.selectedOid.value === commit.oid
-                                    ? 'bg-blue-600/15 border-blue-500 ring-1 ring-blue-500/30'
-                                    : 'bg-[#1a1b20] border-[#2a2c34] hover:border-[#3f424e]'
-                            "
-                            @click="historyVm.selectEntry(commit.oid)"
-                        >
-                            <div class="flex items-center justify-between gap-1.5">
-                                <span
-                                    v-if="commit.tag"
-                                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border"
-                                    :class="resolveCommitBadgeClass(commit)"
-                                >
-                                    <app-icon
-                                        :name="resolveCommitIcon(commit)"
-                                        class="w-3 h-3"
-                                    ></app-icon>
-                                    <span>{{ commit.tag }}</span>
-                                </span>
-                                <span class="text-[10px] text-zinc-500 font-mono ml-auto">{{
-                                    formatCommitShortTime(commit.timestamp)
-                                }}</span>
-                            </div>
-
-                            <div
-                                class="text-xs font-medium text-zinc-100 leading-snug line-clamp-2"
-                            >
-                                {{ commit.cleanTitle }}
-                            </div>
-
-                            <div
-                                class="flex items-center justify-between text-[10px] text-zinc-500"
-                            >
-                                <span class="truncate">{{ commit.authorName }}</span>
-                                <div class="flex items-center gap-1.5 font-mono shrink-0">
-                                    <span v-if="commit.stats.added > 0" class="text-emerald-400"
-                                        >+{{ commit.stats.added }}</span
-                                    >
-                                    <span v-if="commit.stats.modified > 0" class="text-blue-400"
-                                        >~{{ commit.stats.modified }}</span
-                                    >
-                                    <span v-if="commit.stats.deleted > 0" class="text-rose-400"
-                                        >-{{ commit.stats.deleted }}</span
-                                    >
-                                </div>
-                            </div>
-                        </button>
-                    </div>
-                </aside>
+                <HistoryTimelinePane
+                    :commits="historyVm.commits.value"
+                    :selected-oid="historyVm.selectedOid.value"
+                    :has-working-changes="hasWorkingChanges"
+                    :uncommitted-count="historyVm.uncommittedCount.value"
+                    :is-loading="historyVm.isLoadingHistory.value"
+                    @select="historyVm.selectEntry($event)"
+                />
 
                 <!-- RIGHT COLUMN: DIFF PREVIEW & RESTORATION -->
                 <section
@@ -589,6 +418,25 @@ onBeforeUnmount(() => {
 
                         <!-- Scrollable Diff Viewer -->
                         <div class="flex-1 overflow-y-auto p-4 space-y-3">
+                            <div
+                                v-if="showUnsavedEditorNotice"
+                                id="history-unsaved-editor-banner"
+                                class="p-3 rounded-lg bg-blue-500/10 border border-blue-500/35 flex flex-wrap items-center justify-between gap-3"
+                            >
+                                <span class="text-xs text-blue-200">
+                                    {{ t('git_history.unsaved_editor_notice') }}
+                                </span>
+                                <button
+                                    id="btn-history-flush-working-tree"
+                                    type="button"
+                                    :disabled="historyVm.isBusy.value"
+                                    class="px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 text-xs text-white font-medium cursor-pointer disabled:opacity-50 shrink-0"
+                                    @click="historyVm.flushWorkingTreeToDisk()"
+                                >
+                                    {{ t('git_history.flush_to_disk_btn') }}
+                                </button>
+                            </div>
+
                             <div
                                 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500"
                             >

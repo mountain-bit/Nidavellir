@@ -1802,6 +1802,8 @@
         "filter_restores": "Wiederherstellungen",
         "working_tree_title": "Aktuelle ungesicherte Änderungen",
         "working_tree_subtitle": "Geänderte Dateien seit letztem Snapshot: {{count}}",
+        "unsaved_editor_notice": "Es liegen ungespeicherte Änderungen im Editor vor. Auf Datenträger speichern, um den Live-Diff anzuzeigen.",
+        "flush_to_disk_btn": "Auf Datenträger speichern & aktualisieren",
         "group_today": "Heute",
         "group_yesterday": "Gestern",
         "group_older": "Älter",

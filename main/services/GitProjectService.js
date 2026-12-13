@@ -21,7 +21,11 @@ const {
     resolveGitAuthor,
     saveGitSettings,
 } = require('./git/GitRepoInitializer')
-const { restoreFullCommit, restoreSelectedEntity } = require('./git/GitRestoreManager')
+const {
+    restoreFullCommit,
+    restoreSelectedEntity,
+    stageWorkingChanges,
+} = require('./git/GitRestoreManager')
 
 const COALESCE_MANUAL_SAVE_MS = 3 * 60 * 1000
 const COALESCE_AUTO_OR_LAYOUT_MS = 10 * 60 * 1000
@@ -268,19 +272,7 @@ class GitProjectService {
                 }
 
                 // Stage working changes
-                const toAdd = workingChanges
-                    .filter(c => c.status !== 'deleted')
-                    .map(c => c.filepath)
-                const toRemove = workingChanges
-                    .filter(c => c.status === 'deleted')
-                    .map(c => c.filepath)
-
-                if (toAdd.length > 0) {
-                    await git.add({ fs, dir: projectDir, filepath: toAdd, cache })
-                }
-                for (const rel of toRemove) {
-                    await git.remove({ fs, dir: projectDir, filepath: rel, cache })
-                }
+                await stageWorkingChanges(projectDir, workingChanges, cache)
 
                 const effectiveInitialTrigger =
                     !headOid && trigger !== 'checkpoint' ? 'init' : trigger

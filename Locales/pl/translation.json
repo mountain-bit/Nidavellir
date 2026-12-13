@@ -1802,6 +1802,8 @@
         "filter_restores": "Przywrócenia",
         "working_tree_title": "Bieżące niezapisane w historii zmiany",
         "working_tree_subtitle": "Zmienione pliki od ostatniej migawki: {{count}}",
+        "unsaved_editor_notice": "Masz niezapisane zmiany w pamięci edytora. Zapisz je na dysk, aby zobaczyć pełny podgląd różnic przed utworzeniem punktu kontrolnego.",
+        "flush_to_disk_btn": "Zapisz na dysk i odśwież podgląd",
         "group_today": "Dzisiaj",
         "group_yesterday": "Wczoraj",
         "group_older": "Starsze",
