@@ -187,6 +187,37 @@ function normalizeEntityGeometry(obj) {
 }
 
 /**
+ * Writes UTF-8 string content atomically only when the file does not exist or its content changed.
+ * Preserves existing file mtimes so Git stat-cache checks stay fast on large projects.
+ *
+ * @param {string} targetPath
+ * @param {string} content
+ */
+function writeStringIfChangedSync(targetPath, content) {
+    const next = content ?? ''
+    if (fs.existsSync(targetPath)) {
+        try {
+            if (fs.readFileSync(targetPath, 'utf8') === next) {
+                return
+            }
+        } catch {
+            // fall through to overwrite
+        }
+    }
+    atomicWriteStringSync(targetPath, next)
+}
+
+/**
+ * Writes JSON content atomically only when the serialized output differs from disk.
+ *
+ * @param {string} targetPath
+ * @param {unknown} data
+ */
+function writeJsonIfChangedSync(targetPath, data) {
+    writeStringIfChangedSync(targetPath, JSON.stringify(data, null, 2))
+}
+
+/**
  * Looks up a markdown string in payload.files using flexible relative path normalization.
  *
  * @param {Record<string, string> | undefined} filesMap
@@ -294,7 +325,8 @@ function persistCategoryEntities(projectDir, category, items, updatedProject, fi
 
         const entityDir = path.join(categoryDir, folderSlug)
         if (!isPathInsideBase(projectDir, entityDir)) continue
-        if (!fs.existsSync(entityDir)) {
+        const entityDirExisted = fs.existsSync(entityDir)
+        if (!entityDirExisted) {
             fs.mkdirSync(entityDir, { recursive: true })
         }
 
@@ -341,33 +373,35 @@ function persistCategoryEntities(projectDir, category, items, updatedProject, fi
         }
 
         if (typeof descText === 'string' && descText.length > 0) {
-            atomicWriteStringSync(descFullPath, descText)
+            writeStringIfChangedSync(descFullPath, descText)
         }
 
         // Remove stale Description_*.md files left behind after an entity title/name rename
-        try {
-            const entriesInEntity = fs.readdirSync(entityDir, { withFileTypes: true })
-            for (const entry of entriesInEntity) {
-                if (
-                    entry.isFile() &&
-                    entry.name !== descFileName &&
-                    entry.name.startsWith('Description_') &&
-                    entry.name.endsWith('.md')
-                ) {
-                    const staleMdPath = path.join(entityDir, entry.name)
-                    if (isPathInsideBase(entityDir, staleMdPath)) {
-                        fs.unlinkSync(staleMdPath)
+        if (entityDirExisted) {
+            try {
+                const entriesInEntity = fs.readdirSync(entityDir, { withFileTypes: true })
+                for (const entry of entriesInEntity) {
+                    if (
+                        entry.isFile() &&
+                        entry.name !== descFileName &&
+                        entry.name.startsWith('Description_') &&
+                        entry.name.endsWith('.md')
+                    ) {
+                        const staleMdPath = path.join(entityDir, entry.name)
+                        if (isPathInsideBase(entityDir, staleMdPath)) {
+                            fs.unlinkSync(staleMdPath)
+                        }
                     }
                 }
+            } catch {
+                // ignore cleanup errors on non-critical stale markdown files
             }
-        } catch {
-            // ignore cleanup errors on non-critical stale markdown files
         }
 
         normalizeEntityGeometry(item)
 
         const elementJsonPath = path.join(entityDir, 'element.json')
-        atomicWriteJsonSync(elementJsonPath, item)
+        writeJsonIfChangedSync(elementJsonPath, item)
 
         elementPaths.push(`./${folderSlug}/element.json`)
     }
@@ -392,7 +426,7 @@ function persistCategoryEntities(projectDir, category, items, updatedProject, fi
     }
 
     metaData.elements = elementPaths
-    atomicWriteJsonSync(metaPath, metaData)
+    writeJsonIfChangedSync(metaPath, metaData)
 
     const relMetaPath = `./${category}/meta.json`
     if (!updatedProject.dataPaths.includes(relMetaPath)) {
@@ -497,13 +531,13 @@ async function saveFullProject(projectPath, payload, onSetDir = setCurrentProjec
                 if (typeof relPath === 'string' && typeof content === 'string') {
                     const fullPath = path.resolve(projectDir, relPath)
                     if (isPathInsideBase(projectDir, fullPath)) {
-                        atomicWriteStringSync(fullPath, content)
+                        writeStringIfChangedSync(fullPath, content)
                     }
                 }
             }
         }
 
-        atomicWriteJsonSync(projectFile, updatedProject)
+        writeJsonIfChangedSync(projectFile, updatedProject)
         RecentProjectsService.saveRecentProject(projectFile, updatedProject.name)
         onSetDir(projectDir)
 

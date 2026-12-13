@@ -13,6 +13,7 @@ const {
     resolveHeadOid,
 } = require('./git/GitDiffReader')
 const { getRepositoryStorageStats, pruneUnreachableLooseObjects } = require('./git/GitMaintenance')
+const { BULK_COMMIT_THRESHOLD, tryNativeBulkCommit } = require('./git/GitNativeFastPath')
 const gitQueue = require('./git/GitOperationQueue')
 const {
     ensureRepositoryInitialized,
@@ -165,24 +166,43 @@ class GitProjectService {
                     return { success: true, initialized: wasInitialized, commitOid: null }
                 }
 
-                const toAdd = changes.filter(c => c.status !== 'deleted').map(c => c.filepath)
-                if (toAdd.length > 0) {
-                    await git.add({ fs, dir: projectDir, filepath: toAdd, cache })
-                }
-
                 const { message } = await buildCommitMessage({
                     projectDir,
                     trigger: wasInitialized ? initTrigger : 'init_legacy',
                     changes,
                 })
                 const author = await resolveGitAuthor(projectDir)
-                const commitOid = await git.commit({
-                    fs,
-                    dir: projectDir,
-                    message,
-                    author,
-                    cache,
-                })
+                let commitOid = null
+                if (changes.length >= BULK_COMMIT_THRESHOLD) {
+                    commitOid = await tryNativeBulkCommit({
+                        projectDir,
+                        message,
+                        author,
+                        changes,
+                        parentOid: null,
+                        amend: false,
+                    })
+                }
+                if (!commitOid) {
+                    const toAdd = changes.filter(c => c.status !== 'deleted').map(c => c.filepath)
+                    if (toAdd.length > 0) {
+                        await git.add({
+                            fs,
+                            dir: projectDir,
+                            filepath: toAdd,
+                            force: true,
+                            parallel: true,
+                            cache,
+                        })
+                    }
+                    commitOid = await git.commit({
+                        fs,
+                        dir: projectDir,
+                        message,
+                        author,
+                        cache,
+                    })
+                }
 
                 return {
                     success: true,
@@ -271,9 +291,6 @@ class GitProjectService {
                     return { success: true, skipped: true, commitOid: headOid }
                 }
 
-                // Stage working changes
-                await stageWorkingChanges(projectDir, workingChanges, cache)
-
                 const effectiveInitialTrigger =
                     !headOid && trigger !== 'checkpoint' ? 'init' : trigger
 
@@ -290,6 +307,8 @@ class GitProjectService {
                 let amend = false
                 let finalMessage = draftMeta.message
                 let finalSubject = draftMeta.subject
+                let bulkChanges = workingChanges
+                let bulkParentOid = headOid
 
                 if (headOid && effectiveInitialTrigger !== 'checkpoint') {
                     const headRes = await git.readCommit({ fs, dir: projectDir, oid: headOid })
@@ -312,6 +331,8 @@ class GitProjectService {
                             prevChanges.map(p => ({ filepath: p.filepath, status: p.status })),
                             workingChanges.map(w => ({ filepath: w.filepath, status: w.status }))
                         )
+                        bulkChanges = combinedChanges
+                        bulkParentOid = grandparentOid
 
                         if (combinedChanges.length > 0) {
                             const coalescedMeta = await buildCommitMessage({
@@ -329,14 +350,28 @@ class GitProjectService {
                 }
 
                 const author = await resolveGitAuthor(projectDir)
-                const commitOid = await git.commit({
-                    fs,
-                    dir: projectDir,
-                    message: finalMessage,
-                    author,
-                    amend,
-                    cache,
-                })
+                let commitOid = null
+                if (workingChanges.length >= BULK_COMMIT_THRESHOLD) {
+                    commitOid = await tryNativeBulkCommit({
+                        projectDir,
+                        message: finalMessage,
+                        author,
+                        changes: bulkChanges,
+                        parentOid: bulkParentOid,
+                        amend,
+                    })
+                }
+                if (!commitOid) {
+                    await stageWorkingChanges(projectDir, workingChanges, cache)
+                    commitOid = await git.commit({
+                        fs,
+                        dir: projectDir,
+                        message: finalMessage,
+                        author,
+                        amend,
+                        cache,
+                    })
+                }
 
                 return {
                     success: true,

@@ -96,7 +96,7 @@ async function stageWorkingChanges(projectDir, changes, cache = {}) {
     const toRemove = changes.filter(c => c.status === 'deleted').map(c => c.filepath)
 
     if (toAdd.length > 0) {
-        await git.add({ fs, dir: projectDir, filepath: toAdd, cache })
+        await git.add({ fs, dir: projectDir, filepath: toAdd, force: true, parallel: true, cache })
     }
     for (const rel of toRemove) {
         await git.remove({ fs, dir: projectDir, filepath: rel, cache })
