@@ -30,7 +30,9 @@ export async function bootstrapMainWorkspace(
                 })
                 if (decision === 'cancel') return
                 if (decision === 'save') {
-                    await saveFullProjectAction(projectVm, workspaceVm)
+                    await saveFullProjectAction(projectVm, workspaceVm, {
+                        commitTrigger: 'session_close',
+                    })
                 }
             }
             window.electronAPI?.forceCloseApp?.()

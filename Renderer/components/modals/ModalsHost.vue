@@ -11,6 +11,7 @@ import HelpShortcutsModal from './HelpShortcutsModal.vue'
 import HeroFolioModal from './HeroFolioModal.vue'
 import NpcFolioModal from './NpcFolioModal.vue'
 import PlaytestSimulatorModal from './PlaytestSimulatorModal.vue'
+import ProjectHistoryModal from './ProjectHistoryModal.vue'
 import QuickSearchModal from './QuickSearchModal.vue'
 import StyleEditorModal from './StyleEditorModal.vue'
 import UnsavedChangesModal from './UnsavedChangesModal.vue'
@@ -32,6 +33,7 @@ import ValidationReportModal from './ValidationReportModal.vue'
     <StyleEditorModal />
     <HelpShortcutsModal />
     <PlaytestSimulatorModal />
+    <ProjectHistoryModal />
     <QuickSearchModal />
     <UnsavedChangesModal />
 </template>

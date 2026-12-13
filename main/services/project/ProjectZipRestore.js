@@ -5,6 +5,7 @@ const AdmZip = require('adm-zip')
 const { isPathInsideBase } = require('../../../Utils/fs/fsSecurity')
 const { t } = require('../../../Utils/i18n/i18n')
 const { slugifyEntityName } = require('../../../Utils/fs/pathSanitizerCjs')
+const GitProjectService = require('../GitProjectService')
 
 /**
  * Restores a project from a .zip backup archive into a target directory.
@@ -134,6 +135,8 @@ async function restoreProjectFromZip({ zipFilePath, targetDestinationDir }, open
                     'Nie znaleziono pliku project.json po wypakowaniu archiwum.',
             }
         }
+
+        await GitProjectService.ensureRepository(projectDir, 'init_zip')
 
         return await openProjectFn(projectDir)
     } catch (err) {

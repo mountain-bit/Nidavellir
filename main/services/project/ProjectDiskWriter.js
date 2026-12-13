@@ -13,6 +13,7 @@ const {
     formatDescriptionFileName,
 } = require('../../../Utils/fs/pathSanitizerCjs')
 const RecentProjectsService = require('../RecentProjectsService')
+const GitProjectService = require('../GitProjectService')
 const {
     DEFAULT_PROJECT_FOLDERS,
     ensureAssetsDirectory,
@@ -73,6 +74,8 @@ async function createProject(projectDetails, onSetDir = setCurrentProjectDir) {
         fs.writeFileSync(projectFile, JSON.stringify(projectData, null, 2))
         RecentProjectsService.saveRecentProject(projectFile, projectData.name)
         onSetDir(projectPath)
+
+        await GitProjectService.ensureRepository(projectPath, 'init')
 
         return { success: true, path: projectFile }
     } catch (err) {
@@ -144,6 +147,8 @@ async function saveProject(projectPath, projectData, onSetDir = setCurrentProjec
         RecentProjectsService.saveRecentProject(projectFile, updatedData.name)
         onSetDir(projectDir)
 
+        await GitProjectService.recordProjectCommit(projectDir, { trigger: 'manual_save' })
+
         return { success: true, path: projectFile }
     } catch (err) {
         console.error('Error saving project manifest:', err)
@@ -153,6 +158,32 @@ async function saveProject(projectPath, projectData, onSetDir = setCurrentProjec
                 err instanceof Error ? err.message : 'An error occurred while saving project.json.',
         }
     }
+}
+
+/**
+ * Rounds finite numbers to at most 2 decimal places to prevent sub-pixel float jitter in JSON diffs.
+ *
+ * @param {unknown} value
+ * @returns {unknown}
+ */
+function roundCoord(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return value
+    return Math.round(value * 100) / 100
+}
+
+/**
+ * Normalizes position/size geometry fields in place on an entity or scene object.
+ *
+ * @param {Record<string, any>} obj
+ */
+function normalizeEntityGeometry(obj) {
+    if (!obj || typeof obj !== 'object') return
+    if (obj.position && typeof obj.position === 'object') {
+        if (typeof obj.position.x === 'number') obj.position.x = roundCoord(obj.position.x)
+        if (typeof obj.position.y === 'number') obj.position.y = roundCoord(obj.position.y)
+    }
+    if (typeof obj.width === 'number') obj.width = roundCoord(obj.width)
+    if (typeof obj.height === 'number') obj.height = roundCoord(obj.height)
 }
 
 /**
@@ -313,10 +344,51 @@ function persistCategoryEntities(projectDir, category, items, updatedProject, fi
             atomicWriteStringSync(descFullPath, descText)
         }
 
+        // Remove stale Description_*.md files left behind after an entity title/name rename
+        try {
+            const entriesInEntity = fs.readdirSync(entityDir, { withFileTypes: true })
+            for (const entry of entriesInEntity) {
+                if (
+                    entry.isFile() &&
+                    entry.name !== descFileName &&
+                    entry.name.startsWith('Description_') &&
+                    entry.name.endsWith('.md')
+                ) {
+                    const staleMdPath = path.join(entityDir, entry.name)
+                    if (isPathInsideBase(entityDir, staleMdPath)) {
+                        fs.unlinkSync(staleMdPath)
+                    }
+                }
+            }
+        } catch {
+            // ignore cleanup errors on non-critical stale markdown files
+        }
+
+        normalizeEntityGeometry(item)
+
         const elementJsonPath = path.join(entityDir, 'element.json')
         atomicWriteJsonSync(elementJsonPath, item)
 
         elementPaths.push(`./${folderSlug}/element.json`)
+    }
+
+    // Remove orphaned entity subdirectories that were deleted from the project
+    try {
+        const categoryEntries = fs.readdirSync(categoryDir, { withFileTypes: true })
+        for (const dirent of categoryEntries) {
+            if (!dirent.isDirectory()) continue
+            if (existingFolderNames.has(dirent.name)) continue
+            const candidateOrphanDir = path.join(categoryDir, dirent.name)
+            const candidateElementJson = path.join(candidateOrphanDir, 'element.json')
+            if (
+                isPathInsideBase(categoryDir, candidateOrphanDir) &&
+                fs.existsSync(candidateElementJson)
+            ) {
+                fs.rmSync(candidateOrphanDir, { recursive: true, force: true })
+            }
+        }
+    } catch (err) {
+        console.warn(`Could not clean orphaned folders in ${categoryDir}:`, err)
     }
 
     metaData.elements = elementPaths
@@ -388,9 +460,17 @@ async function saveFullProject(projectPath, payload, onSetDir = setCurrentProjec
 
         const incomingScenes = payload?.scenes || incomingProject.scenes || []
         const incomingGraph = payload?.graph || incomingProject.graph || {}
+        const normalizedScenes = Array.isArray(incomingScenes)
+            ? incomingScenes
+            : incomingGraph.scenes || []
+        for (const sceneObj of normalizedScenes) {
+            if (sceneObj && typeof sceneObj === 'object') {
+                normalizeEntityGeometry(sceneObj)
+            }
+        }
         updatedProject.graph = {
             ...incomingGraph,
-            scenes: Array.isArray(incomingScenes) ? incomingScenes : incomingGraph.scenes || [],
+            scenes: normalizedScenes,
         }
 
         const incomingFiles =
@@ -426,6 +506,18 @@ async function saveFullProject(projectPath, payload, onSetDir = setCurrentProjec
         atomicWriteJsonSync(projectFile, updatedProject)
         RecentProjectsService.saveRecentProject(projectFile, updatedProject.name)
         onSetDir(projectDir)
+
+        const gitOpts =
+            payload?.gitOptions && typeof payload.gitOptions === 'object' ? payload.gitOptions : {}
+        if (!gitOpts.skipCommit) {
+            const commitTrigger =
+                gitOpts.trigger || (gitOpts.isAutoSave ? 'auto_save' : 'manual_save')
+            await GitProjectService.recordProjectCommit(projectDir, {
+                trigger: commitTrigger,
+                customTitle: gitOpts.customTitle,
+                customDescription: gitOpts.customDescription,
+            })
+        }
 
         return { success: true, path: projectFile }
     } catch (err) {

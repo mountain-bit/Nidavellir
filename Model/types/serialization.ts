@@ -336,6 +336,14 @@ export interface IProjectEntitiesJSON {
     [folder: string]: RawJsonRecord[] | undefined
 }
 
+export interface IProjectSaveGitOptions {
+    isAutoSave?: boolean
+    trigger?: 'manual_save' | 'auto_save' | 'session_close' | 'checkpoint'
+    skipCommit?: boolean
+    customTitle?: string
+    customDescription?: string
+}
+
 export interface IProjectSavePayloadJSON {
     project?: Record<string, unknown>
     paragraphs?: IParagraphJSON[] | unknown[]
@@ -343,4 +351,5 @@ export interface IProjectSavePayloadJSON {
     entities?: Record<string, unknown[]>
     files?: Record<string, string>
     graph?: Record<string, unknown>
+    gitOptions?: IProjectSaveGitOptions
 }

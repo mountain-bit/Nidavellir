@@ -8,6 +8,7 @@ const {
 } = require('../../../Utils/fs/fsSecurity')
 const { t } = require('../../../Utils/i18n/i18n')
 const RecentProjectsService = require('../RecentProjectsService')
+const GitProjectService = require('../GitProjectService')
 const {
     DEFAULT_PROJECT_FOLDERS,
     ensureAssetsDirectory,
@@ -227,6 +228,8 @@ async function openProject(targetPath, onSetDir = setCurrentProjectDir) {
 
         ensureAssetsDirectory(projectDir)
         onSetDir(projectDir)
+
+        await GitProjectService.ensureRepository(projectDir, 'init_legacy')
 
         return {
             success: true,

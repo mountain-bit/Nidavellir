@@ -2,6 +2,15 @@ import type {
     CreateEntityOptions,
     CreateEntityResult,
     EntityData,
+    GitHistoryFilter,
+    IGitCheckpointResult,
+    IGitCommitDetailsResult,
+    IGitHistoryResult,
+    IGitPruneResult,
+    IGitRestoreResult,
+    IGitSettings,
+    IGitStatusResult,
+    IGitUpdateSettingsResult,
     OpenProjectResult,
     ReadMarkdownResult,
     SaveEntityResult,
@@ -182,6 +191,42 @@ declare global {
                 bytes?: number
                 error?: string
             }>
+            gitGetStatus?: (projectPath?: string | null) => Promise<IGitStatusResult>
+            gitGetHistory?: (payload?: {
+                projectPath?: string | null
+                limit?: number
+                skip?: number
+                filter?: GitHistoryFilter
+                search?: string
+            }) => Promise<IGitHistoryResult>
+            gitGetCommitDetails?: (payload: {
+                projectPath?: string | null
+                oid: string
+            }) => Promise<IGitCommitDetailsResult>
+            gitCreateCheckpoint?: (payload: {
+                projectPath?: string | null
+                title: string
+                description?: string
+            }) => Promise<IGitCheckpointResult>
+            gitRestoreCommit?: (payload: {
+                projectPath?: string | null
+                oid: string
+            }) => Promise<IGitRestoreResult>
+            gitRestoreEntity?: (payload: {
+                projectPath?: string | null
+                sourceOid: string
+                paths: string[]
+                entityName?: string
+                commitRestore?: boolean
+            }) => Promise<IGitRestoreResult>
+            gitUpdateSettings?: (payload: {
+                projectPath?: string | null
+                settings: Partial<IGitSettings>
+            }) => Promise<IGitUpdateSettingsResult>
+            gitPruneRepository?: (payload?: {
+                projectPath?: string | null
+                minAgeMs?: number
+            }) => Promise<IGitPruneResult>
         }
     }
 }

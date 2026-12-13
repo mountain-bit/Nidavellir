@@ -57,4 +57,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     restoreProjectZip: payload => ipcRenderer.invoke('restore-project-zip', payload),
     exportProjectPdf: payload => ipcRenderer.invoke('export-project-pdf', payload),
     exportProjectDocx: payload => ipcRenderer.invoke('export-project-docx', payload),
+    gitGetStatus: projectPath => ipcRenderer.invoke('git-get-status', { projectPath }),
+    gitGetHistory: payload => ipcRenderer.invoke('git-get-history', payload),
+    gitGetCommitDetails: payload => ipcRenderer.invoke('git-get-commit-details', payload),
+    gitCreateCheckpoint: payload => ipcRenderer.invoke('git-create-checkpoint', payload),
+    gitRestoreCommit: payload => ipcRenderer.invoke('git-restore-commit', payload),
+    gitRestoreEntity: payload => ipcRenderer.invoke('git-restore-entity', payload),
+    gitUpdateSettings: payload => ipcRenderer.invoke('git-update-settings', payload),
+    gitPruneRepository: payload => ipcRenderer.invoke('git-prune-repository', payload),
 })

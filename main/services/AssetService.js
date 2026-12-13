@@ -14,6 +14,7 @@ const {
     isAllowedImageExtension,
 } = require('../../Utils/assets/assetConstants')
 const ProjectService = require('./ProjectService')
+const GitProjectService = require('./GitProjectService')
 
 /**
  * Stable error codes returned to the renderer alongside a localized message.
@@ -162,6 +163,7 @@ class AssetService {
             }
 
             await fs.promises.copyFile(sourcePath, targetPath, fs.constants.COPYFILE_EXCL)
+            GitProjectService.scheduleAssetCommit(projectDir)
 
             const relativePath = buildRelativeImagePath(fileName)
             return {
@@ -263,6 +265,7 @@ class AssetService {
 
         try {
             await fs.promises.unlink(fullPath)
+            GitProjectService.scheduleAssetCommit(projectDir)
             return { success: true, relativePath }
         } catch (err) {
             console.error('Error deleting asset:', err)
@@ -322,6 +325,7 @@ class AssetService {
 
         try {
             await fs.promises.rename(oldFullPath, newFullPath)
+            GitProjectService.scheduleAssetCommit(projectDir)
             const newRelativePath = buildRelativeImagePath(newFileName)
             return {
                 success: true,
@@ -453,6 +457,7 @@ class AssetService {
             }
 
             await fs.promises.writeFile(targetPath, buffer)
+            GitProjectService.scheduleAssetCommit(projectDir)
 
             const relativePath = buildRelativeImagePath(fileName)
             return {

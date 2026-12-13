@@ -8,6 +8,7 @@ import {
 } from '../Services/project/ProjectPersistenceService'
 import { t, type TranslationKey } from '../Utils/i18n/translate'
 import { toast } from '../Utils/ui/toast'
+import { useGraphBridgeViewModel } from './useGraphBridgeViewModel'
 import { useModalCoordinator } from './useModalCoordinator'
 import { type IProjectReactiveViewModel, useProjectViewModel } from './useProjectViewModel'
 import { type IWorkspaceReactiveViewModel, useWorkspaceViewModel } from './useWorkspaceViewModel'
@@ -184,6 +185,8 @@ export function resetProjectStateTracker(
 
 export interface ISaveFullProjectHooks {
     isAutoSave?: boolean
+    commitTrigger?: 'manual_save' | 'auto_save' | 'session_close' | 'checkpoint'
+    skipCommit?: boolean
     onFlushActiveEditor?: () => void
     onClearDirtyFiles?: () => void
 }
@@ -241,6 +244,8 @@ export async function saveFullProjectAction(
 
     const outcome = await ProjectPersistenceService.saveProject(projectVm, workspaceVm, {
         isAutoSave: hooks.isAutoSave,
+        commitTrigger: hooks.commitTrigger,
+        skipCommit: hooks.skipCommit,
     })
 
     if (outcome.success) {
@@ -308,6 +313,7 @@ export interface IProjectActionsViewModel {
     openProjectWithConfirm: () => Promise<boolean>
     restoreProjectFromZipWithConfirm: () => Promise<boolean>
     closeProjectWithConfirm: () => Promise<boolean>
+    reloadProjectFromDisk: () => Promise<boolean>
 }
 
 export function useProjectActionsViewModel(
@@ -325,9 +331,38 @@ export function useProjectActionsViewModel(
         })
         if (decision === 'cancel') return false
         if (decision === 'save') {
-            const out = await saveFullProjectAction(projectVm, workspaceVm)
+            const out = await saveFullProjectAction(projectVm, workspaceVm, {
+                commitTrigger: 'session_close',
+            })
             return Boolean(out.success)
         }
+        return true
+    }
+
+    async function reloadProjectFromDisk(): Promise<boolean> {
+        const currentDir =
+            projectVm.projectPath.value || ProjectManager.getInstance().getProjectPath()
+        if (!currentDir || typeof window === 'undefined' || !window.electronAPI?.openProject) {
+            return false
+        }
+        const openRes = await window.electronAPI.openProject(currentDir)
+        if (!openRes?.success || !openRes.project) {
+            return false
+        }
+        const projectInstance = ProjectManager.getInstance().load(
+            openRes.project,
+            openRes.entities || {},
+            openRes.path || currentDir
+        )
+        applyLoadedProjectToViewModels(
+            projectInstance,
+            openRes.path || currentDir,
+            projectVm,
+            workspaceVm,
+            openRes.files || {}
+        )
+        workspaceVm.coreVm.selection.clearSelection()
+        useGraphBridgeViewModel().renderGraph(true)
         return true
     }
 
@@ -367,5 +402,6 @@ export function useProjectActionsViewModel(
         openProjectWithConfirm,
         restoreProjectFromZipWithConfirm,
         closeProjectWithConfirm,
+        reloadProjectFromDisk,
     }
 }

@@ -36,6 +36,8 @@ export {
 } from './export/GamebookCompilerService'
 export * from './export/ItemExportService'
 export * from './export/RulesExportService'
+export * from './git/EntitySemanticDiffService'
+export * from './git/TextDiffService'
 export * from './graph/GraphValidationService'
 export * from './graph/ParagraphNumberingService'
 export * from './helpers/EntityAccessor'

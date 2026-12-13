@@ -80,6 +80,8 @@ export type IconName =
     | 'book'
     | 'copy'
     | 'table'
+    | 'history'
+    | 'git-commit'
 
 export interface IIconConfig {
     viewBox?: string
@@ -386,6 +388,14 @@ export const ICON_REGISTRY: Readonly<Record<IconName, IIconConfig>> = Object.fre
     help: {
         viewBox: DEFAULT_ICON_VIEWBOX,
         path: '<circle cx="12" cy="12" r="10" stroke-width="1.8"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3m.08 4h.01"></path>',
+    },
+    history: {
+        viewBox: DEFAULT_ICON_VIEWBOX,
+        path: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3v5h5"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 7v5l3 2"></path>',
+    },
+    'git-commit': {
+        viewBox: DEFAULT_ICON_VIEWBOX,
+        path: '<circle cx="12" cy="12" r="3.5" stroke-width="1.8"></circle><line x1="2" y1="12" x2="8.5" y2="12" stroke-width="1.8" stroke-linecap="round"></line><line x1="15.5" y1="12" x2="22" y2="12" stroke-width="1.8" stroke-linecap="round"></line>',
     },
 })
 

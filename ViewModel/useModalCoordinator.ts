@@ -70,6 +70,7 @@ export interface IModalCoordinator {
     heroModalOptions: ShallowRef<IHeroModalOpenOptions>
     isPlaytestModalOpen: Ref<boolean>
     playtestModalOptions: ShallowRef<IPlaytestOpenOptions>
+    isProjectHistoryOpen: Ref<boolean>
     isUnsavedChangesOpen: Ref<boolean>
     unsavedChangesOptions: ShallowRef<IUnsavedConfirmOptions>
     openQuickSearch: () => void
@@ -94,6 +95,8 @@ export interface IModalCoordinator {
     closeHeroFolio: () => void
     openPlaytest: (options?: IPlaytestOpenOptions) => void
     closePlaytest: () => void
+    openProjectHistory: () => void
+    closeProjectHistory: () => void
     requestUnsavedConfirmation: (
         options?: IUnsavedConfirmOptions
     ) => Promise<UnsavedConfirmDecision>
@@ -120,6 +123,7 @@ export function createModalCoordinator(): IModalCoordinator {
     const heroModalOptions = shallowRef<IHeroModalOpenOptions>({})
     const isPlaytestModalOpen = ref<boolean>(false)
     const playtestModalOptions = shallowRef<IPlaytestOpenOptions>({})
+    const isProjectHistoryOpen = ref<boolean>(false)
     const isUnsavedChangesOpen = ref<boolean>(false)
     const unsavedChangesOptions = shallowRef<IUnsavedConfirmOptions>({})
 
@@ -152,6 +156,7 @@ export function createModalCoordinator(): IModalCoordinator {
         heroModalOptions,
         isPlaytestModalOpen,
         playtestModalOptions,
+        isProjectHistoryOpen,
         isUnsavedChangesOpen,
         unsavedChangesOptions,
         openQuickSearch: (): void => {
@@ -235,6 +240,12 @@ export function createModalCoordinator(): IModalCoordinator {
         },
         closePlaytest: (): void => {
             isPlaytestModalOpen.value = false
+        },
+        openProjectHistory: (): void => {
+            isProjectHistoryOpen.value = true
+        },
+        closeProjectHistory: (): void => {
+            isProjectHistoryOpen.value = false
         },
         requestUnsavedConfirmation: (
             options: IUnsavedConfirmOptions = {}

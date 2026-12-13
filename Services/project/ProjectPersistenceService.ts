@@ -5,6 +5,8 @@ import type { IProjectPersistencePort, IWorkspaceFilesPort } from './types'
 
 export interface ISaveProjectOptions {
     isAutoSave?: boolean
+    commitTrigger?: 'manual_save' | 'auto_save' | 'session_close' | 'checkpoint'
+    skipCommit?: boolean
 }
 
 export interface IPersistenceSaveOutcome extends SaveFullProjectResult {
@@ -47,6 +49,14 @@ export class ProjectPersistenceService {
         projectVm.setSaving(true)
         try {
             const payload = projectVm.buildSavePayload(toRaw(workspaceVm.filesCache))
+            if (options.isAutoSave || options.commitTrigger || options.skipCommit) {
+                payload.gitOptions = {
+                    isAutoSave: options.isAutoSave,
+                    trigger:
+                        options.commitTrigger || (options.isAutoSave ? 'auto_save' : 'manual_save'),
+                    skipCommit: options.skipCommit,
+                }
+            }
             const result = await window.electronAPI.saveFullProject(targetPath, payload)
             if (result?.success) {
                 projectVm.markClean()

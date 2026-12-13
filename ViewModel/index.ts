@@ -60,6 +60,13 @@ export {
     useProjectActionsViewModel,
 } from './useProjectActionsViewModel'
 export {
+    createProjectHistoryViewModel,
+    type HistoryDiffViewMode,
+    type IProjectHistoryViewModel,
+    resetProjectHistoryViewModel,
+    useProjectHistoryViewModel,
+} from './useProjectHistoryViewModel'
+export {
     createProjectViewModel,
     type IProjectReactiveViewModel,
     resetProjectViewModel,
